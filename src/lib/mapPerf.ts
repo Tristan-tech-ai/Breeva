@@ -5,7 +5,13 @@
  *  - no tile fade-in (Leaflet re-styles every loading tile on every frame while it fades).
  */
 export const UBIN_HEMAT = { updateWhenZooming: false, keepBuffer: 1 } as const;
-export const PETA_HEMAT = { fadeAnimation: false } as const;
+/**
+ * M-F09 (uji Chrome 30 Nov): Leaflet's default inertiaMaxSpeed is Infinity, so a very fast drag threw the map 175,079 px
+ * away (a white map). Capped at 2000 px/s with the default deceleration of 3000 px/s^2, a fling glides at most
+ * 2000^2 / (2 x 3000) = 667 px.
+ */
+export const INERSIA_MAKS_PX_S = 2000;
+export const PETA_HEMAT = { fadeAnimation: false, inertiaMaxSpeed: INERSIA_MAKS_PX_S } as const;
 
 /** N-41: pixel ratio for the vector basemap tiles. Phones are mostly DPR 3: each tile drawn on the main thread then has
  * 9x the pixels of DPR 1; capped at 2 it has 4x (55% fewer pixels to fill per zoom), still sharp. */
