@@ -26,6 +26,7 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const EditProfilePage = lazy(() => import('./pages/EditProfilePage'));
 const WalkHistoryPage = lazy(() => import('./pages/WalkHistoryPage'));
+const TidakDitemukanPage = lazy(() => import('./pages/TidakDitemukanPage'));
 const AchievementsPage = lazy(() => import('./pages/AchievementsPage'));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -380,6 +381,9 @@ function App() {
             <Route path="/" element={<RootRoute />} />
             {/* Product story (former root) */}
             <Route path="/landing" element={<Navigate to="/" replace />} />
+            {/* M-F41: the walk history lives at /profile/history; any other unknown address gets a page with a way back */}
+            <Route path="/history" element={<Navigate to="/profile/history" replace />} />
+            <Route path="*" element={<TidakDitemukanPage />} />
           </Routes>
           </main>
         </Suspense>
