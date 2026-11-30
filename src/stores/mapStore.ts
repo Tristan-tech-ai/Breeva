@@ -31,6 +31,9 @@ import { daftarPenjaga } from '../lib/penjaga-muat';
 const FIELD_STATIC_STORE = import.meta.env.VITE_FIELD_STATIC === 'true';
 /** M-F05: number of the latest place search; an answer to an older one is dropped. */
 let cariSeq = 0;
+// M-F82: readings asked for by a GPS fix; the map-centre reading of Beranda (no fix yet, or location refused) never
+// overwrites one of them, whichever answers first.
+let bacaanGps = 0;
 /** M-F05: a field region's place pack is also searched within this many degrees (about 55 km) of it. */
 export const PAKET_DEKAT_DERAJAT = 0.5;
 // ?pusat=lat,lng,zoom: the app map opens at that view (QA screenshots of one street, demo links)
@@ -125,6 +128,8 @@ interface MapState {
   fetchAirQuality: (coord: Coordinate) => Promise<void>;
   /** Reading for the map centre: static field when the area has one, otherwise the API (fetchAirQuality). */
   fetchAreaReading: (coord: Coordinate) => Promise<void>;
+  /** Field reading for the map centre while there is no GPS reading yet (Beranda without location permission). */
+  fetchCenterReading: (coord: Coordinate) => Promise<void>;
   setBottomSheetState: (state: BottomSheetState) => void;
   addRecentSearch: (result: SearchResult) => void;
   setNavCameraMode: (mode: 'north' | 'heading') => void;
@@ -221,6 +226,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
     }
 
     set({ isLocating: true, locationError: null });
+    // M-F82: until a fix arrives (or when location is refused) Beranda shows the reading of the map centre, as /peta does
+    if (!get().currentAQI) void get().fetchCenterReading(get().center);
 
     // Get initial position — use maximumAge: 0 for a fresh fix
     navigator.geolocation.getCurrentPosition(
@@ -236,6 +243,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
         // Reading for the user's area: the static field inside a field region (the number /peta and /pantau show), the
         // API elsewhere with only a rounded point (about 1 km) leaving the device (F3-14). M-F25: the API alone gave
         // ISPU 194 at FT Unpak while the field cell held 35 µg/m³.
+        bacaanGps++;
         void get().fetchAreaReading(coarsePoint(location));
       },
       (error) => {
@@ -760,6 +768,13 @@ export const useMapStore = create<MapState>()((set, get) => ({
     if (data) {
       set({ currentAQI: data });
     }
+  },
+
+  fetchCenterReading: async (coord) => {
+    const sebelum = bacaanGps;
+    const fromField = await readFieldArea(coarsePoint(coord));
+    // field only: outside the field regions the old API answers for the GPS point, not for a guessed centre
+    if (fromField && bacaanGps === sebelum && !get().currentAQI) set({ currentAQI: fromField });
   },
 
   fetchAreaReading: async (coord) => {
