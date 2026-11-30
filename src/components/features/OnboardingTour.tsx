@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronRight, ChevronLeft } from 'lucide-react';
+import { perluGulirKeTarget, posisiKartuTur } from '../../lib/tur';
 
 export interface TourStep {
   /** CSS selector for the target element to highlight */
@@ -55,17 +56,15 @@ export default function OnboardingTour({ tourId, steps, delay = 1500 }: Onboardi
       height: rect.height + pad * 2,
     });
 
-    // Tooltip below if space, otherwise above
-    const tooltipWidth = Math.min(320, window.innerWidth - 32);
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top = spaceBelow > 180
-      ? rect.bottom + pad + 8
-      : rect.top - pad - 160;
+    // Tooltip below if space, otherwise above, always inside the viewport (M-F69)
+    setTooltipStyle(posisiKartuTur(rect, window.innerWidth, window.innerHeight));
+  }, [active, currentStep, steps]);
 
-    let left = rect.left + rect.width / 2 - tooltipWidth / 2;
-    left = Math.max(16, Math.min(left, window.innerWidth - tooltipWidth - 16));
-
-    setTooltipStyle({ top, left, width: tooltipWidth });
+  // A step whose target lies (partly) outside the viewport scrolls it to the middle first (M-F69)
+  useEffect(() => {
+    if (!active || !steps[currentStep]) return;
+    const el = document.querySelector(steps[currentStep].target);
+    if (el && perluGulirKeTarget(el.getBoundingClientRect(), window.innerHeight)) el.scrollIntoView({ block: 'center' });
   }, [active, currentStep, steps]);
 
   useEffect(() => {
