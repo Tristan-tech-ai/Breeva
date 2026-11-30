@@ -453,6 +453,9 @@ export default function MapLayersSheet({
 
                     {/* Active pollutant info */}
                     <div className="p-4">
+                      {/* M-F38: the index header and its colour bar describe the 'Udara total' mode only; in 'Asap
+                          kendaraan' and 'Harga hirup' it stood under their own legend as "AQI (US EPA)" */}
+                      {roadDisplayMode === 'total' && (<>
                       <div className="flex items-center justify-between mb-3">
                         <div>
                           <p className="text-sm font-bold text-gray-900 dark:text-white">
@@ -466,10 +469,6 @@ export default function MapLayersSheet({
                           <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">
                             {activePollutant.description}
                           </p>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Wind className="w-3.5 h-3.5 text-sky-500" />
-                          <span className="text-[10px] text-gray-500 dark:text-gray-400">VAYU Engine</span>
                         </div>
                       </div>
 
@@ -493,6 +492,7 @@ export default function MapLayersSheet({
                           {pollutant === 'aqi' ? 'Berbahaya' : `${colorStops[colorStops.length - 1].v}`}
                         </span>
                       </div>
+                      </>)}
 
                       {/* Inspect hint: a plain tap on a coloured road opens its estimate (static field popup) */}
                       <p className="mt-2 text-[10px] text-gray-600 dark:text-gray-400 italic">
@@ -500,11 +500,11 @@ export default function MapLayersSheet({
                       </p>
 
                       {/* Weather & data status bar */}
-                      {roadLayerMeta && (<>
+                      {roadLayerMeta && roadLayerMeta.count > 0 && (<>
                         <div className="mt-3 flex items-center gap-3 text-[10px] text-gray-600 dark:text-gray-400">
                           <div className="flex items-center gap-1">
                             <Wind className="w-3 h-3" />
-                            <span>{(roadLayerMeta.wind_speed ?? 0).toFixed(1)} m/s</span>
+                            <span>{(roadLayerMeta.wind_speed ?? 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m/s</span>
                           </div>
                           {roadLayerMeta.waqi_station && (
                             <div className="flex items-center gap-1 truncate">
@@ -555,7 +555,7 @@ export default function MapLayersSheet({
                           <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
                             {forecastHour === 0
                               ? 'Sekarang'
-                              : `+${forecastHour}h — ${clockIn(forecastHour)}`
+                              : forecastOptions?.find((o) => o.ahead === forecastHour)?.label ?? `+${forecastHour} jam (${clockIn(forecastHour)})`
                             }
                           </span>
                         </div>
@@ -594,7 +594,7 @@ export default function MapLayersSheet({
                       </div>
 
                       {/* Description tip */}
-                      <div className="mt-3 flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
+                      {roadDisplayMode === 'total' && <div className="mt-3 flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
                         <Activity className="w-3.5 h-3.5 text-sky-500 mt-0.5 flex-shrink-0" />
                         <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
                           {pollutant === 'aqi'
@@ -602,7 +602,7 @@ export default function MapLayersSheet({
                             : `Konsentrasi ${activePollutant.label} per ruas: udara latar dari sensor warga (Badung–Denpasar) atau model CAMS (Kota Bogor, indikatif), ditambah asap kendaraan dari lalu lintas dan angin ${forecastHour > 0 ? 'prakiraan' : 'jam ini'}. Ketuk jalan untuk melihat rentang 95%.`
                           }
                         </p>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 </motion.div>
