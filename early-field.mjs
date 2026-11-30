@@ -35,7 +35,7 @@ export function earlyFieldScript(base, regions, mode = 'peta') {
   const R = JSON.stringify(regions);
   const B = JSON.stringify(base.replace(/\/$/, ''));
   // M-F73: /peta also starts in Kota Bogor on a WIB phone (petaStartRegion: ?wilayah, then the time zone, never the stored region)
-  const zona = `var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}var wib=z==='Asia/Jakarta'||z==='Asia/Pontianak';`;
+  const zona = `var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}var wib=z==='Asia/Jakarta'||z==='Asia/Pontianak'||z==='Asia/Bangkok';`;
   const pick = mode === 'app'
     ? `var p=location.pathname,s=null;${zona}if(p==='/peta'){r=f(w)||(wib?f('kota_bogor'):null)||R[0]}else if(p==='/home'){try{s=localStorage.getItem('breeva_field_region')}catch(_){}`
       + `r=f(w)||f(s)||(wib?f('kota_bogor'):null)||R[0]}else return;`

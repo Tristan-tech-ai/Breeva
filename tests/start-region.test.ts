@@ -11,6 +11,7 @@ describe('chooseStartRegion', () => {
   it('starts a WIB phone in Kota Bogor', () => {
     expect(chooseStartRegion({ timeZone: 'Asia/Jakarta' }).name).toBe('kota_bogor');
     expect(chooseStartRegion({ timeZone: 'Asia/Pontianak' }).name).toBe('kota_bogor');
+    expect(chooseStartRegion({ timeZone: 'Asia/Bangkok' }).name).toBe('kota_bogor'); // M-F81: Windows UTC+7 outside an Indonesian region
   });
   it('prefers the URL, then the region last used, then the time zone', () => {
     expect(chooseStartRegion({ param: 'badung_denpasar', stored: 'kota_bogor', timeZone: 'Asia/Jakarta' }).name).toBe('badung_denpasar');

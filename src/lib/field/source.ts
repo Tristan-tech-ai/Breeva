@@ -36,8 +36,11 @@ export function pickRegion(name: string | null): FieldRegion {
 }
 
 const LAST_REGION_KEY = 'breeva_field_region';
-/** Time zones of WIB: a phone set to one starts in Kota Bogor, the WIB field region. */
-const WIB_ZONES = new Set(['Asia/Jakarta', 'Asia/Pontianak']);
+/**
+ * Time zones of WIB: a phone set to one starts in Kota Bogor, the WIB field region. Asia/Bangkok too (M-F81): Windows maps
+ * '(UTC+07:00) Bangkok, Hanoi, Jakarta' to Asia/Jakarta only when the Windows region is Indonesia, else to Asia/Bangkok.
+ */
+const WIB_ZONES = new Set(['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Bangkok']);
 
 /**
  * Region the app map starts in (F1-52): ?wilayah= in the URL, else the region last opened on this device, else Kota Bogor

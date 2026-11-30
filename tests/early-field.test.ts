@@ -101,6 +101,7 @@ describe('the inline script of index.html (X-W7)', () => {
       { search: '', stored: null, tz: 'Asia/Makassar' }, { search: '', stored: null, tz: 'Asia/Jakarta' },
       { search: '', stored: null, tz: 'Asia/Pontianak' }, { search: '', stored: 'kota_bogor', tz: 'Asia/Makassar' },
       { search: '?wilayah=badung_denpasar', stored: null, tz: 'Asia/Jakarta' }, { search: '?wilayah=jakarta', stored: null, tz: 'UTC' },
+      { search: '', stored: null, tz: 'Asia/Bangkok' }, { search: '', stored: null, tz: 'Asia/Singapore' }, // M-F81: Windows outside an Indonesian region
     ];
     for (const c of cases) {
       const want = petaStartRegion(new URLSearchParams(c.search).get('wilayah'), c.tz).name;
