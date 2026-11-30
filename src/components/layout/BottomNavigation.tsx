@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Wind, Megaphone, Gift, User } from 'lucide-react';
-import logoBreeva from '../../assets/logo-breeva.svg';
+import logoBreeva from '../../assets/logo-breeva-nav.png';
 import { haptic } from '../../lib/haptic';
 import { useMapStore } from '../../stores/mapStore';
 import { ispuRingkas } from '../../lib/ispu';
