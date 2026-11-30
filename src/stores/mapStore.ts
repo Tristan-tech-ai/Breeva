@@ -29,6 +29,10 @@ import { namaTujuan, TUJUAN_TANPA_NAMA } from '../lib/route/perjalanan';
 import { daftarPenjaga } from '../lib/penjaga-muat';
 
 const FIELD_STATIC_STORE = import.meta.env.VITE_FIELD_STATIC === 'true';
+/** M-F05: number of the latest place search; an answer to an older one is dropped. */
+let cariSeq = 0;
+/** M-F05: a field region's place pack is also searched within this many degrees (about 55 km) of it. */
+export const PAKET_DEKAT_DERAJAT = 0.5;
 // ?pusat=lat,lng,zoom: the app map opens at that view (QA screenshots of one street, demo links)
 const START_VIEW = (() => { try { return parseViewLink(globalThis.location?.search ?? ''); } catch { return null; } })();
 
@@ -279,21 +283,29 @@ export const useMapStore = create<MapState>()((set, get) => ({
       return;
     }
 
-    set({ isSearching: true });
+    // M-F05 (uji Chrome 30 Nov): every search is numbered and an answer for older text is dropped, and the results of the
+    // previous text are cleared at once, so "Pan" results are never shown (or tapped) while the box says "Pantai Kuta"
+    const seq = ++cariSeq;
+    const basi = () => seq !== cariSeq;
+    const setHasil = (s: Partial<MapState>) => { if (!basi()) set(s); };
+    set({ isSearching: true, searchResults: [] });
     const { userLocation } = get();
 
-    // F1-71: inside a field region the region's own places answer first, also without internet
+    // F1-71: inside a field region the region's own places answer first, also without internet; M-F05: also near one
+    // (Tabanan, Gianyar, Kabupaten Bogor: their trips go to the region), searched first, the web search still follows
     const anchor = userLocation || get().center;
     const region = FIELD_STATIC_STORE ? basemapRegion(anchor.lat, anchor.lng) : null;
+    const regionPaket = FIELD_STATIC_STORE ? region ?? basemapRegion(anchor.lat, anchor.lng, PAKET_DEKAT_DERAJAT) : null;
     let local: SearchResult[] = [];
-    if (region) {
+    if (regionPaket) {
       try {
-        local = searchPoiPack(await loadPoiPack(fieldBase(), region), query, anchor).map((p) => ({
+        local = searchPoiPack(await loadPoiPack(fieldBase(), regionPaket), query, anchor).map((p) => ({
           name: p.name, coordinate: p.coordinate, address: p.address, category: poiCategoryLabel(p.types?.[0]), types: p.types,
         }));
-        if (local.length) set({ searchResults: local });
+        if (local.length) setHasil({ searchResults: local });
       } catch { /* no pack: the web search below still answers */ }
     }
+    if (basi()) return;
     const withLocal = (remote: SearchResult[]): SearchResult[] => {
       const near = (a: SearchResult, b: SearchResult) => Math.abs(a.coordinate.lat - b.coordinate.lat) < 0.0005 && Math.abs(a.coordinate.lng - b.coordinate.lng) < 0.0005;
       return [...local, ...remote.filter((r) => !local.some((l) => near(l, r)))];
@@ -303,12 +315,12 @@ export const useMapStore = create<MapState>()((set, get) => ({
     // results there: Google content may not be stored or shown on a non-Google map, and SearchAPI returned shops far away
     // (Jakarta, Bandung) for a Bogor search (Tristan, 18 Nov 2026).
     if (region) {
-      if (local.length >= 3) { set({ searchResults: local, isSearching: false }); return; }
+      if (local.length >= 3) { setHasil({ searchResults: local, isSearching: false }); return; }
       try {
         const { places } = await searchPlaces(query, anchor);
-        set({ searchResults: withLocal(places), isSearching: false });
+        setHasil({ searchResults: withLocal(places), isSearching: false });
       } catch {
-        set({ searchResults: local, isSearching: false });
+        setHasil({ searchResults: local, isSearching: false });
       }
       return;
     }
@@ -336,10 +348,11 @@ export const useMapStore = create<MapState>()((set, get) => ({
           hours: r.hours,
         }));
     } catch { /* ignore */ }
+    if (basi()) return;
 
     // If Google returned enough results, use them directly
     if (googleResults.length >= 3) {
-      set({ searchResults: withLocal(googleResults), isSearching: false });
+      setHasil({ searchResults: withLocal(googleResults), isSearching: false });
       return;
     }
 
@@ -352,9 +365,9 @@ export const useMapStore = create<MapState>()((set, get) => ({
         const key = `${p.coordinate.lat.toFixed(4)},${p.coordinate.lng.toFixed(4)}`;
         if (!seen.has(key)) { merged.push(p); seen.add(key); }
       }
-      set({ searchResults: withLocal(merged), isSearching: false });
+      setHasil({ searchResults: withLocal(merged), isSearching: false });
     } catch {
-      set({ searchResults: withLocal(googleResults), isSearching: false });
+      setHasil({ searchResults: withLocal(googleResults), isSearching: false });
     }
   },
 

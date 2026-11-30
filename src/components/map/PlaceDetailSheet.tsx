@@ -152,10 +152,11 @@ export default function PlaceDetailSheet({
   const admissions = details?.admissions;
   const experiences = details?.experiences;
 
+  // M-F05: Indonesian number and words ("21,8 km dari sini"; the sheet used to write the English phrase with a dot)
   const distText = poi.distance
     ? poi.distance < 1000
-      ? `${Math.round(poi.distance)}m`
-      : `${(poi.distance / 1000).toFixed(1)}km`
+      ? `${Math.round(poi.distance)} m`
+      : `${(poi.distance / 1000).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`
     : userLocation
       ? formatDist(userLocation, poi.coordinate)
       : null;
@@ -434,7 +435,7 @@ export default function PlaceDetailSheet({
                     {distText && (
                       <div className="flex items-center gap-3 py-3">
                         <Navigation className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                        <span className="text-sm text-gray-700 dark:text-gray-300">{distText} from you</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{distText} dari sini</span>
                       </div>
                     )}
                   </div>

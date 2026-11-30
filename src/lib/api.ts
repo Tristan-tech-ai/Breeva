@@ -128,6 +128,11 @@ export async function getWalkingRoute(
   return { route: result.routes[0] || null, error: result.error };
 }
 
+/** M-F05: set when the geocoder says it is gone (410) or missing (404); reset by a page load. */
+let geocoderMati = false;
+/** For tests: whether the geocoder has been given up on in this visit. */
+export const geocoderSudahMati = () => geocoderMati;
+
 /**
  * OpenRouteService API - Geocoding (search places)
  */
@@ -135,6 +140,9 @@ export async function searchPlaces(
   query: string,
   focusPoint?: Coordinate
 ): Promise<{ places: Array<{ name: string; coordinate: Coordinate }>; error: string | null }> {
+  // M-F05: the geocoder answered 410 Gone (uji Chrome 30 Nov); after that it is not asked again in this visit, so a
+  // search does not wait for it
+  if (geocoderMati) return { places: [], error: 'geocoder tidak tersedia' };
   try {
     const params = new URLSearchParams({ op: 'geocode', text: query, size: '5' });
 
@@ -146,6 +154,7 @@ export async function searchPlaces(
     const response = await fetch(`${ORS_PROXY}&${params.toString()}`);
 
     if (!response.ok) {
+      if (response.status === 410 || response.status === 404) geocoderMati = true;
       throw new Error(`Geocoding error: ${response.status}`);
     }
 
@@ -160,7 +169,7 @@ export async function searchPlaces(
 
     return { places, error: null };
   } catch (error) {
-    console.error('Failed to search places:', error);
+    if (!geocoderMati) console.error('Failed to search places:', error);
     return {
       places: [],
       error: error instanceof Error ? error.message : 'Search failed',
