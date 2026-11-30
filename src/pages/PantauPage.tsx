@@ -8,7 +8,7 @@ import Rincian from '../components/viz/Rincian';
 import SourceLine from '../components/viz/SourceLine';
 import { useIsDark } from '../stores/settingsStore';
 import { fieldBase } from '../lib/field/source';
-import { saringUrut, type DaftarPrioritas } from '../lib/prioritas';
+import { CATATAN_BINTANG, catatanTitik, labelBatang, saringUrut, tanggalPendek, type DaftarPrioritas } from '../lib/prioritas';
 import type { FireFile } from '../lib/nasional/firms';
 import { windAt, type WindFile } from '../lib/nasional/angin';
 import { fasilitasCsv, kmBetween, nearby, PANTAU_WILAYAH } from '../lib/nasional/pantau';
@@ -179,8 +179,9 @@ export default function PantauPage() {
         {region && (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <StatCard label="PM2,5 latar" value={n(daftar?.ringkasan.pm25_median, 1)} unit="µg/m³" note="median wilayah" />
-              <StatCard label="Asap kendaraan" value={n(daftar?.ringkasan.asap_median, 1)} unit="µg/m³" note={daftar?.ringkasan.asap_p90 != null ? `10% ruas di atas ${n(daftar.ringkasan.asap_p90, 1)}` : 'median ruas'} />
+              {/* M-F27: both cards are medians over the facilities of the priority list (its example school day), not over roads or this hour */}
+              <StatCard label="PM2,5 di fasilitas" value={n(daftar?.ringkasan.pm25_median, 1)} unit="µg/m³" note={daftar ? `median fasilitas, ${tanggalPendek(daftar.tanggal)}` : 'median fasilitas'} />
+              <StatCard label="Asap kendaraan" value={n(daftar?.ringkasan.asap_median, 1)} unit="µg/m³" note={daftar?.ringkasan.asap_p90 != null ? `10% fasilitas di atas ${n(daftar.ringkasan.asap_p90, 1)}` : 'median fasilitas'} />
               <StatCard label="Titik api" value={n(dekat.length)} note="dalam 150 km, 24 jam" tone={dekat.length ? 'warn' : 'good'} icon={<Flame className="h-3.5 w-3.5" aria-hidden="true" />} />
               <StatCard label="Angin" value={anginSini ? `${n(anginSini.speed, 1)} m/s` : '…'} note={anginSini ? `dari ${arahDari(anginSini.from)}` : ''} icon={<Wind className="h-3.5 w-3.5" aria-hidden="true" />} />
             </div>
@@ -192,8 +193,9 @@ export default function PantauPage() {
             {top.length > 0 && (
               <div className="rounded-2xl bg-white dark:bg-gray-900 p-4">
                 <BarChart title="10 sekolah dan faskes paling terpapar asap kendaraan" unit="µg/m³"
-                  bars={top.map((f, i) => ({ label: f.nama, value: f.no2_lalin, highlight: i < 3, color: i < 3 ? '#7c3aed' : '#a78bfa' }))} />
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Artinya: fasilitas teratas paling layak didahulukan, misalnya tutup jalan depan gerbang pada jam masuk.</p>
+                  bars={top.map((f, i) => ({ label: labelBatang(f), value: f.no2_lalin, highlight: i < 3, color: i < 3 ? '#7c3aed' : '#a78bfa' }))} />
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Artinya: fasilitas teratas paling layak didahulukan, misalnya tutup jalan depan gerbang pada jam masuk.{daftar ? ` Contoh hari sekolah ${tanggalPendek(daftar.tanggal)}, jam kegiatan.` : ''}</p>
+                {top.some((f) => catatanTitik(f)) && <p className="mt-1 text-xs text-gray-600 dark:text-gray-300" data-catatan-bintang>{CATATAN_BINTANG}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button onClick={unduh} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-emerald-700 px-4 text-sm font-semibold text-white">
                     <Download className="h-4 w-4" aria-hidden="true" />Unduh CSV ({n(daftar?.jumlah)} fasilitas)

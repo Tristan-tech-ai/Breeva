@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, School, Stethoscope, Search, Info, MapPin } from 'lucide-react';
 import { Seo } from '../components/Seo';
-import { fmt, indicativeNote, JALAN, JENIS, LANGSUNG_PERTAMA, PAGE_SIZE, PRIORITAS_REGIONS, pickPrioritasRegion, rentangJam, saringTeks, saringUrut, tanggalDaftar, type DaftarPrioritas, type Saring } from '../lib/prioritas';
+import { CATATAN_BINTANG, catatanTitik, fmt, indicativeNote, JALAN, JENIS, labelBatang, LANGSUNG_PERTAMA, PAGE_SIZE, PRIORITAS_REGIONS, pickPrioritasRegion, rentangJam, saringTeks, saringUrut, tanggalDaftar, type DaftarPrioritas, type Saring } from '../lib/prioritas';
 import { CAMS_NOTICE, OPEN_METEO_LINK } from '../lib/attribution';
 import { destLink } from '../lib/route/share';
 import { simulasiLine, type SimulasiFile } from '../lib/simulasi';
@@ -138,7 +138,8 @@ export default function PrioritasPage() {
           <section className="grid gap-3 sm:grid-cols-2" data-prioritas-grafik>
             <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-3.5">
               <BarChart title="10 teratas: asap kendaraan (µg/m³)" unit="µg/m³"
-                bars={top10.map((f, i) => ({ label: f.nama, value: f.no2_lalin, highlight: i < 3, color: i < 3 ? '#c2410c' : '#fb923c' }))} />
+                bars={top10.map((f, i) => ({ label: labelBatang(f), value: f.no2_lalin, highlight: i < 3, color: i < 3 ? '#c2410c' : '#fb923c' }))} />
+              {top10.some((f) => catatanTitik(f)) && <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-300" data-catatan-bintang>{CATATAN_BINTANG}</p>}
             </div>
             <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-3.5">
               <BarChart title="Jarak ke jalan ramai (jumlah fasilitas)"
@@ -163,6 +164,7 @@ export default function PrioritasPage() {
                         {JENIS[f.jenis] ?? f.jenis} · {f.d_ramai_m} m dari {JALAN[f.jalan_terdekat] ?? f.jalan_terdekat} · jam {rentangJam(f.jam)}
                       </p>
                       <p className="mt-1 text-xs tabular-nums"><b className="text-sm">{fmt(f.no2_lalin)}</b> µg/m³ asap kendaraan (NOx lalu lintas)</p>
+                      {catatanTitik(f) && <p className="text-[11px] text-amber-800 dark:text-amber-300" data-catatan-titik>{catatanTitik(f)}</p>}
                       <div className="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden" aria-hidden>
                         <div className="h-full rounded-full bg-orange-500" style={{ width: `${Math.max(1, Math.min(100, (f.no2_lalin / maxLalin) * 100))}%` }} />
                       </div>

@@ -135,6 +135,36 @@ export function fmt(x: number, d = 1): string {
   return formatAngka(x, d, d); // N-42: cached formatter
 }
 
+/** Decimals a coordinate carries in the list (813 Kota Bogor points of one OSM import carry only 3-4). */
+function desimal(x: number): number {
+  const s = String(Math.round(x * 1e7) / 1e7);
+  const i = s.indexOf('.');
+  return i < 0 ? 0 : s.length - i - 1;
+}
+
+/**
+ * M-F27: a note when the facility's map point makes its exhaust number unreliable, else null. A point within 3 m of
+ * the road's centre line stands in the carriageway (SLB Bina Mandiri, 1 m from a trunk road: 118,4 against 47,1 for
+ * the next); a point rounded to 3 decimals can be about 100 m off.
+ */
+export function catatanTitik(f: Pick<Fasilitas, 'lat' | 'lon' | 'd_ramai_m'>): string | null {
+  if (f.d_ramai_m <= 3) return 'Titik di peta hampir di tengah jalan, jadi angka ini bisa terlalu tinggi.';
+  if (Math.min(desimal(f.lat), desimal(f.lon)) <= 3) return 'Titik di peta dibulatkan sekitar 100 m, jadi angka ini kurang pasti.';
+  return null;
+}
+
+/** Bar label with a leading mark when the point is coarse (the chart truncates long names at the end). */
+export function labelBatang(f: Pick<Fasilitas, 'nama' | 'lat' | 'lon' | 'd_ramai_m'>): string {
+  return catatanTitik(f) ? `* ${f.nama}` : f.nama;
+}
+
+/** "23 Nov" for the list's example school day (the /pantau cards read this file, not the current hour). */
+export function tanggalPendek(t: string): string {
+  return new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+
+export const CATATAN_BINTANG ='* Titik di peta kasar (di tengah jalan atau dibulatkan): angkanya bisa meleset, lihat catatan di daftar.';
+
 /**
  * Banner of a region without a measuring point (F1-27): what is indicative, what still compares, and the evidence (the
  * hidden-city test at Kota Bogor's nearest stations, reports/bogor_stasiun_2026-11-17.json, shown on /validasi).
