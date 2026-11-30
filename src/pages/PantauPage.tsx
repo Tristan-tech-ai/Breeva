@@ -1,3 +1,4 @@
+import { jamApiSetempat, offsetPerangkat } from '../lib/nasional/jamApi';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Download, Flame, Radio, Wind, MapPinned } from 'lucide-react';
@@ -212,7 +213,7 @@ export default function PantauPage() {
             <Rincian summary="Titik api terdekat">
               {dekat.length === 0 ? <p>Tidak ada titik api dalam 150 km dalam 24 jam terakhir.</p> : (
                 <ul className="space-y-1">
-                  {dekat.slice(0, 10).map((d, i) => <li key={i}>{n(d.km)} km · {d.p[4].replace('T', ' ').replace('Z', ' UTC')} · daya {n(d.p[2], 1)} MW</li>)}
+                  {dekat.slice(0, 10).map((d, i) => <li key={i}>{n(d.km)} km · {jamApiSetempat(d.p[4], offsetPerangkat())} · daya {n(d.p[2], 1)} MW</li>)}
                 </ul>
               )}
             </Rincian>

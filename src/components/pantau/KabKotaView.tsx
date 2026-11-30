@@ -1,3 +1,4 @@
+import { jamApiSetempat, offsetPerangkat } from '../../lib/nasional/jamApi';
 import { lazy, Suspense, useMemo } from 'react';
 import { Download, Flame, Radio, Wind } from 'lucide-react';
 import StatCard from '../viz/StatCard';
@@ -74,8 +75,8 @@ export default function KabKotaView({ k, latar, fires, wind, hour, dark, asap = 
       <Rincian summary="Titik api di dalam dan dekat">
         {api.dalam.length + api.dekat.length === 0 ? <p>Tidak ada titik api di dalam atau dalam 50 km selama 24 jam terakhir.</p> : (
           <ul className="space-y-1">
-            {api.dalam.slice(0, 10).map((p, i) => <li key={`d${i}`}>di dalam · {p[4].replace('T', ' ').replace('Z', ' UTC')} · daya {n(p[2], 1)} MW</li>)}
-            {api.dekat.slice(0, 10).map((d, i) => <li key={`k${i}`}>{n(d.km)} km · {d.p[4].replace('T', ' ').replace('Z', ' UTC')} · daya {n(d.p[2], 1)} MW</li>)}
+            {api.dalam.slice(0, 10).map((p, i) => <li key={`d${i}`}>di dalam · {jamApiSetempat(p[4], offsetPerangkat())} · daya {n(p[2], 1)} MW</li>)}
+            {api.dekat.slice(0, 10).map((d, i) => <li key={`k${i}`}>{n(d.km)} km · {jamApiSetempat(d.p[4], offsetPerangkat())} · daya {n(d.p[2], 1)} MW</li>)}
           </ul>
         )}
       </Rincian>

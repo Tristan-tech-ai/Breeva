@@ -16,7 +16,7 @@ describe('N-40 /pantau map on canvas', () => {
     expect(gayaApi(api({ slug: undefined }), false).fillColor).toBe('#dc2626');
     expect(radiusApi(api({ frp: 16 }))).toBe(4.5);
     expect(radiusApi(api({ frp: 10000 }))).toBe(9);
-    expect(teksApi(api({ slug: undefined }), true)).toMatch(/^Di luar Indonesia · Titik api 2026-11-25 06:00 UTC · daya 16 MW · keyakinan tinggi$/);
+    expect(teksApi(api({ slug: undefined }), true, 7)).toMatch(/^Di luar Indonesia · Titik api 25 Nov 13.00 WIB · daya 16 MW · keyakinan tinggi$/); // M-F80: viewer clock
   });
 
   it('reads one hour of wind per grid point and skips missing values', () => {
