@@ -211,7 +211,7 @@ export const useWalkStore = create<WalkTrackingState>()((set, get) => ({
             .then(({ useMapStore }) => {
               const ms = useMapStore.getState();
               // Live AQI refresh for the exposure tracker (throttled to 60s).
-              if (refreshAqi) ms.fetchAirQuality(point);
+              if (refreshAqi) void ms.fetchAreaReading(point); // M-F25: field first, as on the map
 
               const route = ms.selectedRoute;
               const wps = route?.waypoints;

@@ -233,8 +233,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
         // they had zoomed out or panned elsewhere and fly the view back), or when they asked for it
         set(firstFixView(location, get().center, get().userMovedMap, force));
 
-        // Fetch AQI for the user's area: only a rounded point (about 1 km) leaves the device (F3-14)
-        get().fetchAirQuality(coarsePoint(location));
+        // Reading for the user's area: the static field inside a field region (the number /peta and /pantau show), the
+        // API elsewhere with only a rounded point (about 1 km) leaving the device (F3-14). M-F25: the API alone gave
+        // ISPU 194 at FT Unpak while the field cell held 35 µg/m³.
+        void get().fetchAreaReading(coarsePoint(location));
       },
       (error) => {
         set({ locationError: error.message, isLocating: false });
