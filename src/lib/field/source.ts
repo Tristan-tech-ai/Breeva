@@ -48,6 +48,20 @@ export function chooseStartRegion(o: { param?: string | null; stored?: string | 
   return byName(o.param) ?? byName(o.stored) ?? (o.timeZone && WIB_ZONES.has(o.timeZone) ? byName('kota_bogor') : undefined) ?? FIELD_REGIONS[0];
 }
 
+/**
+ * Region /peta opens in without a route, school or view link (M-F73): ?wilayah=, else Kota Bogor for a phone in WIB, else
+ * Badung-Denpasar. Unlike the app map it ignores the region last opened on the device: /peta is the public page whose QR
+ * is on the poster and the judges' summary, and in the final in Bogor a judge's phone (WIB) should land on Kota Bogor.
+ */
+export function petaStartRegion(param: string | null, timeZone: string | null): FieldRegion {
+  return chooseStartRegion({ param, timeZone });
+}
+
+/** The device's IANA time zone, or null when the browser does not say. */
+export function deviceTimeZone(): string | null {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null; } catch { return null; }
+}
+
 /** chooseStartRegion with the browser's URL, storage and time zone; each read may fail (private mode, no window). */
 export function startRegionHere(): FieldRegion {
   let param: string | null = null, stored: string | null = null, timeZone: string | null = null;

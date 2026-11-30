@@ -20,7 +20,7 @@ import SchoolPicker from '../components/map/SchoolPicker';
 import type { RouteDest, WalkRoutingState } from '../components/map/WalkRouteLayer';
 import type { PollutantType, RoadDisplayMode } from '../types';
 import { ISPU_CATEGORIES } from '../lib/ispu';
-import { FIELD_REGIONS, pickRegion, rememberRegion } from '../lib/field/source';
+import { deviceTimeZone, FIELD_REGIONS, petaStartRegion, pickRegion, rememberRegion } from '../lib/field/source';
 import FieldAgeNote from '../components/map/FieldAgeNote';
 import { parseDestLink, parseRouteLink, parseViewLink } from '../lib/route/share';
 import { locationStart } from '../lib/route/appRoute';
@@ -88,7 +88,7 @@ export default function ExploreMapPage() {
   const anchor = link ? link.from : destParam ?? view;
   const startRegion = anchor
     ? FIELD_REGIONS.find((r) => r.bounds[0][0] <= anchor.lat && anchor.lat <= r.bounds[1][0] && r.bounds[0][1] <= anchor.lng && anchor.lng <= r.bounds[1][1]) ?? pickRegion(null)
-    : pickRegion(new URLSearchParams(location.search).get('wilayah'));
+    : petaStartRegion(new URLSearchParams(location.search).get('wilayah'), deviceTimeZone()); // M-F73: a WIB phone starts in Kota Bogor
   const regionFromLink = !!anchor || new URLSearchParams(location.search).has('wilayah');
   const [region, setRegion] = useState(startRegion.name);
   const isDark = useIsDark();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { chooseStartRegion, defaultFetch, earlyHeaderSource, fetchManifest, FIELD_REGIONS, takeEarly } from '../src/lib/field/source';
+import { chooseStartRegion, defaultFetch, earlyHeaderSource, fetchManifest, FIELD_REGIONS, petaStartRegion, takeEarly } from '../src/lib/field/source';
 // @ts-expect-error plain ES module used by the build (prerender-routes.mjs)
 import { atHeadStart, earlyFieldScript, parseRegions } from '../early-field.mjs';
 import { graphUrls } from '../src/lib/route/regionFiles';
@@ -96,8 +96,24 @@ describe('the inline script of index.html (X-W7)', () => {
       expect(got, JSON.stringify(c)).toBe(want);
     }
   });
+  it('on /peta picks the region exactly as petaStartRegion, in peta.html and in the app shell (M-F73)', () => {
+    const cases: Array<{ search: string; stored: string | null; tz: string }> = [
+      { search: '', stored: null, tz: 'Asia/Makassar' }, { search: '', stored: null, tz: 'Asia/Jakarta' },
+      { search: '', stored: null, tz: 'Asia/Pontianak' }, { search: '', stored: 'kota_bogor', tz: 'Asia/Makassar' },
+      { search: '?wilayah=badung_denpasar', stored: null, tz: 'Asia/Jakarta' }, { search: '?wilayah=jakarta', stored: null, tz: 'UTC' },
+    ];
+    for (const c of cases) {
+      const want = petaStartRegion(new URLSearchParams(c.search).get('wilayah'), c.tz).name;
+      expect(runScript(c.search, { mode: 'peta', stored: c.stored, tz: c.tz }).early?.name, 'peta ' + JSON.stringify(c)).toBe(want);
+      expect(runScript(c.search, { mode: 'app', path: '/peta', stored: c.stored, tz: c.tz }).early?.name, 'app ' + JSON.stringify(c)).toBe(want);
+    }
+    expect(petaStartRegion(null, 'Asia/Jakarta').name).toBe('kota_bogor');
+    expect(petaStartRegion(null, 'Asia/Makassar').name).toBe('badung_denpasar');
+    expect(petaStartRegion('badung_denpasar', 'Asia/Jakarta').name).toBe('badung_denpasar');
+  });
   it('the app shell opens /peta early; the landing at / and other pages ask for nothing (N-02)', () => {
-    expect(runScript('', { mode: 'app', path: '/peta', stored: 'kota_bogor', tz: 'Asia/Jakarta' }).early?.name).toBe('badung_denpasar');
+    expect(runScript('', { mode: 'app', path: '/peta', stored: 'badung_denpasar', tz: 'Asia/Jakarta' }).early?.name).toBe('kota_bogor'); // M-F73
+    expect(runScript('', { mode: 'app', path: '/peta', stored: 'kota_bogor', tz: 'Asia/Makassar' }).early?.name).toBe('badung_denpasar');
     expect(runScript('?wilayah=kota_bogor', { mode: 'app', path: '/peta' }).early?.name).toBe('kota_bogor');
     for (const path of ['/', '/prioritas', '/status', '/uji-coba', '/profile']) expect(runScript('', { mode: 'app', path }).calls).toEqual([]);
     expect(runScript('?rute=-8.6,115.2~-8.7,115.3', { mode: 'app', path: '/home' }).calls).toEqual([]);
