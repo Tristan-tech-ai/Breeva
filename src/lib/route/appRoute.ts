@@ -6,7 +6,7 @@
 import { FIELD_REGIONS, type FieldRegion } from '../field/source';
 import type { WalkRoute } from './client';
 import type { Route, TransportMode } from '../../types';
-import { garisPerjalanan } from './perjalanan';
+import { garisPerjalanan, meterAntara } from './perjalanan';
 
 export interface P { lat: number; lng: number }
 
@@ -21,6 +21,18 @@ export function deviceRouteStart(gps: P | null | undefined, dest: P | null | und
   const r = fieldRegionOf(dest);
   if (!r || !gps || fieldRegionOf(gps) !== r) return null;
   return { lat: gps.lat, lng: gps.lng };
+}
+
+/**
+ * M-F10 (uji Chrome 30 Nov: at home in Tabanan with a destination in Kuta, Beranda asked for a tap although the phone knew
+ * where it was): the position starts the route when it lies in the destination's region, or else when it is close enough
+ * for the phone to route there on the national road tiles (batasKm, by mode: ruteNasional.ts BATAS_NASIONAL_KM).
+ */
+export function routeStartFromGps(gps: P | null | undefined, dest: P | null | undefined, batasKm: number): P | null {
+  const sama = deviceRouteStart(gps, dest);
+  if (sama) return sama;
+  if (!gps || !dest || !Number.isFinite(gps.lat) || !Number.isFinite(gps.lng)) return null;
+  return meterAntara(gps, dest) <= batasKm * 1000 ? { lat: gps.lat, lng: gps.lng } : null;
 }
 
 /** On-device graphs exist for walking and motorbike only: every other mode of the old selector has no device route. */

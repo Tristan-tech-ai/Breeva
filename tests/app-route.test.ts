@@ -61,3 +61,17 @@ describe('"Pakai lokasiku" starts the route on /peta (F3-14)', async () => {
     expect(locationStart(null, denpasar)).toEqual({ start: null, note: null });
   });
 });
+
+describe('Beranda starts from the GPS position also outside the destination region (M-F10)', async () => {
+  const { routeStartFromGps } = await import('../src/lib/route/appRoute');
+  const tabanan = { lat: -8.54, lng: 115.125 }, kuta = { lat: -8.718, lng: 115.169 };
+  it('a position 20 km from a Kuta destination starts the walk (national reach 25 km), not 40 km away', () => {
+    expect(routeStartFromGps(tabanan, kuta, 25)).toEqual(tabanan);
+    expect(routeStartFromGps(tabanan, kuta, 6)).toBeNull();
+    expect(routeStartFromGps({ lat: -8.54 + 0.36, lng: 115.125 }, kuta, 25)).toBeNull();
+  });
+  it('inside the destination region the position always starts, and no position means a tap', () => {
+    expect(routeStartFromGps({ lat: -8.6705, lng: 115.2126 }, kuta, 0)).toEqual({ lat: -8.6705, lng: 115.2126 });
+    expect(routeStartFromGps(null, kuta, 25)).toBeNull();
+  });
+});

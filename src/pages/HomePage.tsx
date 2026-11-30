@@ -63,7 +63,7 @@ import type { PollutantType, RoadDisplayMode, SavedPlace } from '../types';
 import type { RoadLayerMeta } from '../components/map/RoadPollutionLayer';
 import { FIELD_REGIONS, fetchManifest, fieldBase, pickRegion, rememberRegion } from '../lib/field/source';
 import { parseViewLink } from '../lib/route/share';
-import { deviceRouteAsRoute, deviceRouteStart, fieldRegionOf, routeModeFor, transportFor } from '../lib/route/appRoute';
+import { deviceRouteAsRoute, fieldRegionOf, routeModeFor, routeStartFromGps, transportFor } from '../lib/route/appRoute';
 import { meterAntara, teksJarak, teksKm } from '../lib/route/perjalanan';
 import { BATAS_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
 import { tersediaDiPeta } from '../lib/field/tersedia';
@@ -194,10 +194,10 @@ export default function HomePage() {
   const routeDest: RouteDest | null = destination && bisaRute
     ? { lat: destination.lat, lng: destination.lng, name: destinationName || 'Tujuan' }
     : null;
-  // GPS start when it lies in the destination's region (outside the regions: within walking reach); otherwise a tap
-  const routeStart = destNasional
-    ? (userLocation && destination && meterAntara(userLocation, destination) <= BATAS_NASIONAL_KM[routeMode] * 1000 ? userLocation : null)
-    : deviceRouteStart(userLocation, destination);
+  // GPS start when it lies in the destination's region, or within the phone's national reach of it (M-F10); otherwise a tap
+  const routeStart = routeStartFromGps(userLocation, destination, BATAS_NASIONAL_KM[routeMode]);
+  /** km from the user's position to the destination when that is too far for a GPS start (said in the panel) */
+  const gpsJauhKm = !routeStart && userLocation && destination ? meterAntara(userLocation, destination) / 1000 : null;
   /** a route without a background PM2.5 (outside the regions) earns points as an average day */
   const aqiPoin = (pm25: number) => (Number.isFinite(pm25) ? pm25ToAQISimple(pm25) : 50);
   const [schoolOpen, setSchoolOpen] = useState(false);
@@ -802,8 +802,19 @@ export default function HomePage() {
                       </button>
                       <p className="mt-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
                         {destRegion ? `Dihitung di perangkat dari peta udara per jalan ${destRegion.label}, tanpa server.` : `Perkiraan: dihitung di perangkat dari jenis jalan dan angin (jalan kaki paling jauh ${BATAS_NASIONAL_KM.walk} km, motor ${BATAS_NASIONAL_KM.motor} km).`}{' '}
-                        {routeStart ? 'Berangkat dari lokasimu sekarang.' : 'Setelah itu ketuk titik berangkat di peta.'}
+                        {routeStart
+                          ? 'Berangkat dari lokasimu sekarang.'
+                          : gpsJauhKm != null
+                            ? `Lokasimu ${teksKm(gpsJauhKm * 1000)} km dari tujuan, terlalu jauh untuk ${routeMode === 'walk' ? 'jalan kaki' : 'motor'} di sini; setelah itu ketuk titik berangkat di peta.`
+                            : 'Setelah itu ketuk titik berangkat di peta.'}
                       </p>
+                      {!userLocation && (
+                        // M-F10: without a position (permission not given yet) the start can still come from the phone
+                        <button onClick={() => startLocating(true)}
+                          className="mt-2 flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900/60 px-3 py-2 text-xs font-semibold text-teal-700 dark:text-teal-300 ring-1 ring-gray-200 dark:ring-gray-700/40">
+                          <Crosshair className="w-3.5 h-3.5" /> Pakai lokasiku sebagai titik berangkat
+                        </button>
+                      )}
                     </div>
                   )
                 ) : (
