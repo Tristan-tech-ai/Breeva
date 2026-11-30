@@ -59,8 +59,36 @@ const LABELS: Array<[string, string]> = [
   ['leisure.playground', 'Taman bermain'], ['leisure.fitness', 'Pusat kebugaran'], ['leisure.swimming', 'Kolam renang'],
   ['leisure.sport', 'Tempat olahraga'], ['leisure', 'Taman'],
   ['entertainment.museum', 'Museum'], ['entertainment.cinema', 'Bioskop'], ['entertainment', 'Hiburan'],
-  ['tourism.sights', 'Situs bersejarah'], ['tourism', 'Tempat wisata'], ['public_transport', 'Halte atau terminal'],
+  ['tourism.sights', 'Situs bersejarah'], ['tourism', 'Tempat wisata'],
+  ['public_transport.train', 'Stasiun kereta'], ['public_transport', 'Halte atau terminal'], ['service.government', 'Kantor pemerintah'],
 ];
+
+/** M-F37: the search-only places of a region (OSM stations and government offices the pack lacks), as POI objects. */
+export function tambahanPoi(region: string, rows: Array<[string, string, number, number]>): POI[] {
+  return rows.map(([name, cat, lat, lng], i) => ({
+    id: `tambahan-${region}-${i}`,
+    name,
+    category: cat.split('.')[0],
+    subcategory: cat.split('.').slice(0, 2).join('.'),
+    coordinate: { lat: lat / 1e5, lng: lng / 1e5 },
+    types: cat.split('.').map((_, k, a) => a.slice(0, a.length - k).join('.')),
+  }));
+}
+
+const gabungan = new WeakMap<POI[], POI[]>();
+/**
+ * M-F37 (uji cari juri di Bogor, 1 Des): "Stasiun Bogor" found two minimarkets and "Balai Kota Bogor" the mosque beside
+ * it, because the pack has no rail or government category. The search reads the pack plus these places (loaded on the
+ * first search, kept per pack array so the names are normalised once); the map's POI layer keeps the pack alone.
+ */
+export async function denganTambahan(pois: POI[], region: string): Promise<POI[]> {
+  const ada = gabungan.get(pois);
+  if (ada) return ada;
+  const { TEMPAT_TAMBAHAN } = await import('./poiTambahan');
+  const g = [...pois, ...tambahanPoi(region, TEMPAT_TAMBAHAN[region] ?? [])];
+  gabungan.set(pois, g);
+  return g;
+}
 
 /** Indonesian label of a category path ("catering.cafe" -> "Kafe"); "Tempat" when unknown. */
 export function poiCategoryLabel(cat: string | undefined): string {

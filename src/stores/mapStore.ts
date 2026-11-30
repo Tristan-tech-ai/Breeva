@@ -24,7 +24,7 @@ import { startRegionHere } from '../lib/field/source';
 import { parseViewLink } from '../lib/route/share';
 import { basemapRegion } from '../lib/basemapVector';
 import { fieldBase } from '../lib/field/source';
-import { loadPoiPack, poiCategoryLabel, searchPoiPack } from '../lib/poiPack';
+import { denganTambahan, loadPoiPack, poiCategoryLabel, searchPoiPack } from '../lib/poiPack';
 import { namaTujuan, TUJUAN_TANPA_NAMA } from '../lib/route/perjalanan';
 import { daftarPenjaga } from '../lib/penjaga-muat';
 
@@ -301,7 +301,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
     let local: SearchResult[] = [];
     if (regionPaket) {
       try {
-        local = searchPoiPack(await loadPoiPack(fieldBase(), regionPaket), query, anchor).map((p) => ({
+        local = searchPoiPack(await denganTambahan(await loadPoiPack(fieldBase(), regionPaket), regionPaket), query, anchor).map((p) => ({
           name: p.name, coordinate: p.coordinate, address: p.address, category: poiCategoryLabel(p.types?.[0]), types: p.types,
         }));
         if (local.length) setHasil({ searchResults: local });
