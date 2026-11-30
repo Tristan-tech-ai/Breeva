@@ -69,7 +69,7 @@ import { BATAS_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
 import { tersediaDiPeta } from '../lib/field/tersedia';
 import { pm25ToAQISimple } from '../lib/api';
 import { walkEcoPoints } from '../lib/walkPoints';
-import { pilihanPrakiraan } from '../lib/field/prakiraanPeta';
+import { penandaPrakiraan, pilihanPrakiraan } from '../lib/field/prakiraanPeta';
 
 // Static field build: routes are computed on the device (Web Worker), as on /peta, and only inside field regions.
 const FIELD_STATIC = import.meta.env.VITE_FIELD_STATIC === 'true';
@@ -424,7 +424,18 @@ export default function HomePage() {
           </div>
 
           {/* Right side controls */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex flex-col items-end gap-2">
+            {/* M-F44: which forecast hour the road colours show; a tap returns to now */}
+            {(() => {
+              const teks = penandaPrakiraan(opsiPrakiraan, forecastHour);
+              return teks && (
+                <button onClick={() => setForecastHour(0)} data-penanda-prakiraan
+                  aria-label={`Peta menampilkan ${teks.toLowerCase()}. Ketuk untuk kembali ke sekarang`}
+                  className="h-8 rounded-full bg-sky-700 px-3 text-[11px] font-semibold text-white shadow-md">
+                  {teks} ×
+                </button>
+              );
+            })()}
             {/* Layers button */}
             <button
               onClick={() => setShowLayersSheet(true)}
