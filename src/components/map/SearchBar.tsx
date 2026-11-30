@@ -252,7 +252,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                 <p className="px-4 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kabupaten/kota</p>
                 {kabCocok.map((k) => (
                   <div key={k.slug} className="flex items-center gap-2 px-4 py-2">
-                    <button id={`cari-kab-${k.slug}`} role="option" aria-selected={aktifId === `cari-kab-${k.slug}`} onClick={() => pilihKab(k)} className={`flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl ${aktifId === `cari-kab-${k.slug}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}>
+                    <button id={`cari-kab-${k.slug}`} role="option" aria-selected={aktifId === `cari-kab-${k.slug}`} onClick={() => pilihKab(k)} className={`flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl ${aktifId === `cari-kab-${k.slug}` ? 'ring-2 ring-inset ring-primary-600 dark:ring-primary-400' : ''}`}>
                       <div className="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-900/40 flex items-center justify-center flex-shrink-0">
                         <MapPin className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                       </div>
@@ -276,7 +276,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                     role="option"
                     aria-selected={aktifId === `cari-hasil-${i}`}
                     onClick={() => handleSelect(result)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors text-left ${aktifId === `cari-hasil-${i}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors text-left ${aktifId === `cari-hasil-${i}` ? 'ring-2 ring-inset ring-primary-600 dark:ring-primary-400' : ''}`}
                   >
                     {/* Thumbnail or icon */}
                     {result.thumbnail ? (
@@ -303,7 +303,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                             <Star className="w-3 h-3 text-amber-400" fill="currentColor" />
                             <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
                               {result.rating.toFixed(1)}
-                              {result.reviewCount != null && <span className="text-gray-400 dark:text-gray-500"> ({result.reviewCount})</span>}
+                              {result.reviewCount != null && <span className="text-gray-500 dark:text-gray-400"> ({result.reviewCount})</span>}
                             </span>
                           </div>
                         )}
@@ -332,13 +332,13 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                       </div>
 
                       {result.address && (
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate mt-0.5">
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
                           {result.address}
                         </p>
                       )}
 
                       {result.description && !result.address && (
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500 truncate mt-0.5">
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
                           {result.description}
                         </p>
                       )}
@@ -366,15 +366,15 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
               <div className="px-4 py-10 text-center">
                 <Search className="w-10 h-10 text-gray-200 dark:text-gray-700 mx-auto mb-3" />
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Tempat tidak ditemukan</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Coba kata pencarian lain</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Coba kata pencarian lain</p>
               </div>
             )}
 
             {/* Recent searches */}
             {!searchQuery && recentSearches.length > 0 && (
               <div className="py-1.5">
-                <p className="px-4 pt-2 pb-1.5 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                  Recent
+                <p className="px-4 pt-2 pb-1.5 text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
+                  Terakhir dicari
                 </p>
                 {recentSearches.map((result, i) => (
                   <button
@@ -383,7 +383,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                     role="option"
                     aria-selected={aktifId === `cari-terakhir-${i}`}
                     onClick={() => handleSelect(result)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left ${aktifId === `cari-terakhir-${i}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left ${aktifId === `cari-terakhir-${i}` ? 'ring-2 ring-inset ring-primary-600 dark:ring-primary-400' : ''}`}
                   >
                     <div className="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center flex-shrink-0">
                       <Clock className="w-4 h-4 text-gray-400" />
@@ -391,7 +391,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-gray-700 dark:text-gray-300 truncate">{result.name}</p>
                       {result.address && (
-                        <p className="text-[11px] text-gray-400 truncate">{result.address}</p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{result.address}</p>
                       )}
                     </div>
                   </button>
