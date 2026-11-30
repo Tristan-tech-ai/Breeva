@@ -20,6 +20,8 @@ export interface WalkRoutingState {
   routes?: WalkRoute[];
   /** T9: outside the pilot regions, what the routes' numbers lack (shown above the cards) */
   catatan?: string;
+  /** M-F04: the route was refused before any search (too far, outside Indonesia); status says why */
+  ditolak?: boolean;
 }
 
 /**
@@ -100,7 +102,12 @@ export function useWalkRouting(
     const computeNasional = (from: L.LatLng, to: L.LatLng) => {
       const moda = modeRef.current === 'motor' ? 'motor' : 'walk';
       const ok = bolehRuteNasional({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, moda);
-      if (!ok.boleh) { say({ status: ok.alasan, cards: [], ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } } }); return; }
+      if (!ok.boleh) {
+        say({ status: ok.alasan, cards: [], ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, ditolak: true });
+        // M-F04: a route link waits for this before the base map loads; a refusal is the route's end too
+        window.dispatchEvent(new Event(ROUTE_SETTLED_EVENT));
+        return;
+      }
       busy = true;
       lastEnds = { from, to };
       const req = ++reqSeq;
@@ -125,7 +132,7 @@ export function useWalkRouting(
           say({ status: routes.length ? `${routes.length} rute perkiraan dihitung di perangkat dalam ${(ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} detik. ${again}` : 'Tidak ada rute.',
             cards, ms, ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, routes, catatan: moda === 'motor' ? CATATAN_NASIONAL_MOTOR : CATATAN_NASIONAL });
         })
-        .catch((e: Error) => { if (req === reqSeq) say({ status: `Rute gagal: ${e.message}`, cards: [] }); })
+        .catch((e: Error) => { if (req === reqSeq) say({ status: `Rute gagal: ${e.message}`, cards: [], ditolak: true }); })
         .finally(() => {
           busy = false;
           window.dispatchEvent(new Event(ROUTE_SETTLED_EVENT));
@@ -192,7 +199,7 @@ export function useWalkRouting(
         })
         .catch((e: Error) => {
           ready.delete(region.name);
-          say({ status: `Rute gagal: ${e.message}`, cards: [] });
+          say({ status: `Rute gagal: ${e.message}`, cards: [], ditolak: true });
         })
         .finally(() => {
           busy = false;

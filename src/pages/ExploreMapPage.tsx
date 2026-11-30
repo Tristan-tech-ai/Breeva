@@ -197,6 +197,13 @@ export default function ExploreMapPage() {
             <SearchBar />
           </div>
 
+          {/* M-F04: a refused route says why inside the map, not only under it */}
+          {walkMode && walkState?.ditolak && (
+            <div role="alert" className="absolute left-3 right-3 bottom-16 z-[500] rounded-2xl bg-amber-50/95 dark:bg-amber-950/90 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-100 shadow-lg ring-1 ring-amber-200 dark:ring-amber-800">
+              {walkState.status}
+            </div>
+          )}
+
           {/* Walking routes computed on the device (static field regions) */}
           {FIELD_STATIC && (
             <button

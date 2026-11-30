@@ -23,6 +23,15 @@ export const ROUTE_FALLBACK_MS = 75_000;
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 
 /**
+ * Whether the base map should wait for the first coloured roads: only when the map opens on a static-field region. With
+ * a route link the map opens on the link's ends, so its start decides (M-F04, 30 Nov: a link from Tabanan, outside the
+ * regions, was refused as too far and the map stayed white for 75 s while the base map waited for a route that never came).
+ */
+export function petaDasarMenunggu(p: { lat: number; lng: number }, regions: ReadonlyArray<{ bounds: [[number, number], [number, number]] }>): boolean {
+  return regions.some((r) => p.lat >= r.bounds[0][0] && p.lat <= r.bounds[1][0] && p.lng >= r.bounds[0][1] && p.lng <= r.bounds[1][1]);
+}
+
+/**
  * Calls cb once: when the first coloured roads are drawn (or the field fails) and, with waitRoute, also the first route
  * of a route link has finished (F1-53: the base map and the other regions then leave a slow link to the router's
  * files, since the route is what the visitor opened the link for); or after ms. Returns a cleanup that removes the

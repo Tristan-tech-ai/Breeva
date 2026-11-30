@@ -32,7 +32,7 @@ import type { RouteLink } from '../../lib/route/share';
 import type { RouteDest } from './WalkRouteLayer';
 import WheelGuard from './WheelGuard';
 import { FIELD_REGIONS } from '../../lib/field/source';
-import { onFirstDraw } from '../../lib/field/firstDraw';
+import { onFirstDraw, petaDasarMenunggu } from '../../lib/field/firstDraw';
 import { PETA_HEMAT } from '../../lib/mapPerf';
 import KartuRuas from './KartuRuas';
 import { useTitikApiPeta, useTitikSensorPeta } from './LapisanAplikasi';
@@ -677,8 +677,9 @@ export default function LeafletMap({
   const base = basemap(mapStyle, isDarkMode);
   // F1-13, F1-51: over a static-field region the base map waits for the first colored roads (or a field failure), so its
   // tiles do not compete with the field for a slow connection; elsewhere it loads at once.
-  const [baseOn, setBaseOn] = useState(() => !(FIELD_STATIC && !!showAQIOverlay
-    && FIELD_REGIONS.some((r) => center.lat >= r.bounds[0][0] && center.lat <= r.bounds[1][0] && center.lng >= r.bounds[0][1] && center.lng <= r.bounds[1][1])));
+  // M-F04: with a route link the map opens on the link's ends, not on the region's home, so test the start: a link that
+  // starts outside the regions (a national route, or one refused as too far) has no field to wait for
+  const [baseOn, setBaseOn] = useState(() => !(FIELD_STATIC && !!showAQIOverlay && petaDasarMenunggu(routeLink ? routeLink.from : center, FIELD_REGIONS)));
   // a route link: the base map also waits for the first route, which needs the walking graph (F1-53)
   const waitRoute = !!routeLink;
   useEffect(() => (baseOn ? undefined : onFirstDraw(() => setBaseOn(true), window, undefined, waitRoute)), [baseOn, waitRoute]);
