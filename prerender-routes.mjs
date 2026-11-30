@@ -66,7 +66,8 @@ const CITIES = [
   { slug: 'jakarta',    name: 'Jakarta',    region: 'DKI Jakarta',             blurb: 'Ibu kota dengan lalu lintas padat.' },
   { slug: 'bandung',    name: 'Bandung',    region: 'Jawa Barat',              blurb: 'Cekungan Bandung membuat polusi mudah terperangkap.' },
   { slug: 'surabaya',   name: 'Surabaya',   region: 'Jawa Timur',              blurb: 'Kota industri dan pelabuhan di pesisir utara Jawa Timur.' },
-  { slug: 'bali',       name: 'Bali',       region: 'Bali (Denpasar–Badung)',  blurb: 'Dari Denpasar hingga Canggu — udara relatif bersih, tapi jalan ramai tetap punya hotspot polusi.', perRoad: true },
+  { slug: 'bali',       name: 'Bali',       region: 'Bali (Denpasar–Badung)',  blurb: 'Dari Denpasar hingga Canggu — udara relatif bersih, tapi jalan ramai tetap punya hotspot polusi.', perRoad: true, area: 'Badung–Denpasar' },
+  { slug: 'bogor',      name: 'Kota Bogor', region: 'Jawa Barat',              blurb: 'Kota hujan di kaki Gunung Salak; jalan ramai melingkari Kebun Raya.', perRoad: true, area: 'Kota Bogor' },
   { slug: 'semarang',   name: 'Semarang',   region: 'Jawa Tengah',             blurb: 'Kota pesisir utara Jawa Tengah.' },
   { slug: 'yogyakarta', name: 'Yogyakarta', region: 'DI Yogyakarta',           blurb: 'Kota pelajar dan wisata.' },
   { slug: 'solo',       name: 'Solo',       region: 'Jawa Tengah (Surakarta)', blurb: 'Surakarta, Jawa Tengah.' },
@@ -204,12 +205,12 @@ for (const c of CITIES) {
     file: `udara-${c.slug}.html`, path: `/udara/${c.slug}`,
     title: `Kualitas Udara ${c.name} Hari Ini | Breeva`,
     description: c.perRoad
-      ? `Asap kendaraan dan kualitas udara per ruas jalan di Badung–Denpasar, dihitung ulang tiap jam. ${c.blurb} Rute jalan kaki dengan asap paling sedikit — gratis di Breeva.`
+      ? `Asap kendaraan dan kualitas udara per ruas jalan di ${c.area}, dihitung ulang tiap jam. ${c.blurb} Rute jalan kaki dengan asap paling sedikit — gratis di Breeva.`
       : `Kualitas udara ${c.name}, ${c.region}, per jam. ${c.blurb} Peta per ruas jalan baru tersedia di Badung–Denpasar dan Kota Bogor — gratis di Breeva.`,
     extraJsonLd: placeJsonLd(c),
     body: page(`Kualitas udara ${c.name} hari ini`, [
       c.perRoad
-        ? `${c.blurb} Breeva menghitung ulang asap kendaraan dan kualitas udara untuk <b>tiap ruas jalan</b> di Badung–Denpasar setiap jam, lalu mencarikan rute jalan kaki dengan asap paling sedikit, dihitung di ponselmu.`
+        ? `${c.blurb} Breeva menghitung ulang asap kendaraan dan kualitas udara untuk <b>tiap ruas jalan</b> di ${c.area} setiap jam, lalu mencarikan rute jalan kaki dengan asap paling sedikit, dihitung di ponselmu.`
         : `${c.blurb} Untuk ${c.name}, Breeva saat ini menampilkan kualitas udara kota per jam. Peta per ruas jalan dan rute di ponsel baru tersedia di Badung–Denpasar dan Kota Bogor; kota lain menyusul bertahap begitu punya titik ukur.`,
       `Hitung juga dosis PM2.5 yang kamu hirup di Kalkulator Paparan. Bebas dipakai tanpa akun.`,
     ], [{ href: '/peta', label: 'Peta Udara Langsung' }, ...NAV]),

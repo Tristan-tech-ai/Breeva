@@ -52,7 +52,7 @@ export default function CityAirPage() {
       <Seo
         title={`Kualitas Udara ${city.name} Hari Ini | Breeva`}
         description={city.perRoad
-          ? `Asap kendaraan dan kualitas udara per ruas jalan di Badung–Denpasar, dihitung ulang tiap jam. ${city.blurb} Rute jalan kaki dengan asap paling sedikit — gratis di Breeva.`
+          ? `Asap kendaraan dan kualitas udara per ruas jalan di ${city.area ?? city.name}, dihitung ulang tiap jam. ${city.blurb} Rute jalan kaki dengan asap paling sedikit — gratis di Breeva.`
           : `Kualitas udara ${city.name}, ${city.region}, per jam. ${city.blurb} Peta per ruas jalan baru tersedia di Badung–Denpasar dan Kota Bogor — gratis di Breeva.`}
         path={`/udara/${city.slug}`}
       />
@@ -76,7 +76,7 @@ export default function CityAirPage() {
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
             {city.blurb}{' '}
             {city.perRoad
-              ? <>Breeva menghitung ulang asap kendaraan dan kualitas udara untuk <b>tiap ruas jalan</b> di Badung–Denpasar setiap jam, lalu mencarikan rute jalan kaki dengan asap paling sedikit, dihitung di ponselmu. Geser peta untuk melihat warna per jalan; bebas dipakai tanpa akun.</>
+              ? <>Breeva menghitung ulang asap kendaraan dan kualitas udara untuk <b>tiap ruas jalan</b> di {city.area ?? city.name} setiap jam, lalu mencarikan rute jalan kaki dengan asap paling sedikit, dihitung di ponselmu. Geser peta untuk melihat warna per jalan; bebas dipakai tanpa akun.</>
               : <>Untuk {city.name}, Breeva saat ini menampilkan kualitas udara kota per jam (kartu di bawah peta). Peta per ruas jalan dan rute di ponsel baru tersedia di Badung–Denpasar dan Kota Bogor; kota lain menyusul bertahap begitu punya titik ukur. Bebas dipakai tanpa akun.</>}
           </p>
         </header>
@@ -88,7 +88,8 @@ export default function CityAirPage() {
           </Suspense>
         </div>
         {/* Below the map so the map's data attribution stays visible */}
-        {kab && l?.v != null ? (
+        {/* M-F23: a city with the per-road field shows the field's area reading (the number of /peta and Beranda) */}
+        {!city.perRoad && kab && l?.v != null ? (
           <Link to={`/pantau/${kab.slug}`} className="glass-card block p-4" data-latar-kota>
             <p className="text-xs text-gray-500 dark:text-gray-400">Udara latar {kab.nama}, jam ini</p>
             <p className="mt-1 text-2xl font-extrabold text-gray-900 dark:text-white">{Math.round(l.v).toLocaleString('id-ID')} <span className="text-sm font-semibold">µg/m³ PM2,5</span>{kat && <span className="ml-2 text-sm font-semibold" style={{ color: kat.color }}>{kat.name}</span>}</p>

@@ -18,6 +18,7 @@
     { "source": "/udara/bandung", "destination": "/udara-bandung.html" },
     { "source": "/udara/surabaya", "destination": "/udara-surabaya.html" },
     { "source": "/udara/bali", "destination": "/udara-bali.html" },
+    { "source": "/udara/bogor", "destination": "/udara-bogor.html" },
     { "source": "/udara/semarang", "destination": "/udara-semarang.html" },
     { "source": "/udara/yogyakarta", "destination": "/udara-yogyakarta.html" },
     { "source": "/udara/solo", "destination": "/udara-solo.html" },

@@ -17,9 +17,14 @@ describe('public claims (P-32)', () => {
   });
 
   it('only the city with the per-road field claims per-road maps and routes', () => {
-    expect(CITIES.filter((c) => c.perRoad).map((c) => c.slug)).toEqual(['bali']);
+    // M-F23: the two field areas (Badung–Denpasar and Kota Bogor), each naming its own area in the copy
+    expect(CITIES.filter((c) => c.perRoad).map((c) => [c.slug, c.area])).toEqual([['bali', 'Badung–Denpasar'], ['bogor', 'Kota Bogor']]);
     for (const c of CITIES.filter((x) => !x.perRoad)) expect(c.blurb).not.toMatch(/ruas jalan|per jalan|rute|real-time/i);
     const pre = readFileSync('prerender-routes.mjs', 'utf8');
-    expect((pre.match(/perRoad: true/g) ?? []).length).toBe(1);
+    expect((pre.match(/perRoad: true/g) ?? []).length).toBe(2);
+    expect(pre).not.toMatch(/tiap ruas jalan<\/b> di Badung–Denpasar setiap jam/); // the per-city copy names c.area
+    expect(readFileSync('vercel.json', 'utf8')).toContain('"/udara/bogor"');
+    expect(readFileSync('public/sitemap.xml', 'utf8')).toContain('https://breeva.site/udara/bogor');
+    expect(readFileSync('src/pages/CityAirPage.tsx', 'utf8')).toMatch(/!city\.perRoad && kab && l\?\.v != null/);
   });
 });
