@@ -33,7 +33,7 @@ export default function SchoolPicker({ region, value, onChange }: { region: Fiel
     return (
       <div className="flex items-center gap-2 rounded-xl bg-teal-50 dark:bg-teal-900/30 px-3 py-2 text-xs">
         <GraduationCap className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-300" />
-        <span className="min-w-0 flex-1 truncate"><span className="text-gray-500 dark:text-gray-400">Ke sekolah:</span> <b>{value.name}</b></span>
+        <span className="min-w-0 flex-1 truncate"><span className="text-gray-500 dark:text-gray-400">Tujuan:</span> <b>{value.name}</b></span>
         <button onClick={() => { onChange(null); setQ(''); }} aria-label="Hapus tujuan sekolah" className="rounded-full p-1 hover:bg-teal-100 dark:hover:bg-teal-800">
           <X className="w-3.5 h-3.5" />
         </button>

@@ -40,3 +40,12 @@ describe('search result offers a route on /peta (M-F06)', () => {
     expect(src).toMatch(/setSchoolDest\(\{ lat: tujuanCari\.lat, lng: tujuanCari\.lng/);
   });
 });
+
+describe('the chosen destination is named as a destination (M-F06)', () => {
+  it('a place from the search is not called a school', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync('src/components/map/SchoolPicker.tsx', 'utf8');
+    expect(src).toContain('>Tujuan:</span>');
+    expect(src).not.toContain('>Ke sekolah:</span>');
+  });
+});
