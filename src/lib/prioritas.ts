@@ -87,6 +87,9 @@ export const JENIS: Record<string, string> = {
 
 export const JALAN: Record<string, string> = {
   trunk: 'jalan arteri nasional', primary: 'jalan primer', secondary: 'jalan sekunder', tertiary: 'jalan tersier',
+  // M-F34: Kota Bogor's list also has toll roads and their ramps (91 facilities), shown raw before ("23 m dari motorway")
+  motorway: 'jalan tol', motorway_link: 'jalan masuk/keluar tol', trunk_link: 'jalan penghubung arteri',
+  primary_link: 'jalan penghubung primer', secondary_link: 'jalan penghubung sekunder', tertiary_link: 'jalan penghubung tersier',
 };
 
 export type Urutan = 'lalin' | 'total' | 'jarak' | 'nama';
