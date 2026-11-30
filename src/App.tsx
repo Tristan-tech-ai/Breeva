@@ -299,7 +299,7 @@ function App() {
             {/* Contribute / Add Place */}
             <Route path="/contribute" element={
               <ProtectedRoute>
-                <GuestGate title="Kontribusi">
+                <GuestGate title="Kontribusi" lapor>
                   <ContributePage />
                 </GuestGate>
               </ProtectedRoute>

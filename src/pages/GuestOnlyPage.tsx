@@ -3,11 +3,13 @@ import { ChevronLeft, CloudOff, Footprints, LogIn, Map as MapIcon } from 'lucide
 import BottomNavigation from '../components/layout/BottomNavigation';
 import { GUEST_NEEDS_ACCOUNT, useGuestStore } from '../stores/guestStore';
 import { useAuthStore } from '../stores/authStore';
+import { useMapStore } from '../stores/mapStore';
+import LaporButton from '../components/lapor/LaporButton';
 
 const dateFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** What a guest sees on a page that needs the account server (GuestGate), optionally with the walks kept locally. */
-export default function GuestOnlyPage({ title, walks = false }: { title: string; walks?: boolean }) {
+export default function GuestOnlyPage({ title, walks = false, lapor = false }: { title: string; walks?: boolean; lapor?: boolean }) {
   const navigate = useNavigate();
   const list = useGuestStore((s) => s.walks);
   const leaveGuest = useAuthStore((s) => s.leaveGuest);
@@ -46,6 +48,17 @@ export default function GuestOnlyPage({ title, walks = false }: { title: string;
             </Link>
           </div>
         </div>
+
+        {/* M-F91: smoke reports never needed an account (the same form as /peta), but Kontribusi showed only the login wall */}
+        {lapor && (
+          <section className="glass-card p-5" data-lapor-tamu>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Melihat asap atau pembakaran?</h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
+              Laporan asap tidak butuh akun: pilih jenis asap, lalu kirim. Lokasinya dibulatkan sekitar 100 m, tanpa nama atau email.
+            </p>
+            <LaporButton className="mt-3" getCenter={() => useMapStore.getState().center ?? null} />
+          </section>
+        )}
 
         {walks && (
           <section className="glass-card p-5">

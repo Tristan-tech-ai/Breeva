@@ -8,8 +8,8 @@ const GuestOnlyPage = lazy(() => import('../../pages/GuestOnlyPage'));
  * Pages that need the account server: a guest gets an honest card instead (the page itself is not mounted, so it makes
  * no request). `walks` shows the walks recorded on this device under the card (walk history).
  */
-export function GuestGate({ title, walks = false, children }: { title: string; walks?: boolean; children: ReactNode }) {
+export function GuestGate({ title, walks = false, lapor = false, children }: { title: string; walks?: boolean; lapor?: boolean; children: ReactNode }) {
   const guest = useIsGuest();
   if (!guest) return <>{children}</>;
-  return <GuestOnlyPage title={title} walks={walks} />;
+  return <GuestOnlyPage title={title} walks={walks} lapor={lapor} />;
 }
