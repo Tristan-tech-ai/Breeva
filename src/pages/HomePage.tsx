@@ -65,7 +65,7 @@ import { FIELD_REGIONS, fetchManifest, fieldBase, pickRegion, rememberRegion } f
 import { parseViewLink } from '../lib/route/share';
 import { deviceRouteAsRoute, deviceRouteStart, fieldRegionOf, routeModeFor, transportFor } from '../lib/route/appRoute';
 import { meterAntara, teksJarak, teksKm } from '../lib/route/perjalanan';
-import { BATAS_JALAN_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
+import { BATAS_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
 import { tersediaDiPeta } from '../lib/field/tersedia';
 import { pm25ToAQISimple } from '../lib/api';
 import { walkEcoPoints } from '../lib/walkPoints';
@@ -196,7 +196,7 @@ export default function HomePage() {
     : null;
   // GPS start when it lies in the destination's region (outside the regions: within walking reach); otherwise a tap
   const routeStart = destNasional
-    ? (userLocation && destination && meterAntara(userLocation, destination) <= BATAS_JALAN_NASIONAL_KM * 1000 ? userLocation : null)
+    ? (userLocation && destination && meterAntara(userLocation, destination) <= BATAS_NASIONAL_KM[routeMode] * 1000 ? userLocation : null)
     : deviceRouteStart(userLocation, destination);
   /** a route without a background PM2.5 (outside the regions) earns points as an average day */
   const aqiPoin = (pm25: number) => (Number.isFinite(pm25) ? pm25ToAQISimple(pm25) : 50);
@@ -801,7 +801,7 @@ export default function HomePage() {
                         Cari rute bersih
                       </button>
                       <p className="mt-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-                        {destRegion ? `Dihitung di perangkat dari peta udara per jalan ${destRegion.label}, tanpa server.` : 'Perkiraan: dihitung di perangkat dari jenis jalan dan angin (jalan kaki, paling jauh 6 km).'}{' '}
+                        {destRegion ? `Dihitung di perangkat dari peta udara per jalan ${destRegion.label}, tanpa server.` : `Perkiraan: dihitung di perangkat dari jenis jalan dan angin (jalan kaki paling jauh ${BATAS_NASIONAL_KM.walk} km, motor ${BATAS_NASIONAL_KM.motor} km).`}{' '}
                         {routeStart ? 'Berangkat dari lokasimu sekarang.' : 'Setelah itu ketuk titik berangkat di peta.'}
                       </p>
                     </div>

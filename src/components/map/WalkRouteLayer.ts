@@ -7,7 +7,7 @@ import { RouteClient, withSoon, type SoonHours, type WalkRoute } from '../../lib
 import { routeCards, type RouteCard } from '../../lib/route/summary';
 import type { RouteLink } from '../../lib/route/share';
 import { chooseDest, onTap, startFrom, type TapState } from '../../lib/route/tapFlow';
-import { bolehRuteNasional, CATATAN_NASIONAL, ruteNasional } from '../../lib/nasional/ruteNasional';
+import { bolehRuteNasional, CATATAN_NASIONAL, CATATAN_NASIONAL_MOTOR, ruteNasional } from '../../lib/nasional/ruteNasional';
 
 /** A fixed destination chosen from a list ("Ke sekolah"): the next tap is the start. */
 export interface RouteDest { lat: number; lng: number; name: string }
@@ -95,22 +95,20 @@ export function useWalkRouting(
       }
       return true;
     };
-    // T9: a walk outside one pilot region is routed on the national road tiles (an estimate, said on the cards)
+    // T9: a trip outside one pilot region is routed on the national road tiles (an estimate, said on the cards);
+    // M-F02: walking and motor, along a corridor of tiles
     const computeNasional = (from: L.LatLng, to: L.LatLng) => {
-      if (modeRef.current === 'motor') {
-        say({ status: 'Rute motor baru tersedia di dalam Badung–Denpasar atau Kota Bogor (butuh data permukiman untuk harga hirup). Pilih Jalan kaki untuk rute perkiraan di sini.', cards: [] });
-        return;
-      }
-      const ok = bolehRuteNasional({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng });
-      if (!ok.boleh) { say({ status: ok.alasan, cards: [] }); return; }
+      const moda = modeRef.current === 'motor' ? 'motor' : 'walk';
+      const ok = bolehRuteNasional({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, moda);
+      if (!ok.boleh) { say({ status: ok.alasan, cards: [], ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } } }); return; }
       busy = true;
       lastEnds = { from, to };
       const req = ++reqSeq;
       lastShownCards = false;
       say({ status: 'Menghitung asap kendaraan di sekitar rute (perkiraan)…', cards: [] });
       ruteNasional({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, (selesai, total) => {
-        if (req === reqSeq && !lastShownCards) say({ status: `Menghitung asap kendaraan di sekitar rute: ${selesai} dari ${total} bagian peta (pertama kali di sini bisa belasan detik).`, cards: [] });
-      })
+        if (req === reqSeq && !lastShownCards) say({ status: `Menghitung asap kendaraan di sekitar rute: ${selesai} dari ${total} bagian peta (pertama kali di sini bisa sampai setengah menit; jam yang sama berikutnya langsung).`, cards: [] });
+      }, moda)
         .then(({ routes, ms }) => {
           if (req !== reqSeq) return;
           const cards = routeCards(routes);
@@ -125,7 +123,7 @@ export function useWalkRouting(
           const again = fixed ? `Ketuk titik berangkat lain untuk rute baru ke ${fixed.name}.` : 'Ketuk lagi untuk rute baru.';
           lastShownCards = true;
           say({ status: routes.length ? `${routes.length} rute perkiraan dihitung di perangkat dalam ${(ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} detik. ${again}` : 'Tidak ada rute.',
-            cards, ms, ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, routes, catatan: CATATAN_NASIONAL });
+            cards, ms, ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, routes, catatan: moda === 'motor' ? CATATAN_NASIONAL_MOTOR : CATATAN_NASIONAL });
         })
         .catch((e: Error) => { if (req === reqSeq) say({ status: `Rute gagal: ${e.message}`, cards: [] }); })
         .finally(() => {

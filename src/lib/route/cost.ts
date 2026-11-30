@@ -27,7 +27,7 @@ export const ACCESS_M = 500;
 const LOCAL = new Set(['residential', 'living_street', 'service']);
 const NO_MOTOR = new Set(['footway', 'path', 'pedestrian', 'steps', 'cycleway', 'track']);
 /** Motor speed by class, km/h [P]: typical urban Indonesian speeds, only used to rank routes. */
-const KMH: Record<string, number> = {
+export const KMH: Record<string, number> = {
   motorway: 60, motorway_link: 40, trunk: 40, trunk_link: 30, primary: 35, primary_link: 25, secondary: 30, secondary_link: 25,
   tertiary: 25, tertiary_link: 20, unclassified: 20, residential: 15, living_street: 10, service: 10, road: 20,
 };
