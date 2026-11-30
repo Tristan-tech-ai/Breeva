@@ -67,8 +67,9 @@ export default function BottomSheet({ children }: BottomSheetProps) {
           <div className="w-10 h-1.5 rounded-full bg-gray-300/80 dark:bg-gray-600/80" />
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 pb-20 max-w-2xl mx-auto w-full scrollbar-hide">
+        {/* Content. pb-28 (112 px): the bottom bar and its raised Beranda button reach 88 px up from the screen edge, so
+            pb-20 left the last route button 8 px under that button (M-F66) */}
+        <div className="flex-1 overflow-y-auto px-4 pb-28 max-w-2xl mx-auto w-full scrollbar-hide">
           {children}
         </div>
       </motion.div>
