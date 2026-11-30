@@ -5,6 +5,7 @@ import { AuthProvider } from './components/auth/AuthProvider';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { GuestGate } from './components/auth/GuestGate';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import GulirKeAtas from './components/GulirKeAtas';
 import { ContentPageSkeleton } from './components/ui/Skeleton';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
@@ -139,6 +140,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <GulirKeAtas />
       <AuthProvider>
         <ErrorBoundary>
           <KeyboardShortcutsProvider>
