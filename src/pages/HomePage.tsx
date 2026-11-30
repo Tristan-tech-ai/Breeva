@@ -772,12 +772,13 @@ export default function HomePage() {
                     <div className="space-y-2">
                       <WalkRouteCards state={walkState} mode={routeMode} onMode={setRouteMode} depart={depart} onDepart={setDepart} />
                       {!!walkState?.routes?.length && (
-                        <div className="grid gap-2">
+                        /* grid-cols-1 + min-w-0: at 320 px the label text widened the implicit column past the sheet (M-F72) */
+                        <div className="grid grid-cols-1 gap-2">
                           {walkState.cards.map((c, k) => (
                             <button
                               key={c.index}
                               onClick={() => startDeviceWalk(k)}
-                              className="w-full flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-md transition active:scale-[0.99]"
+                              className="w-full min-w-0 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-md transition active:scale-[0.99]"
                               style={{ background: c.color }}
                             >
                               <Play className="w-4 h-4 fill-current shrink-0" />
