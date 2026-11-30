@@ -27,7 +27,18 @@ export interface RouteCard {
   schoolCost: string | null;
   /** Motor routes: the emergency route is this same route, so it has no card of its own (F1-58). */
   sameNote: string | null;
+  /** M-F07 (uji Chrome 30 Nov): one plain sentence under a motor card's name ("Darurat", "Dua angka" told a reader nothing). */
+  keterangan: string | null;
 }
+
+/** M-F07: what each motor card means, in plain words. */
+export const KETERANGAN_MOTOR = {
+  darurat: 'Paling cepat. Tidak memperhitungkan warga yang ikut menghirup asap motormu, jadi tidak memberi poin.',
+  'dua-angka': 'Menimbang dua hal: asap yang kamu hirup dan asap motormu yang dihirup warga di sepanjang jalan.',
+} as const;
+
+/** M-F07: harga hirup in one sentence, shown when the chip is tapped. */
+export const ARTI_HARGA_HIRUP = 'Harga hirup: seberapa banyak orang di sekitar rute ini ikut menghirup asap motormu. 1× sama dengan jalan rata-rata di wilayah ini; 1,5× berarti 50% lebih banyak.';
 
 export const SCHOOL_NOTES = {
   kept: 'Jam sekolah: rute tidak lewat jalan kecil di depan sekolah',
@@ -101,6 +112,7 @@ export function routeCards(routes: WalkRoute[]): RouteCard[] {
       schoolNote: r.school === 'kept' || r.school === 'lifted-near-ends' ? SCHOOL_NOTES[r.school] : null,
       schoolCost: r.school === 'kept' || r.school === 'lifted-near-ends' ? schoolCostText(r.schoolCost) : null,
       sameNote: r.kind === 'dua-angka' && r.sameAsFastest ? SAME_AS_FASTEST : null,
+      keterangan: r.kind === 'darurat' || r.kind === 'dua-angka' ? KETERANGAN_MOTOR[r.kind] : null,
       km: (r.lengthM / 1000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       minutes: Math.max(1, Math.round(r.timeS / 60)),
       no2: Math.round(r.no2Mean * 10) / 10, pm25: Math.round(r.pm25Mean * 10) / 10,

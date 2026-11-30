@@ -4,7 +4,7 @@ import type { WalkRoutingState } from './WalkRouteLayer';
 import { routeLink } from '../../lib/route/share';
 import { DEPART_CHOICES } from '../../lib/route/depart';
 import FieldAgeNote from './FieldAgeNote';
-import { announceRoutes } from '../../lib/route/summary';
+import { announceRoutes, ARTI_HARGA_HIRUP } from '../../lib/route/summary';
 import { doseChip, doseRatios, schoolChip, soonChip, timeChip } from '../../lib/route/visual';
 import Rincian from '../viz/Rincian';
 
@@ -98,6 +98,7 @@ export default function WalkRouteCards({ state, mode = 'walk', onMode, depart = 
                   </span>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-extrabold tabular-nums ${TONE[chip.tone]}`} data-dose-chip>{chip.text}</span>
                 </div>
+                {c.keterangan && <p className="mt-1 text-[11px] leading-snug text-gray-600 dark:text-gray-300" data-keterangan>{c.keterangan}</p>}
                 <div className="mt-2 flex items-baseline gap-2">
                   <span className="text-2xl font-extrabold tabular-nums leading-none text-gray-900 dark:text-white">{c.minutes}</span>
                   <span className="text-xs text-gray-500 dark:text-gray-400">menit · {c.km} km</span>
@@ -121,7 +122,13 @@ export default function WalkRouteCards({ state, mode = 'walk', onMode, depart = 
                 {(sz || c.harga != null || soon) && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {sz && <Chip warn icon={<School className="h-3 w-3" aria-hidden="true" />}>{sz}</Chip>}
-                    {c.harga != null && <Chip icon={<Users className="h-3 w-3" aria-hidden="true" />}>harga hirup {c.harga.toLocaleString('id-ID')}×</Chip>}
+                    {c.harga != null && (
+                      // M-F07: the chip opens one sentence on what harga hirup means
+                      <details className="group" data-arti-harga>
+                        <summary className="list-none cursor-pointer"><Chip icon={<Users className="h-3 w-3" aria-hidden="true" />}>harga hirup {c.harga.toLocaleString('id-ID')}× ⓘ</Chip></summary>
+                        <p className="mt-1 max-w-xs text-[11px] leading-snug text-gray-600 dark:text-gray-300">{ARTI_HARGA_HIRUP}</p>
+                      </details>
+                    )}
                     {soon && <Chip icon={<Clock className="h-3 w-3" aria-hidden="true" />}>{soon}</Chip>}
                   </div>
                 )}
