@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fieldBase } from '../../lib/field/source';
 import { kabKotaUntukCari, muatIndeksKabKota, type KabKota } from '../../lib/nasional/kabkota';
+import { tombolCari } from '../../lib/cariKeyboard';
 
 export interface FilterChip {
   key: string;
@@ -43,10 +44,13 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
   // N-49: the 513 kab/kota, loaded when the box is first used; answers shown above the places
   const [indeksKab, setIndeksKab] = useState<KabKota[]>([]);
   const kabCocok = kabKotaUntukCari(indeksKab, searchQuery);
+  // M-F79: highlighted option for the keyboard, tied to the query it was set for (a new query starts with none)
+  const [sorot, setSorot] = useState<{ q: string; i: number }>({ q: '', i: -1 });
 
   const handleInputChange = useCallback(
     (value: string) => {
       setSearchQuery(value);
+      setIsFocused(true); // typing again after Escape reopens the list
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
         void search(value);
@@ -115,6 +119,23 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
     inputRef.current?.blur();
   };
 
+  // Options in list order (kab/kota first, then places; the recent list when the box is empty), for the keyboard (M-F79)
+  const pilihan: Array<{ id: string; pilih: () => void }> = searchQuery
+    ? [...kabCocok.map((k) => ({ id: `cari-kab-${k.slug}`, pilih: () => pilihKab(k) })),
+       ...searchResults.map((r, i) => ({ id: `cari-hasil-${i}`, pilih: () => handleSelect(r) }))]
+    : recentSearches.map((r, i) => ({ id: `cari-terakhir-${i}`, pilih: () => handleSelect(r) }));
+  const aktif = showDropdown && sorot.q === searchQuery && sorot.i < pilihan.length ? sorot.i : -1;
+  const aktifId = aktif >= 0 ? pilihan[aktif].id : undefined;
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const aksi = tombolCari(e.key, aktif, showDropdown ? pilihan.length : 0);
+    if (!aksi) return;
+    e.preventDefault();
+    if (aksi.jenis === 'tutup') { setIsFocused(false); return; }
+    if (aksi.jenis === 'pilih') { pilihan[aksi.ke].pilih(); return; }
+    setSorot({ q: searchQuery, i: aksi.ke });
+    document.getElementById(pilihan[aksi.ke].id)?.scrollIntoView({ block: 'nearest' });
+  };
+
   const hasFilter = filterChips && filterChips.length > 0;
   const activeChip = hasFilter ? filterChips.find(c => c.key === activeFilter) : undefined;
 
@@ -140,6 +161,8 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
           role="searchbox"
           aria-autocomplete="list"
           aria-controls={showDropdown ? 'search-results-list' : undefined}
+          aria-activedescendant={aktifId}
+          onKeyDown={onKeyDown}
           placeholder="Cari di sini"
           value={searchQuery}
           onChange={(e) => handleInputChange(e.target.value)}
@@ -229,7 +252,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                 <p className="px-4 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Kabupaten/kota</p>
                 {kabCocok.map((k) => (
                   <div key={k.slug} className="flex items-center gap-2 px-4 py-2">
-                    <button role="option" aria-selected={false} onClick={() => pilihKab(k)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <button id={`cari-kab-${k.slug}`} role="option" aria-selected={aktifId === `cari-kab-${k.slug}`} onClick={() => pilihKab(k)} className={`flex min-w-0 flex-1 items-center gap-3 text-left rounded-xl ${aktifId === `cari-kab-${k.slug}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}>
                       <div className="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-900/40 flex items-center justify-center flex-shrink-0">
                         <MapPin className="w-4 h-4 text-sky-700 dark:text-sky-300" />
                       </div>
@@ -249,10 +272,11 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                 {searchResults.map((result, i) => (
                   <button
                     key={result.placeId || result.dataId || i}
+                    id={`cari-hasil-${i}`}
                     role="option"
-                    aria-selected={false}
+                    aria-selected={aktifId === `cari-hasil-${i}`}
                     onClick={() => handleSelect(result)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors text-left"
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors text-left ${aktifId === `cari-hasil-${i}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}
                   >
                     {/* Thumbnail or icon */}
                     {result.thumbnail ? (
@@ -355,8 +379,11 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                 {recentSearches.map((result, i) => (
                   <button
                     key={i}
+                    id={`cari-terakhir-${i}`}
+                    role="option"
+                    aria-selected={aktifId === `cari-terakhir-${i}`}
                     onClick={() => handleSelect(result)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left"
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left ${aktifId === `cari-terakhir-${i}` ? 'bg-gray-100 dark:bg-gray-800' : ''}`}
                   >
                     <div className="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center flex-shrink-0">
                       <Clock className="w-4 h-4 text-gray-400" />

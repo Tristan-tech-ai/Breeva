@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { tombolCari } from '../src/lib/cariKeyboard';
+
+// M-F79 (uji papan ketik saja di laptop 1280, 1 Des): on Beranda and /peta a keyboard-only visitor could type "Stasiun
+// Bogor" but never pick a result: Tab left the input for the clear and filter buttons and the list closed on blur.
+describe('search list keys (M-F79)', () => {
+  it('ArrowDown and ArrowUp move the highlight and wrap', () => {
+    expect(tombolCari('ArrowDown', -1, 3)).toEqual({ jenis: 'pindah', ke: 0 });
+    expect(tombolCari('ArrowDown', 2, 3)).toEqual({ jenis: 'pindah', ke: 0 });
+    expect(tombolCari('ArrowUp', -1, 3)).toEqual({ jenis: 'pindah', ke: 2 });
+    expect(tombolCari('ArrowUp', 1, 3)).toEqual({ jenis: 'pindah', ke: 0 });
+  });
+
+  it('Enter picks the highlighted option, or the first one', () => {
+    expect(tombolCari('Enter', 1, 3)).toEqual({ jenis: 'pilih', ke: 1 });
+    expect(tombolCari('Enter', -1, 3)).toEqual({ jenis: 'pilih', ke: 0 });
+    expect(tombolCari('Enter', 5, 3)).toEqual({ jenis: 'pilih', ke: 0 });
+  });
+
+  it('does nothing without options, except Escape which closes', () => {
+    expect(tombolCari('ArrowDown', -1, 0)).toBeNull();
+    expect(tombolCari('Enter', -1, 0)).toBeNull();
+    expect(tombolCari('Escape', -1, 0)).toEqual({ jenis: 'tutup' });
+    expect(tombolCari('a', 0, 3)).toBeNull();
+  });
+
+  it('the search box uses it: active descendant, ids and aria-selected on the options', () => {
+    const src = readFileSync('src/components/map/SearchBar.tsx', 'utf8');
+    expect(src).toMatch(/onKeyDown=\{onKeyDown\}/);
+    expect(src).toMatch(/aria-activedescendant=\{aktifId\}/);
+    expect(src).toMatch(/id=\{`cari-hasil-\$\{i\}`\}/);
+    expect(src).toMatch(/aria-selected=\{aktifId === `cari-hasil-\$\{i\}`\}/);
+    expect(src).not.toMatch(/aria-selected=\{false\}/);
+  });
+});
