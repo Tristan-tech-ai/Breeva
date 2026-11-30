@@ -129,6 +129,10 @@ export default function ExploreMapPage() {
   const userLocation = useMapStore((s) => s.userLocation);
   const locationError = useMapStore((s) => s.locationError);
   const fromHere = locationStart(located ? userLocation : null, schoolDest, located ? locationError : null);
+  // M-F06 (uji Chrome 30 Nov): a place picked in the search only got a pin; it now offers "Rute ke sini"
+  const tujuanCari = useMapStore((s) => s.destination);
+  const namaTujuanCari = useMapStore((s) => s.destinationName);
+  const tawarRute = !!tujuanCari && !(walkMode && schoolDest && schoolDest.lat === tujuanCari.lat && schoolDest.lng === tujuanCari.lng);
   const activeP = POLLUTANTS.find((p) => p.id === pollutant) ?? POLLUTANTS[0];
   // The traffic view of the index shows NO2, and harga hirup does not depend on the pollutant: modes for every pollutant.
   const showRoadModes = true;
@@ -196,6 +200,18 @@ export default function ExploreMapPage() {
           <div className="absolute top-3 left-3 right-3 z-[500]">
             <SearchBar />
           </div>
+
+          {FIELD_STATIC && tawarRute && tujuanCari && (
+            <div className="absolute left-3 top-[4.25rem] z-[500] flex max-w-[62%] items-center gap-2 rounded-2xl bg-white/95 dark:bg-gray-900/90 px-3 py-2 text-xs shadow-lg ring-1 ring-black/5" data-tawar-rute>
+              <span className="truncate font-semibold text-gray-800 dark:text-gray-100">{namaTujuanCari || 'Tempat dipilih'}</span>
+              <button
+                onClick={() => { setSchoolDest({ lat: tujuanCari.lat, lng: tujuanCari.lng, name: namaTujuanCari || 'Tujuan' }); setWalkState(null); setWalkMode(true); }}
+                className="shrink-0 rounded-full bg-teal-700 px-2.5 py-1 font-semibold text-white"
+              >
+                Rute ke sini
+              </button>
+            </div>
+          )}
 
           {/* M-F04: a refused route says why inside the map, not only under it */}
           {walkMode && walkState?.ditolak && (
