@@ -270,8 +270,8 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                     {/* Text content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        {/* M-F14: up to two lines, so "Pantai Kuta, Kota Denpasar" and "Pantai Kuta @Discovery" can be told apart on a phone */}
-                        <p className="text-[13px] font-semibold text-gray-900 dark:text-white line-clamp-2 break-words" data-nama-hasil>
+                        {/* M-F14: up to three lines, so "Pantai Kuta, Kota Denpasar - Bali" reads whole in the narrow phone list */}
+                        <p className="text-[13px] font-semibold text-gray-900 dark:text-white line-clamp-3 break-words" data-nama-hasil>
                           {result.name}
                         </p>
                         {result.rating != null && (
