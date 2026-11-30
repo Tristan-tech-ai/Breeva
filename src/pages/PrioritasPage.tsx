@@ -70,7 +70,7 @@ export default function PrioritasPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 pt-5 space-y-5">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Wilayah">
           {PRIORITAS_REGIONS.map((r) => (
             <button key={r.name} aria-pressed={region.name === r.name} onClick={() => { setRegion(r); setShown(PAGE_SIZE); }}
@@ -229,7 +229,7 @@ export default function PrioritasPage() {
           )}
         </section>
         </Rincian>
-      </main>
+      </div>
     </div>
   );
 }

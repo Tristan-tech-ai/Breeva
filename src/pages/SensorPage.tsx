@@ -58,7 +58,7 @@ export default function SensorPage() {
   const lokasiku = () => navigator.geolocation?.getCurrentPosition((p) => { setLat(p.coords.latitude.toFixed(3)); setLng(p.coords.longitude.toFixed(3)); });
 
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-dvh bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
       <Seo title="Sensor sendiri · Breeva" description="Pasang sensor PM2,5 sendiri dan tampilkan di peta Breeva: ESP32, Home Assistant, AirGradient, Sensor.Community." path="/sensor" />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
         <header className="flex items-center gap-2">
@@ -135,6 +135,6 @@ export default function SensorPage() {
         </Rincian>
         <p className="text-[11px] text-gray-500 dark:text-gray-400">Sumber: Sensor.Community (DbCL 1.0), sensor warga Breeva. {sc && `Diambil ${new Date(sc.updated_at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' })} WIB.`}</p>
       </div>
-    </main>
+    </div>
   );
 }

@@ -33,7 +33,7 @@ export default function UjiCobaRekapPage() {
           <h1 className="text-base font-semibold">Rekap uji coba (untuk guru)</h1>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 pt-5 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 pt-5 space-y-4">
         {/* printed copy for the teacher's report (F4-15): title, window and date; the paste box and buttons stay off paper */}
         <div className="hidden print:block">
           <h1 className="text-lg font-bold">Rekap uji coba Breeva</h1>
@@ -77,7 +77,7 @@ export default function UjiCobaRekapPage() {
           apakah siswa benar-benar lewat rute itu ditanyakan di kuesioner. Kode dari ponsel yang sama dihitung sekali.
         </p>
         <Link to="/uji-coba" className="print:hidden inline-block min-h-6 py-0.5 text-[13px] font-semibold text-teal-700 dark:text-teal-300 underline underline-offset-2">Kembali ke panduan uji coba</Link>
-      </main>
+      </div>
     </div>
   );
 }

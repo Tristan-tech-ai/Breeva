@@ -53,7 +53,7 @@ export default function SensorTitikPage() {
           <h1 className="truncate text-base font-semibold">Titik sensor berikutnya</h1>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-3 px-4 pt-3">
+      <div className="mx-auto max-w-3xl space-y-3 px-4 pt-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Wilayah">
           {WILAYAH_TITIK.map((w) => (
             <button key={w.name} aria-pressed={wil === w.name} onClick={() => { if (w.name === wil) return; setData(null); setGalat(''); setPilih(1); setWil(w.name); }}
@@ -165,7 +165,7 @@ export default function SensorTitikPage() {
             </p>
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export default function ValidasiPage() {
           <h1 className="text-base font-semibold">Validasi akurasi</h1>
         </div>
       </header>
-      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+      <div className="max-w-4xl mx-auto px-4 pt-5 space-y-6">
         {gagal && <p className="text-sm text-amber-700">Data validasi tidak dapat dimuat.</p>}
         {!v && !gagal && <p className="text-sm text-gray-500 dark:text-gray-400">Memuat…</p>}
         {v && (
@@ -169,7 +169,7 @@ export default function ValidasiPage() {
             <p className="text-[11px] text-gray-500 dark:text-gray-400">Dibangun {new Date(v.built_at).toLocaleString('id-ID')} dari berkas validasi; kode dan skrip uji ada di repositori Breeva.</p>
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

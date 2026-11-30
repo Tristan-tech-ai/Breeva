@@ -112,7 +112,7 @@ export default function PantauPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-dvh bg-gray-50 dark:bg-gray-950">
       <Seo title={region ? `Pemantauan udara ${region.label} · Breeva` : kab ? `Pemantauan udara ${kab.nama} · Breeva` : 'Pemantauan udara Indonesia · Breeva'}
         description="Udara latar, titik api 24 jam, arah angin, laporan warga, unduh data. Tanpa akun." path={wilayah ? `/pantau/${wilayah}` : '/pantau'} />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
@@ -242,6 +242,6 @@ export default function PantauPage() {
         )}
         <SourceLine>NASA FIRMS (VIIRS NOAA-20, NOAA-21, S-NPP), Open-Meteo, OpenStreetMap, OpenAQ, CAMS; diperbarui tiap jam.</SourceLine>
       </div>
-    </main>
+    </div>
   );
 }

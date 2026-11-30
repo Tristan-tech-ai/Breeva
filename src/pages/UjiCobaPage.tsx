@@ -22,7 +22,7 @@ export default function UjiCobaPage() {
           <h1 className="text-base font-semibold">Uji coba siswa</h1>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+      <div className="max-w-3xl mx-auto px-4 pt-5 space-y-5">
         <p className="text-sm leading-relaxed">
           Uji coba {TRIAL_DATES}: cari rute ke sekolah yang membuatmu menghirup lebih sedikit gas buang, dan lihat berapa
           gas buang yang kamu timbulkan bagi orang lain bila naik motor.
@@ -49,7 +49,7 @@ export default function UjiCobaPage() {
           </Suspense>
           <p className="text-[13px] text-gray-700 dark:text-gray-300">Pindai kode ini untuk membuka panduan di ponsel: <span className="break-all font-mono text-[12px]">{url}</span></p>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

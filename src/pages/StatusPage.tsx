@@ -111,7 +111,7 @@ export default function StatusPage() {
           <h1 className="text-base font-semibold">Status data</h1>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-4 pt-5 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 pt-5 space-y-4">
         <p className="text-sm leading-relaxed">
           Peta dihitung ulang setiap jam di cloud (menit ke-20) tanpa komputer rumah. Data disebut segar bila dihitung kurang
           dari {FRESH_MINUTES} menit lalu.
@@ -194,7 +194,7 @@ export default function StatusPage() {
           titik ukur, jadi nilainya indikatif.
         </p>
         </Rincian>
-      </main>
+      </div>
     </div>
   );
 }

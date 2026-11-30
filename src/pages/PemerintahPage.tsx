@@ -39,7 +39,7 @@ export default function PemerintahPage() {
     [Flame, 'Seberapa akurat', 'Uji di lokasi yang disembunyikan dengan target EPA; yang belum lolos ditulis apa adanya.', '/validasi'],
   ];
   return (
-    <main className="min-h-dvh bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-dvh bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
       <Seo title="Untuk pemerintah daerah · Breeva" description="Data udara per kabupaten/kota, daftar sekolah dan faskes paling terpapar, ringkasan mingguan untuk dinas. Tanpa biaya." path="/pemerintah" />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
         <header className="flex items-center gap-2 print:hidden">
@@ -124,6 +124,6 @@ export default function PemerintahPage() {
         <ButuhSensorNasional />
         <p className="text-sm"><Link to="/sensor/titik" className="font-semibold text-sky-800 underline dark:text-sky-300">Di mana sensor berikutnya paling berguna?</Link> Peta kebutaan dan titik sensor berperingkat untuk Badung–Denpasar dan Kota Bogor (CSV).</p>
       </div>
-    </main>
+    </div>
   );
 }
