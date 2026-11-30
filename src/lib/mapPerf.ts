@@ -18,3 +18,6 @@ export const PETA_HEMAT = { fadeAnimation: false, inertiaMaxSpeed: INERSIA_MAKS_
 export function dprPetaDasar(dpr: number = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1): number {
   return Math.min(2, Math.max(1, dpr));
 }
+
+/** M-F11: lowest zoom of the main map (all of Indonesia fits from zoom 4). */
+export const PETA_MIN_ZOOM = 4;

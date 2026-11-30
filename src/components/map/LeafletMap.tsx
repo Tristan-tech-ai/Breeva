@@ -33,7 +33,7 @@ import type { RouteDest } from './WalkRouteLayer';
 import WheelGuard from './WheelGuard';
 import { FIELD_REGIONS } from '../../lib/field/source';
 import { onFirstDraw, petaDasarMenunggu } from '../../lib/field/firstDraw';
-import { PETA_HEMAT } from '../../lib/mapPerf';
+import { PETA_HEMAT, PETA_MIN_ZOOM } from '../../lib/mapPerf';
 import KartuRuas from './KartuRuas';
 import { useTitikApiPeta, useTitikSensorPeta } from './LapisanAplikasi';
 import { lipatAtribusi } from '../../lib/map/lipatAtribusi';
@@ -705,6 +705,9 @@ export default function LeafletMap({
       <MapContainer
         center={[center.lat, center.lng]}
         zoom={initialZoom}
+        // M-F11: the map's own lower zoom limit, so a layer that starts at zoom 13 (national exhaust) cannot hold a route
+        // link's fit at 13 before the base map has loaded (Tabanan-Kuta showed only the middle of the route)
+        minZoom={PETA_MIN_ZOOM}
         style={{ width: '100%', height: '100%', position: 'relative', zIndex: 0 }}
         zoomControl={false}
         attributionControl
