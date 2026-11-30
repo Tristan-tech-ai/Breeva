@@ -11,7 +11,8 @@ describe('installed app (F1-50)', () => {
   });
   it('offline banner in Indonesian on a dark enough red', () => {
     const b = readFileSync('src/components/ui/OfflineBanner.tsx', 'utf8');
-    expect(b).toMatch(/Tanpa internet: wilayah yang sudah disimpan tetap berwarna/);
+    expect(b).toMatch(/Tanpa internet: wilayah tersimpan tetap jalan/); // M-F40: one line at 360 px
+    expect(b).toMatch(/whitespace-nowrap/);
     expect(b).not.toMatch(/You're offline|bg-danger-500/);
   });
 });
