@@ -13,7 +13,7 @@ describe('coarse map points in the priority list (M-F27)', () => {
     expect(catatanTitik(byName('SD Regina Pacis'))).toMatch(/dibulatkan/); // -6.593, 106.797
     expect(catatanTitik(byName('B Klinik Pratama Clinic'))).toBeNull(); // 7 decimals, 23 m from the road
     expect(catatanTitik({ lat: -6.5605907, lon: 106.7883526, d_ramai_m: 4 })).toBeNull();
-    expect(catatanTitik({ lat: -6.5622000000000001, lon: 106.8006, d_ramai_m: 3 })).toMatch(/tengah jalan/);
+    expect(catatanTitik({ lat: -6.562200000000001, lon: 106.8006, d_ramai_m: 3 })).toMatch(/tengah jalan/); // as stored in the JSON
   });
 
   it('marks the bar label at its start, where the chart does not truncate', () => {
