@@ -62,6 +62,18 @@ export function latarSini(l: LatarFile | null, slug: string, now = Date.now()): 
   return { v: w.v[i] ?? null, t: w.t, s: w.s, seri: w.v, jam: l.hours, i };
 }
 
+/**
+ * N-143: the kab/kota of a point (a city page's centre): among those whose box holds the point, the one with the nearest
+ * centre; else the nearest centre overall. Null for an empty index.
+ */
+export function kabKotaDiTitik(all: KabKota[], lat: number, lng: number): KabKota | null {
+  const dalam = all.filter((k) => lng >= k.bbox[0] && lat >= k.bbox[1] && lng <= k.bbox[2] && lat <= k.bbox[3]);
+  const calon = dalam.length ? dalam : all;
+  let best: KabKota | null = null, bestKm = Infinity;
+  for (const k of calon) { const d = kmBetween(lat, lng, k.lat, k.lon); if (d < bestKm) { bestKm = d; best = k; } }
+  return best;
+}
+
 /** Fire points inside the kab/kota (tagged by the builder) and those within `km` of its centre but outside it. */
 export function apiSini(points: FirePoint[], k: KabKota, km = 50): { dalam: FirePoint[]; dekat: Array<{ p: FirePoint; km: number }> } {
   const dalam = points.filter((p) => p[6] === k.slug);

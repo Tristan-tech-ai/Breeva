@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { Coordinate } from '../types';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Wind, Gauge, Route, ArrowRight, MapPin } from 'lucide-react';
@@ -8,6 +8,10 @@ import { useMapStore } from '../stores/mapStore';
 import { useIsDark } from '../stores/settingsStore';
 import AQICard from '../components/features/AQICard';
 import { CITY_BY_SLUG, CITIES } from '../lib/cities';
+import { fieldBase } from '../lib/field/source';
+import { kabKotaDiTitik, latarSini, muatIndeksKabKota, TINGKAT_NILAI, tingkatCatatan, type KabKota } from '../lib/nasional/kabkota';
+import type { LatarFile } from '../lib/nasional/latar';
+import { pm25Category } from '../lib/ispu';
 
 const LeafletMap = lazy(() => import('../components/map/LeafletMap'));
 
@@ -19,6 +23,19 @@ export default function CityAirPage() {
   // The value card follows the map: field reading for the centre when the area has a field, else the API.
   const onViewChange = useCallback((c: Coordinate) => { void useMapStore.getState().fetchAreaReading(c); }, []);
   const city = slug ? CITY_BY_SLUG[slug] : undefined;
+  // N-143: the value card reads the same national background of the city's kab/kota as /pantau (measured or indicative)
+  const [kab, setKab] = useState<KabKota | null>(null);
+  const [latar, setLatar] = useState<LatarFile | null>(null);
+  useEffect(() => {
+    if (!city) return;
+    let hidup = true;
+    const b = fieldBase();
+    void muatIndeksKabKota(b).then((all) => { if (hidup) setKab(kabKotaDiTitik(all, city.lat, city.lng)); }).catch(() => {});
+    void fetch(`${b}/v/nasional/latar.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (hidup) setLatar(j as LatarFile | null); }).catch(() => {});
+    return () => { hidup = false; };
+  }, [city]);
+  const l = kab ? latarSini(latar, kab.slug) : null;
+  const kat = l?.v != null ? pm25Category(l.v) : null;
 
   useEffect(() => {
     if (!city) return;
@@ -71,7 +88,13 @@ export default function CityAirPage() {
           </Suspense>
         </div>
         {/* Below the map so the map's data attribution stays visible */}
-        {currentAQI && <AQICard data={currentAQI} />}
+        {kab && l?.v != null ? (
+          <Link to={`/pantau/${kab.slug}`} className="glass-card block p-4" data-latar-kota>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Udara latar {kab.nama}, jam ini</p>
+            <p className="mt-1 text-2xl font-extrabold text-gray-900 dark:text-white">{Math.round(l.v).toLocaleString('id-ID')} <span className="text-sm font-semibold">µg/m³ PM2,5</span>{kat && <span className="ml-2 text-sm font-semibold" style={{ color: kat.color }}>{kat.name}</span>}</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300"><b>{TINGKAT_NILAI[l.t]}</b> · {tingkatCatatan(l.t, l.s)} · sama dengan halaman Pemantauan</p>
+          </Link>
+        ) : currentAQI && <AQICard data={currentAQI} />}
 
         {/* Quick facts */}
         <div className="grid grid-cols-3 gap-3">
