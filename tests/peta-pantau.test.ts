@@ -61,7 +61,7 @@ describe('N-40 /pantau map on canvas', () => {
     expect(dprPetaDasar(1)).toBe(1);
     expect(dprPetaDasar(0)).toBe(1);
     expect(UBIN_HEMAT).toEqual({ updateWhenZooming: false, keepBuffer: 1 });
-    expect(PETA_HEMAT).toEqual({ fadeAnimation: false });
+    expect(PETA_HEMAT).toEqual({ fadeAnimation: false, inertiaMaxSpeed: 2000 }); // M-F09: fling capped
     const vb = readFileSync('src/components/map/VectorBasemap.tsx', 'utf8');
     expect(vb).toContain('devicePixelRatio: dprPetaDasar()');
     expect(vb).toContain('...UBIN_HEMAT');
