@@ -26,6 +26,16 @@ describe('pantau helpers (N-11)', () => {
     const x = { peringkat: 1, nama: 'SD "Satu", Bogor', jenis: 'school', lat: -6.5, lon: 106.7, no2_lalin: 12.3, pm25: 40, jam_puncak: 7, jalan_terdekat: 'Jl. A', d_major_m: 80 } as unknown as Fasilitas;
     const csv = fasilitasCsv([x]);
     expect(csv.startsWith('\ufeffperingkat,nama')).toBe(true);
-    expect(csv).toContain('1,"SD ""Satu"", Bogor","school",-6.5,106.7,12.3,40,7,"Jl. A",80');
+    expect(csv).toContain('1,"SD ""Satu"", Bogor","Sekolah",-6.5,106.7,12.3,40,7,"Jl. A",80,"Titik di peta dibulatkan sekitar 100 m, jadi angka ini kurang pasti."');
+  });
+  it('CSV (M-F32): Indonesian words for type and road, and the coarse-point note; a precise point has none', () => {
+    const y = { peringkat: 2, nama: 'TK B', jenis: 'kindergarten', lat: -6.5907895, lon: 106.7862014, no2_lalin: 41.9, pm25: 42.8, jam_puncak: 8, jalan_terdekat: 'primary', d_major_m: 18, d_ramai_m: 18 } as unknown as Fasilitas;
+    const z = { ...y, peringkat: 1, nama: 'SLB', jenis: 'school', jalan_terdekat: 'trunk', d_ramai_m: 1 } as unknown as Fasilitas;
+    const [head, rowY, rowZ] = fasilitasCsv([y, z]).trim().split('\n');
+    expect(head.endsWith(',catatan_titik')).toBe(true);
+    expect(rowY).toBe('2,"TK B","TK/PAUD",-6.5907895,106.7862014,41.9,42.8,8,"jalan primer",18,""');
+    expect(rowZ).toContain('"Sekolah"');
+    expect(rowZ).toContain('"jalan arteri nasional"');
+    expect(rowZ).toContain('hampir di tengah jalan');
   });
 });

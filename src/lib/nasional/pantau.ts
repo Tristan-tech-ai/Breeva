@@ -1,6 +1,6 @@
 /** N-11: pure helpers of the monitoring pages (/pantau): island counts, points near a place, CSV of a priority list. */
 import type { FirePoint } from './firms';
-import type { Fasilitas } from '../prioritas';
+import { catatanTitik, JALAN, JENIS, type Fasilitas } from '../prioritas';
 
 /** Rough island boxes (W, S, E, N) for a first breakdown; a point outside every box counts as "lainnya". */
 export const PULAU: Array<{ nama: string; bbox: [number, number, number, number] }> = [
@@ -46,7 +46,9 @@ const csvCell = (v: string | number) => (typeof v === 'number' ? String(v) : `"$
 
 /** The priority list as CSV for download (UTF-8 with BOM so spreadsheet apps read the names correctly). */
 export function fasilitasCsv(items: Fasilitas[]): string {
-  const head = ['peringkat', 'nama', 'jenis', 'lat', 'lon', 'asap_kendaraan_ugm3', 'pm25_ugm3', 'jam_puncak', 'jalan_terdekat', 'jarak_jalan_utama_m'];
-  const rows = items.map((f) => [f.peringkat, f.nama, f.jenis, f.lat, f.lon, f.no2_lalin, f.pm25, f.jam_puncak, f.jalan_terdekat, f.d_major_m].map(csvCell).join(','));
+  // M-F32: the same Indonesian words as the list, and the coarse-point note a Dinas reader would otherwise miss
+  const head = ['peringkat', 'nama', 'jenis', 'lat', 'lon', 'asap_kendaraan_ugm3', 'pm25_ugm3', 'jam_puncak', 'jalan_terdekat', 'jarak_jalan_utama_m', 'catatan_titik'];
+  const rows = items.map((f) => [f.peringkat, f.nama, JENIS[f.jenis] ?? f.jenis, f.lat, f.lon, f.no2_lalin, f.pm25, f.jam_puncak,
+    JALAN[f.jalan_terdekat] ?? f.jalan_terdekat, f.d_major_m, catatanTitik(f) ?? ''].map(csvCell).join(','));
   return '﻿' + [head.join(','), ...rows].join('\n') + '\n';
 }
