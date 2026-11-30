@@ -137,7 +137,8 @@ export function searchPoiPack(pois: POI[], query: string, near?: { lat: number; 
       : n.includes(' ') && n.length >= 6 && q.startsWith(n + ' ') ? 4 : -1;
     if (rank < 0) continue;
     const d = near ? (p.coordinate.lat - near.lat) ** 2 + ((p.coordinate.lng - near.lng) * Math.cos((near.lat * Math.PI) / 180)) ** 2 : 0;
-    scored.push({ p, n, rank, d });
+    // M-F37: the exact name first ("Stasiun Bogor" before "Stasiun Bogor Paledang", which was a few metres nearer)
+    scored.push({ p, n, rank: n === q || nc === qc ? -0.5 : rank, d });
   }
   scored.sort((a, b) => a.rank - b.rank || a.d - b.d || a.p.name.length - b.p.name.length);
   // one result per place: the same name within about 300 m is the same place mapped twice (two sources or two features)

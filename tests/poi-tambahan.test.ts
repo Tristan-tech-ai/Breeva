@@ -26,8 +26,9 @@ describe('search-only stations and government offices (M-F37)', () => {
   it('a station and the town hall now lead the search near FT Unpak', async () => {
     const all = await denganTambahan(pack, 'kota_bogor');
     const st = searchPoiPack(all, 'Stasiun Bogor', ftUnpak, 3);
+    expect(st[0].name).toBe('Stasiun Bogor'); // the exact name before the nearer "Stasiun Bogor Paledang"
     expect(st[0].types?.[0]).toBe('public_transport.train');
-    expect(st.map((p) => p.name)).toContain('Stasiun Bogor');
+    expect(searchPoiPack(all, 'stasiun bogor paledang', ftUnpak, 1)[0].name).toBe('Stasiun Bogor Paledang');
     const bk = searchPoiPack(all, 'Balai Kota Bogor', ftUnpak, 3).map((p) => p.name);
     expect(bk).toContain('Gedung Balai Kota Bogor');
   });
