@@ -140,7 +140,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
   const activeChip = hasFilter ? filterChips.find(c => c.key === activeFilter) : undefined;
 
   return (
-    <div className="relative w-full" ref={filterRef} role="combobox" aria-expanded={showDropdown} aria-owns={showDropdown ? 'search-results-list' : undefined} aria-haspopup="listbox">
+    <div className="relative w-full" ref={filterRef} role="combobox" aria-expanded={showDropdown} aria-controls={showDropdown ? 'search-results-list' : undefined} aria-owns={showDropdown ? 'search-results-list' : undefined} aria-haspopup="listbox">
       {/* Search Input */}
       <div
         className={`
@@ -346,7 +346,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
 
                     {/* Distance */}
                     {(result.distance != null || userLocation) && (
-                      <span className="text-[11px] font-semibold text-primary-600 dark:text-primary-400 flex-shrink-0 max-w-[4.75rem] text-right leading-tight" data-jarak-hasil>
+                      <span className="text-[11px] font-semibold text-primary-700 dark:text-primary-400 flex-shrink-0 max-w-[4.75rem] text-right leading-tight" data-jarak-hasil>
                         {result.distance != null
                           ? result.distance < 1000
                             ? `${Math.round(result.distance)} m`

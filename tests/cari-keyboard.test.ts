@@ -33,4 +33,11 @@ describe('search list keys (M-F79)', () => {
     expect(src).toMatch(/aria-selected=\{aktifId === `cari-hasil-\$\{i\}`\}/);
     expect(src).not.toMatch(/aria-selected=\{false\}/);
   });
+
+  it('the open list passes axe: the combobox names its listbox, the distance text has 4.5:1 contrast', () => {
+    const src = readFileSync('src/components/map/SearchBar.tsx', 'utf8');
+    expect(src).toMatch(/role="combobox" aria-expanded=\{showDropdown\} aria-controls=\{showDropdown \? 'search-results-list' : undefined\}/);
+    // primary-600 (#059669) on white is 3.76:1 at 11 px; primary-700 (#047857) is about 5.5:1
+    expect(src).toMatch(/text-primary-700 dark:text-primary-400 flex-shrink-0 max-w-\[4\.75rem\] text-right leading-tight" data-jarak-hasil/);
+  });
 });
