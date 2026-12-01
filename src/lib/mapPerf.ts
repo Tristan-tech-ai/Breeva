@@ -11,7 +11,13 @@ export const UBIN_HEMAT = { updateWhenZooming: false, keepBuffer: 1 } as const;
  * 2000^2 / (2 x 3000) = 667 px.
  */
 export const INERSIA_MAKS_PX_S = 2000;
-export const PETA_HEMAT = { fadeAnimation: false, inertiaMaxSpeed: INERSIA_MAKS_PX_S } as const;
+/**
+ * M-F134 (Tristan 1 Des): dragged sideways far enough, Leaflet shows the next copy of the world; the base map tiles wrap
+ * into it but the data layers (coloured roads, markers, polygons) live only in the first copy, so that Indonesia was
+ * empty. worldCopyJump keeps the view in the first copy while dragging (Leaflet moves the pane back by one world width),
+ * so every layer stays visible with no extra drawing or fetching.
+ */
+export const PETA_HEMAT = { fadeAnimation: false, inertiaMaxSpeed: INERSIA_MAKS_PX_S, worldCopyJump: true } as const;
 
 /** N-41: pixel ratio for the vector basemap tiles. Phones are mostly DPR 3: each tile drawn on the main thread then has
  * 9x the pixels of DPR 1; capped at 2 it has 4x (55% fewer pixels to fill per zoom), still sharp. */

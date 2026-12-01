@@ -13,4 +13,8 @@ describe('map fling is bounded (M-F09)', () => {
       expect(readFileSync(f, 'utf8')).toMatch(/\{\.\.\.PETA_HEMAT\}/);
     }
   });
+  // M-F134: a world copy dragged into view had no data layers
+  it('every map jumps back to the first world copy instead of showing an empty copy', () => {
+    expect(PETA_HEMAT.worldCopyJump).toBe(true);
+  });
 });
