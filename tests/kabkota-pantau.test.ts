@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { apiSini, bacaIndeks, cariKabKota, kabKotaCsv, latarSini, type KabKotaIndeks } from '../src/lib/nasional/kabkota';
 import type { LatarFile } from '../src/lib/nasional/latar';
 import type { FirePoint } from '../src/lib/nasional/firms';
+import { MemoryRouter } from 'react-router-dom';
 import KabKotaView from '../src/components/pantau/KabKotaView';
 
 const idx: KabKotaIndeks = {
@@ -51,7 +52,9 @@ describe('N-24 /pantau for every kab/kota', () => {
     expect(csv).toContain('titik_api,2026-11-25T06:00Z,,,-3.4,105.6,12,h');
   });
   it('the page names the level honestly and offers the CSV', () => {
-    const html = renderToStaticMarkup(h(KabKotaView, { k: all[2], latar, fires: { format: 'titik_api', updated_at: '', sumber: '', window_hours: 24, n: 1, per_satelit: {}, points: [fp(105.6, -3.4, all[2].slug)] }, wind: null, hour: 0, dark: false }));
+    // M-F121: the view links to the kab/kota's sensor page, so it renders inside a router
+    const html = renderToStaticMarkup(h(MemoryRouter, null, h(KabKotaView, { k: all[2], latar, fires: { format: 'titik_api', updated_at: '', sumber: '', window_hours: 24, n: 1, per_satelit: {}, points: [fp(105.6, -3.4, all[2].slug)] }, wind: null, hour: 0, dark: false })));
+    expect(html).toContain(`/sensor/titik?wilayah=${all[2].slug}`);
     expect(html).toContain('indikatif: belum ada titik ukur di dekatnya');
     expect(html).toContain('Unduh CSV');
     expect(html).toContain('Sumatera Selatan');

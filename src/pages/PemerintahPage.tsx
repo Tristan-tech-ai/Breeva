@@ -124,7 +124,7 @@ export default function PemerintahPage() {
           </ul>
         </Rincian>
         <ButuhSensorNasional />
-        <p className="text-sm"><Link to="/sensor/titik" className="font-semibold text-sky-800 underline dark:text-sky-300">Di mana sensor berikutnya paling berguna?</Link> Peta kebutaan dan titik sensor berperingkat untuk Badung–Denpasar dan Kota Bogor (CSV).</p>
+        <p className="text-sm"><Link to="/sensor/titik" className="font-semibold text-sky-800 underline dark:text-sky-300">Di mana sensor berikutnya paling berguna?</Link> Peta kebutaan dan titik sensor berperingkat untuk setiap kabupaten/kota (CSV); paling rinci di Badung–Denpasar dan Kota Bogor.</p>
       </div>
     </div>
   );

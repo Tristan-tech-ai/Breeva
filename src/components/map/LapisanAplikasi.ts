@@ -4,7 +4,7 @@ import { fieldBase } from '../../lib/field/source';
 import type { FireFile, FirePoint } from '../../lib/nasional/firms';
 import { gabungApi, gayaApi, radiusApi, radiusGabung, selGabung, teksApi, teksGabung } from '../../lib/nasional/petaPantau';
 import { catatanSekali } from '../../lib/map/catatanSekali';
-import { BBOX_INDONESIA, gabungStasiun, ikonUsulan, kalimatTitik, petakBbox, PETAK_STASIUN, kmAntara, kotaLapisan, LEGENDA_BUTA, slugBerisiTitik, slugButa, slugDenganStasiun, slugTerukur, teksTitikKota, usulanUntukZoom, ZOOM_TITIK_KOTA, type DataTitik, type KotaTitik, type Usulan } from '../../lib/sensorTitik';
+import { BBOX_INDONESIA, gabungStasiun, ikonUsulan, kalimatTitik, petakBbox, PETAK_STASIUN, kmAntara, kotaLapisan, LEGENDA_BUTA, slugBerisiTitik, slugButa, slugDenganStasiun, slugTerukur, teksTitikKota, usulanNasional, usulanUntukZoom, ZOOM_TITIK_KOTA, DIR_TITIK_KAB, type DataTitik, type IndeksKabTitik, type KotaTitik, type Usulan } from '../../lib/sensorTitik';
 import { bacaIndeks, type KabKota, type KabKotaIndeks } from '../../lib/nasional/kabkota';
 
 /**
@@ -128,7 +128,9 @@ export function useTitikSensorPeta(map: L.Map | null, enabled: boolean) {
 
     // the country: green where a sensor is within 25 km, orange where none is; and a proposal at every blind kab/kota
     const base = fieldBase();
-    type Nasional = { buta: Set<string>; urutan: Map<string, { peringkat: number; alasan?: string }>; kab: KabKota[] };
+    type Nasional = { buta: Set<string>; urutan: Map<string, { peringkat: number; alasan?: string }>; kab: KabKota[]; titikKab: IndeksKabTitik | null };
+    // M-F121: point 1 of every kab/kota (its own page), so the marker sits at a school or clinic and its link opens that page
+    const titikKab: Promise<IndeksKabTitik | null> = fetch(`${fieldBase()}/${DIR_TITIK_KAB}/indeks.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const nasional: Promise<Nasional | null> = Promise.all([
       fetch('/data/kabkota_peta_kasar.geojson').then((r) => (r.ok ? r.json() : null)),
       fetch(`${base}/v/nasional/latar.json`).then((r) => (r.ok ? r.json() : null)),
@@ -159,8 +161,8 @@ export function useTitikSensorPeta(map: L.Map | null, enabled: boolean) {
       // and the reach of each station itself (10 km), also where its kab/kota stays orange elsewhere
       for (const st of stasiun) L.circle([st.lat, st.lon], { renderer: kanvasKabut, pane: PANE, radius: 10000, stroke: false, fillColor: '#16a34a', fillOpacity: 0.25, interactive: false }).addTo(g);
       const urutan = new Map((butuh?.kabkota ?? []).map((k) => [k.slug, k] as const));
-      return { buta, urutan, kab };
-    }).catch(() => null);
+      return { buta, urutan, kab, titikKab: null };
+    }).then(async (n) => (n ? { ...n, titikKab: await titikKab } : null)).catch(() => null);
 
     // the kab/kota centres wait for the city points, so a centre near a city with its own points is left out
     void Promise.all([...pilot, kota]).then(() => nasional).then((nas) => {
@@ -169,11 +171,7 @@ export function useTitikSensorPeta(map: L.Map | null, enabled: boolean) {
         for (const k of nas.kab) {
           if (!nas.buta.has(k.slug)) continue;
           if (pusatKota.some((c) => kmAntara(c, { lat: k.lat, lon: k.lon }) < 20)) continue;
-          const u = nas.urutan.get(k.slug);
-          daftar.push({ lat: k.lat, lon: k.lon, grup: 'nasional', peringkat: u?.peringkat ?? 999, urutanNasional: u?.peringkat, nama: k.nama,
-            judul: u ? `Usulan prioritas nasional ke-${u.peringkat}: ${k.nama}` : `Usulan sensor: ${k.nama}`,
-            kalimat: `Belum ada alat ukur dalam 25 km, jadi angka peta di sini perkiraan. Satu sensor di sekitar pusat ${k.nama} menjadikannya terukur.${u?.alasan ? ` ${u.alasan}.` : ''}`,
-            tautan: `/pantau/${k.slug}`, teksTautan: 'Lihat kualitas udara kab/kota ini' });
+          daftar.push(usulanNasional(k, nas.urutan.get(k.slug), nas.titikKab?.kabkota[k.slug]?.t1));
         }
       }
       gambarPenanda();

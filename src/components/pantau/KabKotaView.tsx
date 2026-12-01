@@ -1,5 +1,6 @@
 import { jamApiSetempat, offsetPerangkat } from '../../lib/nasional/jamApi';
 import { lazy, Suspense, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Download, Flame, Radio, Wind } from 'lucide-react';
 import StatCard from '../viz/StatCard';
 import LineChart from '../viz/LineChart';
@@ -57,6 +58,8 @@ export default function KabKotaView({ k, latar, fires, wind, hour, dark, asap = 
         </div>
       )}
       {l && <p className="text-xs text-gray-600 dark:text-gray-300" data-tingkat>Tingkat keyakinan: <b>{TINGKAT_LABEL[l.t]}</b>. Udara latar saja; asap kendaraan per ruas baru ada di Badung–Denpasar dan Kota Bogor.</p>}
+      {/* M-F121: where a first sensor in this kab/kota helps most */}
+      <p className="text-xs"><Link to={`/sensor/titik?wilayah=${k.slug}`} className="font-semibold text-sky-800 underline dark:text-sky-300" data-tautan-titik-kab>Di mana sensor pertama paling berguna di {k.nama}?</Link></p>
       {l && (
         <div className="rounded-2xl bg-white dark:bg-gray-900 p-4">
           <LineChart title="PM2,5 latar 48 jam ke depan (µg/m³)" unit="µg/m³" min={0} series={[{ name: 'PM2,5', values: l.seri, color: '#b45309' }]}

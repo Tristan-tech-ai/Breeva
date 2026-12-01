@@ -264,3 +264,109 @@ export function gabungStasiun<T extends { lat: number; lon: number; uid?: number
   }
   return [...lihat.values()];
 }
+
+/**
+ * M-F121 (Tristan, 1 Des 2026: "per kota/kabupaten saat mereka klik saran juga mengarahkan ke halaman seperti ini"): the
+ * first sensor sites of every kab/kota on the 1 km WorldPop grid, hosted at an OSM school or health facility
+ * (D:/breeva-ml-data/titik_sensor/titik_kabkota.py, rule M-F121 in DECISIONS). Coarser than the two pilot pages.
+ */
+export interface TitikKab {
+  peringkat: number; nama: string; jenis: string; lat: number; lon: number;
+  manfaat_pct: number; kumulatif_pct: number; penduduk_2km: number; jarak_titik_ukur_km: number | null;
+}
+export interface DataKabTitik {
+  slug: string; nama: string; provinsi: string; dibuat: string; sel_m: number; label: string;
+  uji_metode: { lolos_urutan_dari_9: number; spearman: number; teruji: boolean };
+  penduduk: number; sel_jumlah: number; sensor_ada: number; stasiun_ada: number; jarak_median_penduduk_km: number | null;
+  kandidat: number; kurva_manfaat_pct: number[]; titik: TitikKab[]; ukur: Array<[number, number]>;
+  kabut: { png: string; bounds: [[number, number], [number, number]]; piksel: [number, number] };
+}
+/** indeks.json: every kab/kota with its point 1 [lat, lon, nama, manfaat %], or the pilot page that covers it. */
+export interface IndeksKabTitik {
+  dibuat: string;
+  kabkota: Record<string, { nama: string; provinsi: string; n?: number; t1?: [number, number, string, number] | null; pilot?: string }>;
+}
+
+/** Folder of the per-kab/kota files on the field CDN. */
+export const DIR_TITIK_KAB = 'v/nasional/titik_sensor';
+
+/** The kab/kota the two pilot pages cover (finer: 250 m cells, OSM buildings), by kab/kota slug. */
+export const PILOT_KAB: Readonly<Record<string, 'kota_bogor' | 'badung_denpasar'>> = {
+  'kota-bogor': 'kota_bogor', 'kabupaten-badung': 'badung_denpasar', 'kota-denpasar': 'badung_denpasar',
+};
+
+/** ?wilayah= of /sensor/titik: a pilot page (by its name or a kab/kota slug it covers), else a kab/kota slug. */
+export function wilayahTitik(param: string | null | undefined): { pilot: 'kota_bogor' | 'badung_denpasar' } | { slug: string } {
+  const p = (param ?? '').trim().toLowerCase();
+  if (p === 'kota_bogor' || p === 'badung_denpasar') return { pilot: p };
+  if (PILOT_KAB[p]) return { pilot: PILOT_KAB[p] };
+  if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p)) return { slug: p };
+  return { pilot: 'badung_denpasar' };
+}
+
+const JENIS_KAB: Record<string, string> = { sel: 'sel penduduk 1 km' };
+
+/** One kab/kota point in plain words. */
+export function kalimatTitikKab(t: TitikKab, namaKab: string): string {
+  const bagian = [`Mengurangi kebutaan peta ${namaKab} sekitar ${formatAngka(t.manfaat_pct, 1, 1)}%`];
+  if (t.penduduk_2km > 0) bagian.push(`sekitar ${formatAngka(Math.round(t.penduduk_2km / 100) * 100, 0, 0)} orang tinggal dalam 2 km`);
+  bagian.push(t.jarak_titik_ukur_km == null ? 'belum ada titik ukur di dekatnya' : `titik ukur terdekat sekarang ${formatAngka(t.jarak_titik_ukur_km, 1, 1)} km`);
+  return `${bagian.join('; ')}.`;
+}
+
+export function jenisKataKab(j: string): string {
+  return JENIS_KAB[j] ?? jenisKata(j);
+}
+
+/** The ranked points of a kab/kota as CSV. */
+export function csvTitikKab(d: DataKabTitik): string {
+  const kepala = ['peringkat', 'nama', 'jenis', 'lat', 'lon', 'kebutaan_berkurang_pct', 'kumulatif_pct', 'penduduk_2km', 'titik_ukur_terdekat_km', 'kabkota', 'label'];
+  const q = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const baris = d.titik.map((t) => [t.peringkat, t.nama, jenisKataKab(t.jenis), t.lat, t.lon, t.manfaat_pct, t.kumulatif_pct, t.penduduk_2km,
+    t.jarak_titik_ukur_km, d.nama, d.label].map(q).join(','));
+  return [kepala.join(','), ...baris].join('\n') + '\n';
+}
+
+/** The sentence under the label: how blind the kab/kota is now. */
+export function kalimatKeadaanKab(d: DataKabTitik): string {
+  const ada = d.sensor_ada + d.stasiun_ada;
+  const awal = ada > 0
+    ? `${d.nama}: ${ada} titik ukur di dalam wilayah (${d.sensor_ada} sensor warga, ${d.stasiun_ada} stasiun).`
+    : `${d.nama}: belum ada sensor atau stasiun di dalam wilayah.`;
+  const jarak = d.jarak_median_penduduk_km != null
+    ? ` Dari ${formatAngka(Math.round(d.penduduk / 1000) * 1000, 0, 0)} penduduknya, separuh tinggal lebih dari ${formatAngka(d.jarak_median_penduduk_km, 1, 1)} km dari titik ukur terdekat, jadi angka peta di sini indikatif.`
+    : '';
+  return awal + jarak;
+}
+
+/**
+ * M-F121: the proposal marker of a blind kab/kota on the app layer. With the kab/kota's own file it sits at proposal 1
+ * (a school or clinic) and names it; without, at the kab/kota centre as before. Its link opens the kab/kota's own page.
+ */
+export function usulanNasional(k: { slug: string; nama: string; lat: number; lon: number }, u: { peringkat: number; alasan?: string } | undefined,
+  t1: readonly [number, number, string, number] | null | undefined): Usulan {
+  const alasan = u?.alasan ? ` ${u.alasan}.` : '';
+  const awal = 'Belum ada alat ukur dalam 25 km, jadi angka peta di sini perkiraan.';
+  return {
+    lat: t1 ? t1[0] : k.lat, lon: t1 ? t1[1] : k.lon, grup: 'nasional', peringkat: u?.peringkat ?? 999, urutanNasional: u?.peringkat, nama: k.nama,
+    judul: u ? `Usulan prioritas nasional ke-${u.peringkat}: ${k.nama}` : `Usulan sensor: ${k.nama}`,
+    kalimat: t1
+      ? `${awal} Usulan pertama: ${t1[2]}, mengurangi kebutaan peta ${k.nama} sekitar ${formatAngka(t1[3], 1, 1)}%.${alasan}`
+      : `${awal} Satu sensor di sekitar pusat ${k.nama} menjadikannya terukur.${alasan}`,
+    tautan: `/sensor/titik?wilayah=${k.slug}`, teksTautan: 'Titik sensor kab/kota ini',
+  };
+}
+
+/** A readable name from a kab/kota slug while the index is not loaded ('kabupaten-lebak' -> 'Kabupaten Lebak'). */
+export function namaDariSlug(slug: string): string {
+  return slug.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+
+/**
+ * Tristan (1 Des 2026): the sensor page of a region should lead to that region's monitoring page (/pantau/<slug>): a pilot
+ * by its field name, any other kab/kota by its slug.
+ */
+export function tautanPantau(wilayah: { pilot: 'kota_bogor' | 'badung_denpasar' } | { slug: string }, nama: string): { ke: string; teks: string } {
+  const slug = 'pilot' in wilayah ? (wilayah.pilot === 'kota_bogor' ? 'kota-bogor' : 'badung-denpasar') : wilayah.slug;
+  return { ke: `/pantau/${slug}`, teks: `Lihat pemantauan udara ${nama}` };
+}

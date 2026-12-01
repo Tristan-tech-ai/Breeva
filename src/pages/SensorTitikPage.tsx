@@ -1,15 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Download } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft, Download, Activity } from 'lucide-react';
 import { Seo } from '../components/Seo';
 import Rincian from '../components/viz/Rincian';
 import BarChart from '../components/viz/BarChart';
 import { useIsDark } from '../stores/settingsStore';
 import { formatAngka } from '../lib/angka';
 import { fieldBase } from '../lib/field/source';
-import { csvTitik, jenisKata, kalimatPeran, kalimatTitik, WILAYAH_TITIK, type DataTitik, type KabTitik, type KotaTitik } from '../lib/sensorTitik';
+import { csvTitik, DIR_TITIK_KAB, jenisKata, namaDariSlug, tautanPantau, kalimatPeran, kalimatTitik, WILAYAH_TITIK, wilayahTitik, type DataTitik, type IndeksKabTitik, type KabTitik, type KotaTitik } from '../lib/sensorTitik';
+import { kembali } from '../lib/kembali';
+import type { PetaData } from '../components/sensor/PetaTitik';
 
 const PetaTitik = lazy(() => import('../components/sensor/PetaTitik'));
+const TitikKabView = lazy(() => import('../components/sensor/TitikKabView'));
 
 /**
  * M-T06 (Rencana Induk 2, INTI): where new sensors open the most of the map's blindness, per pilot region. The fog is
@@ -19,17 +22,44 @@ const PetaTitik = lazy(() => import('../components/sensor/PetaTitik'));
 export default function SensorTitikPage() {
   const navigate = useNavigate();
   const dark = useIsDark();
-  const [wil, setWil] = useState<string>(() => (new URLSearchParams(window.location.search).get('wilayah') === 'kota_bogor' ? 'kota_bogor' : 'badung_denpasar'));
-  const [data, setData] = useState<DataTitik | null>(null);
-  const [galat, setGalat] = useState('');
-  const [pilih, setPilih] = useState<number | null>(1);
+  const { search } = useLocation();
+  // M-F121: ?wilayah= is a pilot page or any kab/kota (a map popup's "Titik sensor kab/kota ini"); the address keeps it
+  const pilihan = useMemo(() => wilayahTitik(new URLSearchParams(search).get('wilayah')), [search]);
+  const wil = 'pilot' in pilihan ? pilihan.pilot : '';
+  const slugKab = 'slug' in pilihan ? pilihan.slug : null;
+  const keWilayah = useCallback((w: string) => navigate({ search: `?wilayah=${w}` }, { replace: true }), [navigate]);
+  const [indeksKab, setIndeksKab] = useState<IndeksKabTitik | null>(null);
   useEffect(() => {
+    fetch(`${fieldBase()}/${DIR_TITIK_KAB}/indeks.json`).then((r) => (r.ok ? r.json() : null)).then(setIndeksKab).catch(() => setIndeksKab(null));
+  }, []);
+  const pilihanKab = useMemo(() => {
+    const per = new Map<string, Array<{ slug: string; nama: string }>>();
+    for (const [slug, k] of Object.entries(indeksKab?.kabkota ?? {})) {
+      if (k.pilot) continue;
+      const l = per.get(k.provinsi); if (l) l.push({ slug, nama: k.nama }); else per.set(k.provinsi, [{ slug, nama: k.nama }]);
+    }
+    return [...per.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([prov, l]) => [prov, l.sort((a, b) => a.nama.localeCompare(b.nama))] as const);
+  }, [indeksKab]);
+  const namaKab = slugKab ? indeksKab?.kabkota[slugKab]?.nama ?? namaDariSlug(slugKab) : null;
+  // the answer is kept with the pilot it belongs to, so switching pilots shows nothing stale (no reset in the effect)
+  const [hasil, setHasil] = useState<{ wil: string; data?: DataTitik; galat?: string } | null>(null);
+  const data = hasil?.wil === wil ? hasil.data ?? null : null;
+  const galat = hasil?.wil === wil ? hasil.galat ?? '' : '';
+  const [pilihan1, setPilihan1] = useState<{ wil: string; n: number | null }>({ wil: '', n: 1 });
+  const pilih = pilihan1.wil === wil ? pilihan1.n : 1;
+  const setPilih = useCallback((n: number | null) => setPilihan1({ wil, n }), [wil]);
+  useEffect(() => {
+    if (!wil) return undefined;
     let batal = false;
     fetch(`/data/titik_sensor/${wil}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: DataTitik) => { if (!batal) setData(d); }).catch((e: Error) => { if (!batal) setGalat(e.message); });
+      .then((d: DataTitik) => { if (!batal) setHasil({ wil, data: d }); }).catch((e: Error) => { if (!batal) setHasil({ wil, galat: e.message }); });
     return () => { batal = true; };
   }, [wil]);
-  const onPilih = useCallback((n: number) => setPilih(n), []);
+  const peta = useMemo<PetaData | null>(() => (data ? {
+    kabutUrl: `/data/titik_sensor/${data.kabut.png}`, bounds: data.kabut.bounds, sensor: data.sensor, titik: data.titik,
+    atribusi: 'Kebutaan: Breeva (kriging sensor OpenAQ, bangunan OpenStreetMap, sekolah dan faskes OSM)',
+  } : null), [data]);
+  const onPilih = useCallback((n: number) => setPilih(n), [setPilih]);
   // M-T05 / M-T08: national and ten-city tables, shown once their files are published (a missing file hides the section)
   const [nasional, setNasional] = useState<KabTitik[] | null>(null);
   const [kota, setKota] = useState<KotaTitik[] | null>(null);
@@ -37,17 +67,17 @@ export default function SensorTitikPage() {
     fetch(`${fieldBase()}/v/nasional/butuh_sensor.json`).then((r) => (r.ok ? r.json() : null)).then((d) => setNasional(d?.kabkota ?? null)).catch(() => setNasional(null));
     fetch('/data/titik_sensor/sepuluh_kota.json').then((r) => (r.ok ? r.json() : null)).then((d) => setKota(d?.kota ?? null)).catch(() => setKota(null));
   }, []);
-  const label = WILAYAH_TITIK.find((w) => w.name === wil)?.label ?? wil;
+  const label = WILAYAH_TITIK.find((w) => w.name === wil)?.label ?? namaKab ?? wil;
   const titik = data?.titik.find((t) => t.peringkat === pilih) ?? null;
   const unduh = useMemo(() => (data ? URL.createObjectURL(new Blob([csvTitik(data)], { type: 'text/csv;charset=utf-8' })) : ''), [data]);
   useEffect(() => () => { if (unduh) URL.revokeObjectURL(unduh); }, [unduh]);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-16 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <Seo title="Titik sensor berikutnya — Breeva" description="Di mana sensor udara baru paling membuka kebutaan peta: Badung–Denpasar dan Kota Bogor, ditimbang menurut orang, sekolah, dan faskes." path="/sensor/titik" />
+      <Seo title={slugKab ? `Titik sensor ${namaKab ?? ''} — Breeva` : 'Titik sensor berikutnya — Breeva'} description="Di mana sensor udara baru paling membuka kebutaan peta: setiap kabupaten/kota, ditimbang menurut orang, sekolah, dan faskes." path="/sensor/titik" />
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
-          <button onClick={() => navigate(-1)} aria-label="Kembali" className="-ml-1.5 rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800">
+          <button onClick={() => kembali(navigate, '/pantau')} aria-label="Kembali" className="-ml-1.5 rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800">
             <ChevronLeft className="h-5 w-5" />
           </button>
           <h1 className="truncate text-base font-semibold">Titik sensor berikutnya</h1>
@@ -56,14 +86,43 @@ export default function SensorTitikPage() {
       <div className="mx-auto max-w-3xl space-y-3 px-4 pt-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Wilayah">
           {WILAYAH_TITIK.map((w) => (
-            <button key={w.name} aria-pressed={wil === w.name} onClick={() => { if (w.name === wil) return; setData(null); setGalat(''); setPilih(1); setWil(w.name); }}
+            <button key={w.name} aria-pressed={wil === w.name} onClick={() => { if (w.name !== wil) keWilayah(w.name); }}
               className={`rounded-full px-3 py-1.5 text-xs font-bold ${wil === w.name ? 'bg-sky-700 text-white' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}`}>
               {w.label}
             </button>
           ))}
+          {slugKab && <span aria-current="true" className="rounded-full bg-sky-700 px-3 py-1.5 text-xs font-bold text-white" data-chip-kab>{namaKab}</span>}
         </div>
+        {pilihanKab.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-[13px]">
+            <span className="font-semibold">Kabupaten/kota lain</span>
+            <select value={slugKab ?? ''} onChange={(e) => { if (e.target.value) keWilayah(e.target.value); }} data-pilih-kab
+              className="min-h-11 max-w-full rounded-lg border border-gray-300 bg-white px-2 text-[13px] text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+              <option value="">Pilih…</option>
+              {pilihanKab.map(([prov, l]) => (
+                <optgroup key={prov} label={prov}>
+                  {l.map((k) => <option key={k.slug} value={k.slug}>{k.nama}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
+        {slugKab && (
+          <Suspense fallback={<div className="animate-pulse rounded-2xl bg-gray-200/60 dark:bg-gray-800/60" style={{ height: 'min(60svh, 520px)' }} />}>
+            <TitikKabView key={slugKab} slug={slugKab} dark={dark} />
+          </Suspense>
+        )}
+        {(() => {
+          // the region's monitoring page, prominent above the map (Tristan, 1 Des)
+          const t = tautanPantau(pilihan, label);
+          return (
+            <Link to={t.ke} data-cta-pantau className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sky-800 px-4 text-[13px] font-semibold text-white hover:bg-sky-900 dark:bg-sky-700 dark:hover:bg-sky-800">
+              <Activity className="h-4 w-4" aria-hidden /> {t.teks}
+            </Link>
+          );
+        })()}
         {galat && <p className="text-sm text-red-700 dark:text-red-300">Data titik sensor gagal dimuat ({galat}).</p>}
-        {data && (
+        {!slugKab && data && peta && (
           <>
             <p className="rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-900 dark:bg-amber-900/30 dark:text-amber-100" data-label-titik>
               <b>{data.uji_metode.teruji ? 'Teruji' : 'Indikatif'}.</b>{' '}
@@ -77,7 +136,7 @@ export default function SensorTitikPage() {
                 : `${label}: belum ada sensor. Semua ${data.fasilitas_jarak.total} sekolah dan faskes berjarak lebih dari 2 km dari titik ukur, jadi angka peta di sini indikatif.`}
             </p>
             <Suspense fallback={<div className="animate-pulse rounded-2xl bg-gray-200/60 dark:bg-gray-800/60" style={{ height: 'min(60svh, 520px)' }} />}>
-              <PetaTitik data={data} dark={dark} pilih={pilih} onPilih={onPilih} />
+              <PetaTitik data={peta} dark={dark} pilih={pilih} onPilih={onPilih} />
             </Suspense>
             <p className="text-[12px] text-gray-700 dark:text-gray-300">Oranye pekat: tempat peta paling buta bagi orang yang tinggal dan bersekolah di sana. Titik biru: sensor yang ada. Lingkaran putus-putus bernomor: usulan sensor baru (belum ada alatnya), ketuk untuk rinciannya.</p>
             {titik && (
