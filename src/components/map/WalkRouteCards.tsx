@@ -99,6 +99,7 @@ export default function WalkRouteCards({ state, mode = 'walk', onMode, depart = 
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-sm font-extrabold tabular-nums ${TONE[chip.tone]}`} data-dose-chip>{chip.text}</span>
                 </div>
                 {c.keterangan && <p className="mt-1 text-[11px] leading-snug text-gray-600 dark:text-gray-300" data-keterangan>{c.keterangan}</p>}
+                {c.satuArahNote && <p className="mt-1 text-[11px] leading-snug font-medium text-amber-800 dark:text-amber-300" data-satu-arah>{c.satuArahNote}</p>}
                 <div className="mt-2 flex items-baseline gap-2">
                   <span className="text-2xl font-extrabold tabular-nums leading-none text-gray-900 dark:text-white">{c.minutes}</span>
                   <span className="text-xs text-gray-500 dark:text-gray-400">menit · {c.km} km</span>

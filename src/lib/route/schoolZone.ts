@@ -170,7 +170,7 @@ export type SchoolState = 'off' | 'kept' | 'lifted-near-ends';
 export function motorRouteAt(
   route: (g: WalkGraph, s: number, t: number, w: number, o: SearchOptions) => RouteResult | null,
   g: WalkGraph, mode: Mode, s: number, t: number, inp: CostInputs, zone: SchoolZone | null, atMs: number, emergency = false,
-): { route: RouteResult; accessM: number; school: SchoolState } | null {
+): { route: RouteResult; accessM: number; melawanArahM: number; school: SchoolState } | null {
   const allow = zone ? schoolFilter(g, zone.file, zone.edgeSchool, s, t, atMs) : null;
   if (!allow) { const r = motorRoute(route, g, mode, s, t, inp, emergency); return r && { ...r, school: 'off' }; }
   const kept = motorRoute(route, g, mode, s, t, { ...inp, allow }, emergency);

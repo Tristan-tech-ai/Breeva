@@ -80,6 +80,8 @@ export interface SearchOptions {
   imposedOf?: (e: number) => number;
   /** Weight of imposed exposure in the cost (lambda * epsilon_m); 0 for walking and cycling. */
   lambda?: number;
+  /** Extra cost of edge e, seconds (>= 0; M-F120: metres against a one-way when no route keeps to them); 0 when omitted. */
+  penaltyOf?: (e: number) => number;
 }
 
 /** Cheapest route from node s to node t for weight w, or null when t is unreachable. */
@@ -90,7 +92,7 @@ export function route(g: WalkGraph, s: number, t: number, w: number, o: SearchOp
   const done = new Uint8Array(n);
   const tLat = g.nodeLat(t), tLon = g.nodeLon(t);
   const hOf = (u: number) => distM(g.nodeLat(u), g.nodeLon(u), tLat, tLon) / o.speed;
-  const exp = o.exposureOf, imp = o.imposedOf, lam = o.lambda ?? 0, spd = o.speedOf, ok = o.allowed;
+  const exp = o.exposureOf, imp = o.imposedOf, lam = o.lambda ?? 0, spd = o.speedOf, ok = o.allowed, pen = o.penaltyOf;
   const heap = new Heap();
   dist[s] = 0;
   heap.push(hOf(s), s);
@@ -108,6 +110,7 @@ export function route(g: WalkGraph, s: number, t: number, w: number, o: SearchOp
       // c_e = t_e (1 + w E_e + lambda H_e): own exposure and the exposure the trip imposes, both per unit of time
       let c = te * (1 + (w > 0 && exp ? w * exp(e) : 0));
       if (lam > 0 && imp) c += lam * imp(e) * te;
+      if (pen) c += pen(e);
       const nd = du + c;
       if (nd < dist[v]) {
         dist[v] = nd;

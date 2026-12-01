@@ -19,6 +19,8 @@ export interface WalkRoute {
   schoolCost?: { extraM: number; extraS: number; changed: boolean };
   /** Motor 'dua-angka' route: the emergency (fastest) search found this same route, so only one card is shown. */
   sameAsFastest?: boolean;
+  /** Motor routes (M-F120): metres against a one-way, only when no route keeps to them (near the trip's ends first). */
+  melawanArahM?: number;
 }
 
 export type SoonHours = NonNullable<WalkRoute['soon']>;

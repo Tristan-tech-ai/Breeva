@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { bacaSatuArah, tulisSatuArah } from '../src/lib/route/satuArah';
+
+describe('jalan satu arah untuk motor (M-F120)', () => {
+  it('berkas BSA1 ditulis lalu dibaca kembali sebagai masker ruas', () => {
+    const b = tulisSatuArah(10, [2, 7]);
+    const m = bacaSatuArah(b, 10)!;
+    expect([...m]).toEqual([0, 0, 1, 0, 0, 0, 0, 1, 0, 0]);
+  });
+  it('berkas untuk graf lain, rusak, atau bukan BSA1 ditolak (tanpa masker, rute seperti dulu)', () => {
+    expect(bacaSatuArah(tulisSatuArah(10, [2]), 11)).toBeNull();
+    expect(bacaSatuArah(new Uint8Array([1, 2, 3]), 10)).toBeNull();
+    const pendek = tulisSatuArah(10, [2, 3]).subarray(0, 14);
+    expect(bacaSatuArah(pendek, 10)).toBeNull();
+  });
+  it('ruas tertutup tidak boleh dilewati motor; jalan kaki tidak memakai masker', () => {
+    const cost = readFileSync('src/lib/route/cost.ts', 'utf8');
+    expect(cost).toMatch(/\(!satu \|\| !!denda \|\| satu\[e\] !== 1\)/);
+    expect(cost).toMatch(/if \(mode === 'walk'\) return \{ speed: 1\.3, exposureOf \};/);
+  });
+  it('mesin rute HP memuat masker wilayah dan Simpan wilayah ikut menyimpannya', () => {
+    expect(readFileSync('src/workers/route.worker.ts', 'utf8')).toMatch(/_satu_arah\.bin/);
+    expect(readFileSync('src/workers/route.worker.ts', 'utf8')).toMatch(/harga: hArr \?\? undefined, satuArah \}/);
+    expect(readFileSync('src/lib/pwa/offlineRegion.ts', 'utf8')).toMatch(/_satu_arah\.bin/);
+  });
+});
+
+describe('rute motor dan masker satu arah (M-F120)', async () => {
+  const { WalkGraph } = await import('../src/lib/route/walkGraph');
+  const { route } = await import('../src/lib/route/router');
+  const { motorAllowedClass, motorNode, motorRoute } = await import('../src/lib/route/cost');
+  const { satuArahText } = await import('../src/lib/route/summary');
+  const g = new WalkGraph(new Uint8Array(readFileSync('tests/fixtures/graph_small.bin')));
+  const no2 = Float64Array.from({ length: g.m }, (_, e) => 10 + (e % 5));
+  const pasangan: Array<[number, number]> = [];
+  for (let s = 0; s < g.n; s++) for (let t = 0; t < g.n; t++) {
+    if (s !== t && motorNode(g, s) && motorNode(g, t) && motorRoute(route, g, 'motor', s, t, { no2 })) pasangan.push([s, t]);
+  }
+
+  it('tanpa masker: rute sama seperti dulu dan tidak ada meter melawan arah', () => {
+    expect(pasangan.length).toBeGreaterThan(0);
+    for (const [s, t] of pasangan) expect(motorRoute(route, g, 'motor', s, t, { no2 })!.melawanArahM).toBe(0);
+  });
+  it('ruas yang ditutup tidak dilewati bila ada jalan lain; bila tidak ada, rute tetap terbentuk dan menyebut meternya', () => {
+    for (const [s, t] of pasangan) {
+      const r0 = motorRoute(route, g, 'motor', s, t, { no2 })!;
+      const mask = new Uint8Array(g.m);
+      for (const e of r0.route.edges) mask[e] = 1;
+      const r = motorRoute(route, g, 'motor', s, t, { no2, satuArah: mask });
+      expect(r).not.toBeNull(); // a trip that had a route keeps one
+      const dipakai = r!.route.edges.filter((e) => mask[e] === 1).reduce((a, e) => a + g.lenDm[e] / 10, 0);
+      expect(r!.melawanArahM).toBe(Math.round(dipakai));
+    }
+  });
+  it('semua jalan keluar dari titik berangkat ditutup: rute tetap terbentuk lewat denda dan melawanArahM > 0', () => {
+    const [s, t] = pasangan[0];
+    const mask = new Uint8Array(g.m);
+    for (let e = g.off[s]; e < g.off[s + 1]; e++) if (motorAllowedClass(g, e)) mask[e] = 1;
+    const r = motorRoute(route, g, 'motor', s, t, { no2, satuArah: mask })!;
+    expect(r).not.toBeNull();
+    expect(r.melawanArahM).toBeGreaterThan(0);
+  });
+  it('kalimat kartu: kosong untuk 0, dibulatkan ke puluhan meter', () => {
+    expect(satuArahText(0)).toBeNull();
+    expect(satuArahText(undefined)).toBeNull();
+    expect(satuArahText(4)).toMatch(/^Sekitar 10 m rute ini melawan arah jalan satu arah/);
+    expect(satuArahText(1234)).toMatch(/^Sekitar 1\.230 m /);
+  });
+});
+
+describe('denda satu arah di mesin rute (M-F120)', async () => {
+  const { WalkGraph } = await import('../src/lib/route/walkGraph');
+  const { route } = await import('../src/lib/route/router');
+  const g = new WalkGraph(new Uint8Array(readFileSync('tests/fixtures/graph_small.bin')));
+  it('penaltyOf menambah biaya tetapi waktu dan panjang rute tetap dari ruasnya', () => {
+    const r0 = route(g, 0, 8, 0, { speed: 1.3 })!;
+    const r1 = route(g, 0, 8, 0, { speed: 1.3, penaltyOf: () => 0 })!;
+    expect(r1.edges).toEqual(r0.edges);
+    expect(r1.timeS).toBeCloseTo(r0.timeS, 6);
+    // a huge penalty on the first route's first edge moves the route off it when another way exists
+    const e0 = r0.edges[0];
+    const r2 = route(g, 0, 8, 0, { speed: 1.3, penaltyOf: (e) => (e === e0 ? 1e6 : 0) })!;
+    expect(r2).not.toBeNull();
+    if (r2.edges[0] !== e0) expect(r2.edges.includes(e0)).toBe(false);
+  });
+});

@@ -71,6 +71,10 @@ export interface CostInputs {
   harga?: Float64Array;
   /** Further edge filter of this trip for motor modes (the school zone during school hours, schoolZone.ts). */
   allow?: (e: number) => boolean;
+  /** M-F120: 1 for an edge that runs against a one-way road (closed to motors; satuArah.ts). Walking ignores it. */
+  satuArah?: Uint8Array | null;
+  /** M-F120: the masked edges are not closed but cost DENDA_SATU_ARAH_S_PER_M per metre (the fallback of motorRoute). */
+  satuArahDenda?: boolean;
 }
 
 /** Router options for a mode and a trip from node s to node t. emergency: no points, fastest, zona napas kept. */
@@ -84,10 +88,13 @@ export function optionsFor(g: WalkGraph, mode: Mode, s: number, t: number, inp: 
   const eps = EMISSION_SHARE[mode];
   const h = inp.harga;
   const extra = inp.allow;
+  const satu = inp.satuArah;
+  const denda = satu && inp.satuArahDenda ? satu : null;
   return {
     speed: MOTOR_TOP_SPEED,
     speedOf: (e) => motorSpeed(g, e),
-    allowed: (e) => motorAllowedClass(g, e) && (!isLocal(g, e) || zone[e] === 1) && (!extra || extra(e)),
+    allowed: (e) => motorAllowedClass(g, e) && (!satu || !!denda || satu[e] !== 1) && (!isLocal(g, e) || zone[e] === 1) && (!extra || extra(e)),
+    ...(denda ? { penaltyOf: (e: number) => (denda[e] === 1 ? (DENDA_SATU_ARAH_S_PER_M * g.lenDm[e]) / 10 : 0) } : {}),
     exposureOf,
     imposedOf: (e) => eps * (h && Number.isFinite(h[e]) ? h[e] : 1),
     lambda: emergency ? 0 : LAMBDA,
@@ -100,18 +107,35 @@ export function motorNode(g: WalkGraph, u: number): boolean {
   return false;
 }
 
+/** M-F120: cost of a metre against a one-way in the fallback, seconds: 1 km against weighs like 2.8 hours of riding, so the
+ * fallback runs against as few metres as the graph allows. */
+export const DENDA_SATU_ARAH_S_PER_M = 10;
+
 /**
  * Motor route with the zona napas, widening the access zone (500 m, then 1500 m) when the start or destination lies
  * deeper in local streets than that. accessM says which zone was needed.
+ * M-F120: the route keeps to the one-way mask. When no route does (the start or destination sits in a pocket the mask
+ * closes: the graph lacks a link the one-way system relies on, or OpenStreetMap's tags are partial), the closed directions
+ * stay usable at DENDA_SATU_ARAH_S_PER_M a metre, so a trip that had a route before still has one with as few metres
+ * against a one-way as possible; melawanArahM says how many, for the card to tell the rider.
  */
 export function motorRoute(
   route: (g: WalkGraph, s: number, t: number, w: number, o: SearchOptions) => import('./router').RouteResult | null,
   g: WalkGraph, mode: Mode, s: number, t: number, inp: CostInputs, emergency = false,
-) {
-  for (const accessM of [ACCESS_M, 1500]) {
-    const o = optionsFor(g, mode, s, t, inp, emergency, accessM);
-    const r = route(g, s, t, emergency ? 0 : 1, o);
-    if (r) return { route: r, accessM };
-  }
-  return null;
+): { route: import('./router').RouteResult; accessM: number; melawanArahM: number } | null {
+  const tryAll = (x: CostInputs) => {
+    for (const accessM of [ACCESS_M, 1500]) {
+      const r = route(g, s, t, emergency ? 0 : 1, optionsFor(g, mode, s, t, x, emergency, accessM));
+      if (r) return { route: r, accessM };
+    }
+    return null;
+  };
+  const legal = tryAll(inp);
+  if (legal || !inp.satuArah) return legal && { ...legal, melawanArahM: 0 };
+  const mask = inp.satuArah;
+  const r = tryAll({ ...inp, satuArahDenda: true });
+  if (!r) return null;
+  let m = 0;
+  for (const e of r.route.edges) if (mask[e] === 1) m += g.lenDm[e] / 10;
+  return { ...r, melawanArahM: Math.round(m) };
 }

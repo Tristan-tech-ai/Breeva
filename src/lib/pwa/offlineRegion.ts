@@ -31,6 +31,8 @@ export function regionFiles(base: string, r: RegionRef, m: ManifestLike): Region
     { url: `${base}/graphs/${r.geometry}/${r.name}_inti2.bin`, into: [ROUTE_CACHE] }, // F1-61: the smaller core
     { url: `${base}/graphs/${r.geometry}/${r.name}_bentuk2.bin`, into: [ROUTE_CACHE] }, // F1-62: the smaller shapes
     { url: `${base}/graphs/${r.geometry}/${r.name}_schools.json`, into: [ROUTE_CACHE] },
+    // M-F120: motor edges against one-way roads, so a motor route without internet keeps to the one-way streets too
+    { url: `${base}/graphs/${r.geometry}/${r.name}_satu_arah.bin`, into: [ROUTE_CACHE] },
   ];
 }
 

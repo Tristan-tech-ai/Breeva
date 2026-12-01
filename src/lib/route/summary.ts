@@ -29,6 +29,8 @@ export interface RouteCard {
   sameNote: string | null;
   /** M-F07 (uji Chrome 30 Nov): one plain sentence under a motor card's name ("Darurat", "Dua angka" told a reader nothing). */
   keterangan: string | null;
+  /** M-F120: a motor route that runs against a one-way (only when no route keeps to them) says so on the card. */
+  satuArahNote: string | null;
 }
 
 /** M-F07: what each motor card means, in plain words. */
@@ -67,6 +69,12 @@ export function schoolCostText(cost: { extraM: number; extraS: number; changed: 
 }
 
 export const SAME_AS_FASTEST = 'Rute darurat (paling cepat) sama dengan rute ini pada jam ini, jadi hanya satu rute yang tampil';
+/** M-F120: the card's sentence for metres against a one-way (whole tens of metres, at least 10). */
+export function satuArahText(m: number | undefined): string | null {
+  if (!m || m <= 0) return null;
+  const r = Math.max(10, Math.round(m / 10) * 10);
+  return `Sekitar ${r.toLocaleString('id-ID')} m rute ini melawan arah jalan satu arah karena data jalan kami tidak menemukan jalan lain; ikuti rambu di lapangan`;
+}
 
 /** Fastest orange, cleanest teal, the rest slate: none of them an ISPU colour (Sedang is blue), drawn on a white casing. */
 export const ROUTE_COLORS = { fastest: '#c2410c', cleanest: '#0f766e', other: '#475569' } as const;
@@ -113,6 +121,7 @@ export function routeCards(routes: WalkRoute[]): RouteCard[] {
       schoolCost: r.school === 'kept' || r.school === 'lifted-near-ends' ? schoolCostText(r.schoolCost) : null,
       sameNote: r.kind === 'dua-angka' && r.sameAsFastest ? SAME_AS_FASTEST : null,
       keterangan: r.kind === 'darurat' || r.kind === 'dua-angka' ? KETERANGAN_MOTOR[r.kind] : null,
+      satuArahNote: satuArahText(r.melawanArahM),
       km: (r.lengthM / 1000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       minutes: Math.max(1, Math.round(r.timeS / 60)),
       no2: Math.round(r.no2Mean * 10) / 10, pm25: Math.round(r.pm25Mean * 10) / 10,
@@ -138,6 +147,7 @@ export function announceRoutes(cards: RouteCard[], status: string): string {
     c.headline ? `${c.headline.replace(/\.$/, '')}.` : '',
     c.schoolCost ? `${c.schoolCost.replace(/\.$/, '')}.` : '',
     c.sameNote ? `${c.sameNote}.` : '',
+    c.satuArahNote ? `${c.satuArahNote}.` : '',
     c.soonHint ? `${c.soonHint.replace(/\.$/, '')}.` : '',
   ].filter(Boolean).join(' '));
   return `${cards.length} rute. ${parts.join(' ')}`;

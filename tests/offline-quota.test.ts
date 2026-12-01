@@ -45,7 +45,7 @@ describe('saving records the size on the phone and the size downloaded', () => {
     const r = await saveRegionOffline(BASE, R, { fetchImpl, cachesImpl: cachesImpl as never });
     const n = regionFiles(BASE, R, M).length;
     expect(r.bytes).toBe(JSON.stringify(M).length + 30 * (n - 1));
-    expect(r.sent).toBe(JSON.stringify(M).length + 30 * (n - 4) + 10 * 3); // graph core, shapes, schools: 10 on the wire
+    expect(r.sent).toBe(JSON.stringify(M).length + 30 * (n - 5) + 10 * 4); // graph core, shapes, schools, one-way mask: 10 on the wire
     expect(r.sent!).toBeLessThan(r.bytes);
   });
 });

@@ -25,6 +25,7 @@ import { decodeExhaust, pickForecast, SOON_HOURS, type ForecastEntry } from '../
 import { edgeExhaust, forecastPrefetchUrl, meanAlong, no2AtHour, startThenWait, type SoonHour } from '../lib/route/departForecast';
 import { fieldMedian } from '../lib/route/fieldMedian';
 import { exhaustRef, walkExhaust, walkRoutes } from '../lib/route/walkExhaust';
+import { bacaSatuArah } from '../lib/route/satuArah';
 
 let graph: WalkGraph | null = null;
 let index: NodeIndex | null = null;
@@ -38,6 +39,8 @@ let schools: SchoolZone | null = null;
 let fieldRoot = '';
 /** Resolves once the edge shapes are attached to the graph, or failed (F1-56: the core graph routes without them). */
 let shapesReady: Promise<void> = Promise.resolve();
+/** M-F120: edges against one-way roads, closed to motors (null: no file for this region, as before) */
+let satuArah: Uint8Array | null = null;
 let forecasts: ForecastEntry[] = [];
 let runLocalHour = -1;
 const forecastEdges = new Map<string, Promise<Float64Array>>();
@@ -70,7 +73,13 @@ async function init(base: string, region: { name: string; geometry: string }, me
   let sf: SchoolFile | null = null;
   try { sf = files.schools ? JSON.parse(new TextDecoder().decode(files.schools)) as SchoolFile : null; } catch { sf = null; }
   // the shapes only after everything a walking route needs, so they do not share the link with it
-  shapesReady = cachedBytes(files.shapesUrl, { cacheFirst: true }).then((b) => g.attachShapes(decodeShapes(b, g)), (e) => console.warn('[route] shapes', e));
+  satuArah = null;
+  const satuArahSiap = cachedBytes(files.shapesUrl.replace(/_bentuk2\.bin$/, '_satu_arah.bin'), { cacheFirst: true })
+    .then((b) => { satuArah = bacaSatuArah(b, g.m); }, () => { satuArah = null; });
+  shapesReady = Promise.all([
+    cachedBytes(files.shapesUrl, { cacheFirst: true }).then((b) => g.attachShapes(decodeShapes(b, g)), (e) => console.warn('[route] shapes', e)),
+    satuArahSiap,
+  ]).then(() => undefined);
   graph = g; index = new NodeIndex(g); no2 = n; pm25 = p; exhaust = x; harga = hi ? h : null; run = manifest.run;
   fieldMedian(n); exhaustRef(x); // computed while loading, so the first route does not pay for it
   schoolFile = sf; schools = null;
@@ -115,9 +124,9 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
   const walkX = mode !== 'motor' && xArr ? walkExhaust(xArr) : null;
   const xOf = (e: number) => (walkX ? walkX(e) : xArr && Number.isFinite(xArr[e]) ? xArr[e] : 0);
   let routes: Array<RouteResult & { kind?: 'dua-angka' | 'darurat'; school?: 'off' | 'kept' | 'lifted-near-ends';
-    schoolCost?: { extraM: number; extraS: number; changed: boolean }; sameAsFastest?: boolean }>;
+    schoolCost?: { extraM: number; extraS: number; changed: boolean }; sameAsFastest?: boolean; melawanArahM?: number }>;
   if (mode === 'motor') {
-    const inp = { no2: nArr, harga: hArr ?? undefined };
+    const inp = { no2: nArr, harga: hArr ?? undefined, satuArah };
     const zone = schoolZone(g);
     const two = motorRouteAt(route, g, 'motor', s, t, inp, zone, at);
     const emer = motorRouteAt(route, g, 'motor', s, t, inp, zone, at, true);
@@ -133,9 +142,10 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
     const twoCost = zoneOn ? costOf(two.route, false) : undefined;
     // fastest (emergency) first, like the walking list; the same route twice is shown once, and the card says so (F1-58)
     routes = sameRoute(emer.route, two.route)
-      ? [{ ...two.route, kind: 'dua-angka', school: two.school, schoolCost: twoCost, sameAsFastest: true }]
-      : [{ ...emer.route, kind: 'darurat', school: emer.school, schoolCost: emer.school !== 'off' ? costOf(emer.route, true) : undefined },
-        { ...two.route, kind: 'dua-angka', school: two.school, schoolCost: twoCost }];
+      ? [{ ...two.route, kind: 'dua-angka', school: two.school, schoolCost: twoCost, sameAsFastest: true, melawanArahM: two.melawanArahM }]
+      : [{ ...emer.route, kind: 'darurat', school: emer.school, schoolCost: emer.school !== 'off' ? costOf(emer.route, true) : undefined,
+        melawanArahM: emer.melawanArahM },
+        { ...two.route, kind: 'dua-angka', school: two.school, schoolCost: twoCost, melawanArahM: two.melawanArahM }];
   } else {
     // T7 (27 Nov): the walker's exposure is the vehicle exhaust of the road, the number the map colours and the card
     // compares. It was total NO2 (background + exhaust, stored in whole ug/m3): a lane and a busier street differed by
@@ -160,7 +170,7 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
     const o = { lengthM: Math.round(r.lengthM), timeS: Math.round(r.timeS), pm25Mean: pmDose / tSum, no2Mean: no2Dose / tSum, exhMean: xDose / tSum, coords, w: r.w,
       forecastHour: field ? field.hour : null };
     return mode === 'motor' ? { ...o, kind: r.kind, hargaMean: hDose / tSum, school: r.school, schoolCost: r.schoolCost,
-      ...(r.sameAsFastest ? { sameAsFastest: true } : {}) } : o;
+      ...(r.sameAsFastest ? { sameAsFastest: true } : {}), ...(r.melawanArahM ? { melawanArahM: r.melawanArahM } : {}) } : o;
   });
   return { routes: out, raw };
 }
