@@ -21,10 +21,16 @@ import {
   BarChart3,
   Store,
   Code2,
+  ListOrdered,
+  Radar,
+  Activity,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useI18nStore } from '../../stores/i18nStore';
 import { useIsGuest } from '../../stores/guestStore';
+import { isiWilayah, MENU_DINAS } from '../../lib/menuDinas';
+import { startRegionHere } from '../../lib/field/source';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -43,6 +49,16 @@ const menuSections = [
       { icon: BarChart3, label: 'Papan peringkat', path: '/leaderboard', color: 'text-emerald-500' },
       { icon: Store, label: 'Merchant', path: '/merchants', color: 'text-orange-500' },
       { icon: Share2, label: 'Bagikan lokasi', path: '#share', color: 'text-violet-500' },
+    ],
+  },
+  {
+    // M-F137: pages for local government, inside the app (guest and account)
+    title: 'Untuk pemerintah daerah',
+    items: [
+      { icon: ListOrdered, color: 'text-teal-600', ...MENU_DINAS[0] },
+      { icon: Radar, color: 'text-sky-600', ...MENU_DINAS[1] },
+      { icon: Activity, color: 'text-rose-500', ...MENU_DINAS[2] },
+      { icon: ShieldCheck, color: 'text-emerald-600', ...MENU_DINAS[3] },
     ],
   },
   {
@@ -218,7 +234,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
                     if (isLink) {
                       return (
-                        <Link key={item.label} to={item.path} onClick={() => handleItemClick(item.path)}>
+                        <Link key={item.label} to={isiWilayah(item.path, startRegionHere().name)} onClick={() => handleItemClick(item.path)}>
                           {content}
                         </Link>
                       );
