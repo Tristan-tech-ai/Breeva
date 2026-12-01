@@ -21,6 +21,8 @@ export interface RegionFiles {
   harga: Uint8Array | null;
   /** null when the region has no school points or they failed */
   schools: Uint8Array | null;
+  /** M-D22: street names of the directions (null: no file for this region) */
+  nama: Uint8Array | null;
 }
 
 export async function loadRegionFiles(base: string, region: { name: string; geometry: string }, get: GetBytes,
@@ -29,13 +31,15 @@ export async function loadRegionFiles(base: string, region: { name: string; geom
   const graphP = get(graphUrls(base, region).core, { cacheFirst: true }).then(decodeCore);
   const hargaP = get(`${base}/harga/${region.geometry}/${region.name}.bin`, { cacheFirst: true }).catch(() => null);
   const schoolsP = get(`${base}/graphs/${region.geometry}/${region.name}_schools.json`, { cacheFirst: false }).catch(() => null);
+  // M-D22: street names of the directions, small; a region without the file routes as before
+  const namaP = get(`${base}/graphs/${region.geometry}/${region.name}_nama.json`, { cacheFirst: true }).catch(() => null);
   graphP.catch(() => undefined); // awaited below; this only keeps an early manifest failure from leaving it unhandled
   const manifest = JSON.parse(new TextDecoder().decode(await get(`${base}/v/${region.name}/manifest.json`, { cacheFirst: false }))) as RegionManifest;
   onManifest?.(manifest);
   const cellsP = Promise.all(manifest.cells.map(async (c) =>
     [c, await get(`${base}/v/${region.name}/${manifest.run}/${c}.bin`, { cacheFirst: true })] as const));
-  const [graph, cells, harga, schools] = await Promise.all([graphP, cellsP, hargaP, schoolsP]);
-  return { graph, shapesUrl: graphUrls(base, region).shapes, manifest, cells: new Map(cells), harga, schools };
+  const [graph, cells, harga, schools, nama] = await Promise.all([graphP, cellsP, hargaP, schoolsP, namaP]);
+  return { graph, shapesUrl: graphUrls(base, region).shapes, manifest, cells: new Map(cells), harga, schools, nama };
 }
 
 /**

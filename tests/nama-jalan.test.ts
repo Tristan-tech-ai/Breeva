@@ -31,6 +31,9 @@ describe('street names of the directions (M-D22)', () => {
     for (let y = 10; y <= 150; y += 10) pts.push({ lat: -6.6 + y * M_LAT, lng: 106.8 + 200 * mLon });
     const p = petunjukBelok(pts, 300, [[0, 'Jalan Pajajaran'], [belok - 1, 'Jalan Otista']]);
     expect(p.map((s) => s.text)).toEqual(['Jalan lurus di Jalan Pajajaran', 'Belok kiri ke Jalan Otista', 'Sampai di tujuan']);
+    // the walker's own point before the road (a 40 m link without a name): the first step still names the road
+    const dariGps = [{ lat: -6.6 - 40 * M_LAT, lng: 106.8 }, ...pts];
+    expect(petunjukBelok(dariGps, 300, [[1, 'Jalan Pajajaran'], [belok, 'Jalan Otista']])[0].text).toBe('Jalan lurus di Jalan Pajajaran');
     // a lane without a name keeps the plain turn
     expect(petunjukBelok(pts, 300, [[0, 'Jalan Pajajaran'], [belok - 1, '']]).map((s) => s.text)[1]).toBe('Belok kiri');
   });

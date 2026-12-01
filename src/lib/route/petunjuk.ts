@@ -86,7 +86,8 @@ export function petunjukBelok(pts: Coordinate[], totalS: number, jalan?: Readonl
   const titik = [0, ...belok.map((b) => b.i), pts.length - 1];
   // M-D22: the street walked into after a turn (read 15 m past it, past the corner), named when it differs from the one before
   const vertexPada = (m: number) => { let j = 0; while (j < kum.length - 1 && kum[j + 1] <= m) j++; return j; };
-  const namaSesudah = (i: number) => jalanPada(jalan, vertexPada(kum[i] + ARAH_M));
+  // at least the next point: the line may begin with the walker's own point, joined to the road by a short link without a name
+  const namaSesudah = (i: number) => jalanPada(jalan, Math.min(pts.length - 1, Math.max(i + 1, vertexPada(kum[i] + ARAH_M))));
   const namaSebelum = (i: number) => jalanPada(jalan, vertexPada(Math.max(0, kum[i] - ARAH_M)));
   const out: RouteInstruction[] = [];
   for (let k = 0; k < titik.length - 1; k++) {

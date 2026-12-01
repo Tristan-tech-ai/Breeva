@@ -162,10 +162,11 @@ export function useWalkRouting(
       let early: SoonHours | null = null;
       // F1-56: a first route may come drawn through its nodes; its real shapes follow and replace the lines
       const lines: L.Polyline[][] = [];
-      const onShapes = (coords: Array<Array<[number, number]>>) => {
+      const onShapes = (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => {
         if (req !== reqSeq || !shown?.routes || coords.length !== shown.routes.length) return;
         coords.forEach((c, k) => { const ll = c.map(([lon, lat]) => [lat, lon] as L.LatLngTuple); for (const pl of lines[k] ?? []) pl.setLatLngs(ll); });
-        shown = { ...shown, routes: shown.routes.map((r, k) => ({ ...r, coords: coords[k] })) };
+        // M-D22: the street-name indices follow the new points
+        shown = { ...shown, routes: shown.routes.map((r, k) => ({ ...r, coords: coords[k], ...(jalan?.[k] ? { jalan: jalan[k]! } : {}) })) };
         say(shown); // the same cards: the trial diary does not count it again (storage.ts, same signature within 60 s)
       };
       const onSoon = (soon: SoonHours) => {

@@ -39,7 +39,7 @@ export class RouteClient {
   private readonly pending = new Map<number, { ok: (v: unknown) => void; fail: (e: Error) => void }>();
   private readonly soonWaiters = new Map<number, (soon: SoonHours) => void>();
   private readonly progress = new Map<number, (bytes: number) => void>();
-  private readonly shapeWaiters = new Map<number, (coords: Array<Array<[number, number]>>) => void>();
+  private readonly shapeWaiters = new Map<number, (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void>();
 
   constructor() {
     this.worker = new Worker(new URL('../../workers/route.worker.ts', import.meta.url), { type: 'module' });
@@ -49,7 +49,7 @@ export class RouteClient {
       if (ev.data.type === 'shapes') {
         const w = this.shapeWaiters.get(id);
         this.shapeWaiters.delete(id);
-        if (w && ev.data.ok) w(ev.data.coords);
+        if (w && ev.data.ok) w(ev.data.coords, ev.data.jalan);
         return;
       }
       if (ev.data.type === 'soon') {
@@ -69,7 +69,7 @@ export class RouteClient {
   }
 
   private call<T>(msg: Record<string, unknown>, onSoon?: (soon: SoonHours) => void, onProgress?: (bytes: number) => void,
-    onShapes?: (coords: Array<Array<[number, number]>>) => void): Promise<T> {
+    onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void): Promise<T> {
     const id = ++this.seq;
     return new Promise<T>((ok, fail) => {
       this.pending.set(id, { ok: ok as (v: unknown) => void, fail });
@@ -91,7 +91,7 @@ export class RouteClient {
    * is active. onSoon receives the leave-later hours of the last route when they arrive after the routes (departure now).
    */
   route(from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: 'walk' | 'motor' = 'walk', departLocal?: string | null,
-    onSoon?: (soon: SoonHours) => void, onShapes?: (coords: Array<Array<[number, number]>>) => void) {
+    onSoon?: (soon: SoonHours) => void, onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void) {
     return this.call<{ routes: WalkRoute[]; ms: number; run: string; soonPending?: boolean; shapesPending?: boolean }>({ type: 'route', from, to, mode, departLocal }, onSoon, undefined, onShapes);
   }
 

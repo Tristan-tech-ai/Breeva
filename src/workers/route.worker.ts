@@ -27,7 +27,7 @@ import { edgeExhaust, forecastPrefetchUrl, meanAlong, no2AtHour, startThenWait, 
 import { fieldMedian } from '../lib/route/fieldMedian';
 import { exhaustRef, walkExhaust, walkRoutes } from '../lib/route/walkExhaust';
 import { bacaSatuArah, urlSatuArah } from '../lib/route/satuArah';
-import { urlNamaJalan, type NamaJalanFile } from '../lib/route/namaJalan';
+import type { NamaJalanFile } from '../lib/route/namaJalan';
 
 let graph: WalkGraph | null = null;
 let index: NodeIndex | null = null;
@@ -85,14 +85,16 @@ async function init(base: string, region: { name: string; geometry: string }, me
     cachedBytes(files.shapesUrl, { cacheFirst: true }).then((b) => g.attachShapes(decodeShapes(b, g)), (e) => console.warn('[route] shapes', e)),
     satuArahSiap,
   ]).then(() => undefined);
-  // M-D22: street names for the directions, after what a route needs; a route without them still has its turns
+  // M-D22: street names for the directions (loaded with the core files); a route without them still has its turns
   namaEdge = null; namaJalan = [];
-  void shapesReady.then(() => cachedBytes(urlNamaJalan(base, region), { cacheFirst: true })).then((b) => {
-    const f = JSON.parse(new TextDecoder().decode(b)) as NamaJalanFile;
-    const arr = new Uint32Array(g.m);
-    for (let e = 0; e < g.m; e++) { const r = g.road(e); if (r) arr[e] = f.sel[String(r.c)]?.[r.i] ?? 0; }
-    namaEdge = arr; namaJalan = f.nama;
-  }, () => undefined);
+  try {
+    if (files.nama) {
+      const f = JSON.parse(new TextDecoder().decode(files.nama)) as NamaJalanFile;
+      const arr = new Uint32Array(g.m);
+      for (let e = 0; e < g.m; e++) { const r = g.road(e); if (r) arr[e] = f.sel[String(r.c)]?.[r.i] ?? 0; }
+      namaEdge = arr; namaJalan = f.nama;
+    }
+  } catch { namaEdge = null; }
   graph = g; index = new NodeIndex(g); no2 = n; pm25 = p; exhaust = x; harga = hi ? h : null; run = manifest.run;
   fieldMedian(n); exhaustRef(x); // computed while loading, so the first route does not pay for it
   schoolFile = sf; schools = null;
@@ -271,7 +273,7 @@ self.onmessage = async (ev: MessageEvent) => {
       self.postMessage({ id, ok: true, routes, ms: performance.now() - t0, run, soonPending: !!soonPlan, shapesPending });
       if (shapesPending) {
         // the routes were drawn through their nodes: their real shapes follow as another reply with the same id
-        void shapesReady.then(() => self.postMessage(g.hasShapes ? { id, type: 'shapes', ok: true, coords: raw.map((r) => coordsOf(g, r)) } : { id, type: 'shapes', ok: false }));
+        void shapesReady.then(() => self.postMessage(g.hasShapes ? { id, type: 'shapes', ok: true, coords: raw.map((r) => coordsOf(g, r)), jalan: raw.map((r) => jalanSepanjang(r, namaEdge, namaJalan)) } : { id, type: 'shapes', ok: false }));
       }
       if (soonPlan) {
         // second reply with the same id: the leave-later hint for the last route

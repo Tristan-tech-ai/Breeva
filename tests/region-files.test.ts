@@ -29,7 +29,8 @@ describe('loadRegionFiles', () => {
     const n = network();
     const p = loadRegionFiles('/f', region, n.get);
     await tick();
-    expect(n.asked.sort()).toEqual(['/f/graphs/2026-11/r_inti2.bin', '/f/graphs/2026-11/r_schools.json', '/f/harga/2026-11/r.bin', '/f/v/r/manifest.json']);
+    // M-D22: the street names (small) come with the core files, so the first route names its streets
+    expect(n.asked.sort()).toEqual(['/f/graphs/2026-11/r_inti2.bin', '/f/graphs/2026-11/r_nama.json', '/f/graphs/2026-11/r_schools.json', '/f/harga/2026-11/r.bin', '/f/v/r/manifest.json']);
     n.release('manifest.json');
     await tick(); await tick();
     // the cells follow the manifest at once, while the graph is still on its way
@@ -40,7 +41,7 @@ describe('loadRegionFiles', () => {
     expect(f.shapesUrl).toBe('/f/graphs/2026-11/r_bentuk2.bin'); // not asked for yet: after the rest (F1-56)
     expect(n.asked.some((u) => u.includes('_bentuk'))).toBe(false);
     expect([...f.cells.keys()]).toEqual([0, 2]);
-    expect(f.harga).not.toBeNull(); expect(f.schools).not.toBeNull();
+    expect(f.harga).not.toBeNull(); expect(f.schools).not.toBeNull(); expect(f.nama).not.toBeNull();
   });
 
   it('works without harga and school points', async () => {
