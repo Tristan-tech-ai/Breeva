@@ -9,7 +9,9 @@ const byName = (n: string) => bogor.fasilitas.find((f) => f.nama === n)!;
 
 describe('coarse map points in the priority list (M-F27)', () => {
   it('flags a point in the carriageway and a point rounded to 3 decimals, not a precise one', () => {
-    expect(catatanTitik(byName('SLB Bina Mandiri'))).toMatch(/tengah jalan/);
+    // M-D07: the list computes a point on the carriageway at its edge and says so
+    expect(catatanTitik(byName('SLB Bina Mandiri'))).toMatch(/badan jalan; dihitung dari tepi jalan/);
+    expect(byName('SLB Bina Mandiri').geser_m).toBeGreaterThan(0);
     expect(catatanTitik(byName('SD Regina Pacis'))).toMatch(/dibulatkan/); // -6.593, 106.797
     expect(catatanTitik(byName('B Klinik Pratama Clinic'))).toBeNull(); // 7 decimals, 23 m from the road
     expect(catatanTitik({ lat: -6.5605907, lon: 106.7883526, d_ramai_m: 4 })).toBeNull();

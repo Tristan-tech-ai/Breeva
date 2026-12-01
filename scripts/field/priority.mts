@@ -19,6 +19,7 @@ import { exhaustAt, urbanStability, type Stability } from '../../src/lib/field/e
 import { RoadPack } from './pack.js';
 import { exhaustSources, makeInterp, roadRow, type FieldInputs } from './engine.js';
 import { courseReason, mergeFacilities } from './facility-clean.js';
+import { indeksJalan, keTepiJalan } from './facility-edge.js';
 import { nextSchoolDay, spearman, topOverlap } from '../../src/lib/prioritas.js';
 
 function arg(name: string, def?: string): string {
@@ -101,6 +102,10 @@ const rows: RoadRow[] = Array.from({ length: pack.n }, (_, k) => roadRow(pack, k
 const neededHours = [...new Set(fac.flatMap((f) => ACTIVITY_HOURS[f.jenis] ?? ACTIVITY_HOURS.school))].sort((a, b) => a - b);
 const noCache = { redisGet: async () => null, redisSetEx: async () => {}, ttlSec: 0, fetchImpl: memoFetch };
 const coordsAll = rows.map((_, k) => pack.coords(k));
+// M-D07 (DECISIONS 2 Des): a point on the carriageway is moved to its edge before its exposure is computed
+const geser = arg('geser', '1') !== '0';
+const idxJalan = indeksJalan(rows.map((r, k) => ({ coords: coordsAll[k], width: r.width ?? null })));
+const tepi = fac.map((f) => (geser ? keTepiJalan({ lat: Number(f.lat), lon: Number(f.lon) }, idxJalan) : { lat: Number(f.lat), lon: Number(f.lon), dM: NaN, setengahM: NaN, geserM: 0 }));
 const sourceMemo = new Map<number, ReturnType<typeof exhaustSources>>();
 const sources = (diurnal: number) => {
   let s = sourceMemo.get(diurnal);
@@ -127,7 +132,7 @@ for (const h of neededHours) {
   }
   const inputs: FieldInputs = { region, hourLocal: h, monthLocal: month, diurnal: HOURLY_TRAFFIC[h] ?? 1.0, camsDaily, grids };
   const interp = makeInterp(pack, inputs);
-  const receptors = fac.map((f, k) => ({ key: k, lat: Number(f.lat), lon: Number(f.lon) }));
+  const receptors = fac.map((_, k) => ({ key: k, lat: tepi[k].lat, lon: tepi[k].lon }));
   // the map's met rule (scripts/field/engine.ts computeField): model wind at the point, Pasquill class from wind and hour
   const met = (lat: number, lon: number) => {
     const ws = interp(lat, lon).wind_speed;
@@ -156,6 +161,7 @@ const computed = fac.map((f, k) => {
     jam: hours, pm25: round(mean((v) => v.pm25)), pm25_latar: round(mean((v) => v.pm25 - v.pm25_delta)),
     pm25_lalin: round(mean((v) => v.pm25_delta), 2), no2_lalin: round(mean((v) => v.no2_delta), 1),
     pm25_puncak: round(peak.v), jam_puncak: peak.h, pi95: round(mean((v) => v.pi_half)),
+    ...(tepi[k].geserM > 0 ? { geser_m: round(tepi[k].geserM, 1) } : {}),
   };
 });
 // A gate mapped as its own point and one facility mapped as several buildings become one entry, at its most exposed point (X-W90).
@@ -198,6 +204,8 @@ const out = {
   detik: (Date.now() - t0) / 1000,
   // the source table, what left it and what was merged, so every count can be traced back to OpenStreetMap
   sumber_jumlah: facAll.length, dikeluarkan, digabung,
+  // M-D07: facilities whose point lay on the carriageway and was moved to its edge (geser_m on each)
+  titik_ke_tepi_jalan: geser ? ranked.filter((f) => 'geser_m' in f).length : null,
   ...(stabilitas ? { stabilitas } : {}),
   fasilitas: ranked,
 };

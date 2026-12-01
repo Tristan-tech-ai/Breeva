@@ -7,6 +7,8 @@ export interface Fasilitas {
   jalan_terdekat: string; d_ramai_m: number; d_major_m: number; jam: number[];
   pm25: number; pm25_latar: number; pm25_lalin: number; no2_lalin: number;
   pm25_puncak: number; jam_puncak: number; pi95: number;
+  /** M-D07: metres the point was moved from the carriageway to its edge before the exhaust was computed */
+  geser_m?: number;
 }
 
 export interface DaftarPrioritas {
@@ -150,14 +152,16 @@ function desimal(x: number): number {
  * the road's centre line stands in the carriageway (SLB Bina Mandiri, 1 m from a trunk road: 118,4 against 47,1 for
  * the next); a point rounded to 3 decimals can be about 100 m off.
  */
-export function catatanTitik(f: Pick<Fasilitas, 'lat' | 'lon' | 'd_ramai_m'>): string | null {
+export function catatanTitik(f: Pick<Fasilitas, 'lat' | 'lon' | 'd_ramai_m' | 'geser_m'>): string | null {
+  // M-D07: a point on the carriageway is computed at the carriageway edge; the building can still stand farther back
+  if (f.geser_m != null && f.geser_m > 0) return 'Titik di peta jatuh di badan jalan; dihitung dari tepi jalan, jadi angka ini masih bisa terlalu tinggi.';
   if (f.d_ramai_m <= 3) return 'Titik di peta hampir di tengah jalan, jadi angka ini bisa terlalu tinggi.';
   if (Math.min(desimal(f.lat), desimal(f.lon)) <= 3) return 'Titik di peta dibulatkan sekitar 100 m, jadi angka ini kurang pasti.';
   return null;
 }
 
 /** Bar label with a leading mark when the point is coarse (the chart truncates long names at the end). */
-export function labelBatang(f: Pick<Fasilitas, 'nama' | 'lat' | 'lon' | 'd_ramai_m'>): string {
+export function labelBatang(f: Pick<Fasilitas, 'nama' | 'lat' | 'lon' | 'd_ramai_m' | 'geser_m'>): string {
   return catatanTitik(f) ? `* ${f.nama}` : f.nama;
 }
 
@@ -166,7 +170,7 @@ export function tanggalPendek(t: string): string {
   return new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 }
 
-export const CATATAN_BINTANG ='* Titik di peta kasar (di tengah jalan atau dibulatkan): angkanya bisa meleset, lihat catatan di daftar.';
+export const CATATAN_BINTANG ='* Titik di peta kasar (di badan jalan atau dibulatkan): angkanya bisa meleset, lihat catatan di daftar.';
 
 /**
  * Banner of a region without a measuring point (F1-27): what is indicative, what still compares, and the evidence (the
