@@ -15,7 +15,7 @@ import { decodeLines, type MvtLine } from '../lib/nasional/mvt';
 import { asapUbin } from '../lib/nasional/asapRuas';
 import type { WindFile } from '../lib/nasional/angin';
 import { bangunGraf, simpulTerdekat } from '../lib/nasional/grafNasional';
-import { MAKS_UBIN_RUTE, ubinRute } from '../lib/nasional/koridor';
+import { jarakM, MAKS_UBIN_RUTE, tahapUbinRute } from '../lib/nasional/koridor';
 import { cariRuteNasional, type ModaNasional } from '../lib/nasional/cariNasional';
 import { walkExhaust } from '../lib/route/walkExhaust';
 import type { WalkRoute } from '../lib/route/client';
@@ -88,26 +88,42 @@ async function rute(q: RuteReq) {
   const t0 = performance.now();
   siapkan(q.base);
   const moda: ModaNasional = q.moda ?? 'walk';
-  const daftar = ubinRute(q.from, q.to);
-  if (daftar.length > MAKS_UBIN_RUTE) throw new Error('titik berangkat dan tujuan terlalu jauh untuk dihitung di ponsel');
-  const ubin: AsapTile[] = [];
-  for (const [z, x, y] of daftar) {
-    ubin.push(await hitungUbin(z, x, y, q.hourLocal, q.hourKey));
-    (self as unknown as Worker).postMessage({ id: q.id, type: 'progres', selesai: ubin.length, total: daftar.length });
+  const tahap = tahapUbinRute(q.from, q.to);
+  if (tahap[0].length > MAKS_UBIN_RUTE) throw new Error('titik berangkat dan tujuan terlalu jauh untuk dihitung di ponsel');
+  // M-F123: the corridor first; when its roads join no path between the ends (rural roads along ridges, a river), a wider
+  // box, then the widest that fits; tiles computed before come from memory, so each step only adds the new ones
+  let daftar = tahap[0];
+  let g: ReturnType<typeof bangunGraf> | null = null, s = -1, t = -1;
+  let cari: ReturnType<typeof cariRuteNasional> | null = null;
+  const selesai = new Map<string, AsapTile>();
+  for (const [k, langkah] of tahap.entries()) {
+    daftar = langkah;
+    for (const [z, x, y] of daftar) {
+      const kunci = `${z}/${x}/${y}`;
+      if (!selesai.has(kunci)) selesai.set(kunci, await hitungUbin(z, x, y, q.hourLocal, q.hourKey));
+      (self as unknown as Worker).postMessage({ id: q.id, type: 'progres', selesai: daftar.filter(([zz, xx, yy]) => selesai.has(`${zz}/${xx}/${yy}`)).length, total: daftar.length });
+    }
+    g = bangunGraf(daftar.map(([z, x, y]) => selesai.get(`${z}/${x}/${y}`)!));
+    const gg = g;
+    const tempel = (la: number, lo: number) => { for (const m of TEMPEL_M) { const u = simpulTerdekat(gg, la, lo, m); if (u >= 0) return u; } return -1; };
+    s = tempel(q.from.lat, q.from.lng); t = tempel(q.to.lat, q.to.lng);
+    if (s < 0 || t < 0) { if (k === tahap.length - 1) throw new Error(`titik ${s < 0 ? 'berangkat' : 'tujuan'} lebih dari 1 km dari jalan di peta; ketuk lebih dekat ke jalan`); continue; }
+    cari = cariRuteNasional(g, s, t, moda);
+    if (cari.routes.length) break;
   }
-  const g = bangunGraf(ubin);
-  const tempel = (la: number, lo: number) => { for (const m of TEMPEL_M) { const u = simpulTerdekat(g, la, lo, m); if (u >= 0) return u; } return -1; };
-  const s = tempel(q.from.lat, q.from.lng), t = tempel(q.to.lat, q.to.lng);
-  if (s < 0 || t < 0) throw new Error(`titik ${s < 0 ? 'berangkat' : 'tujuan'} lebih dari 1 km dari jalan di peta; ketuk lebih dekat ke jalan`);
-  const cari = cariRuteNasional(g, s, t, moda);
-  if (!cari.routes.length) throw new Error('tidak ada jalan yang menyambungkan kedua titik di peta jalan nasional (misalnya terpisah laut atau sungai tanpa jembatan)');
+  if (!g || !cari?.routes.length) {
+    const km = Math.round(jarakM(q.from, q.to) / 1000);
+    throw new Error(`tidak ada jalan di peta yang menyambungkan kedua titik dalam beberapa km di sekitarnya (garis lurus ${km} km; misalnya dipisah lembah, sungai, atau laut). Coba ketuk titik di jalan lain`);
+  }
   const xOf = walkExhaust(g.nox);
-  const routes: WalkRoute[] = cari.routes.map((r) => {
+  const hasil = cari;
+  const graf = g;
+  const routes: WalkRoute[] = hasil.routes.map((r) => {
     let dosis = 0, waktu = 0;
-    for (const e of r.edges) { const tS = g.lenDm[e] / 10 / cari.kecepatan(e); waktu += tS; dosis += xOf(e) * tS; }
+    for (const e of r.edges) { const tS = graf.lenDm[e] / 10 / hasil.kecepatan(e); waktu += tS; dosis += xOf(e) * tS; }
     const exh = waktu > 0 ? dosis / waktu : 0;
     return { lengthM: Math.round(r.lengthM), timeS: Math.round(r.timeS), pm25Mean: Number.NaN, no2Mean: exh, exhMean: exh,
-      coords: r.nodes.map((u) => [g.lon[u], g.lat[u]] as [number, number]), w: r.w, forecastHour: null };
+      coords: r.nodes.map((u) => [graf.lon[u], graf.lat[u]] as [number, number]), w: r.w, forecastHour: null };
   });
   return { routes, ms: performance.now() - t0, ubin: daftar.length };
 }

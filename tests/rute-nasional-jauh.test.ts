@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { jarakM, lebarKoridorM, ubinKoridor, ubinKotak, ubinRute } from '../src/lib/nasional/koridor';
 import { bangunGraf, simpulTerdekat, type UbinRuas } from '../src/lib/nasional/grafNasional';
@@ -117,5 +118,31 @@ describe('motor routes on the national graph (M-F02)', () => {
     const r = ruteMotorNasional(lokal, a, b);
     expect(r.routes.length).toBe(1);
     expect(r.aksesM).toBe(Infinity);
+  });
+});
+
+describe('M-F123: rute pedesaan yang jalannya memutar jauh', async () => {
+  const { tahapUbinRute, ubinRuteLebar, ubinRute: koridor, MAKS_UBIN_RUTE: MAKS } = await import('../src/lib/nasional/koridor');
+  // two points 1.9 km apart in rural Bali that a car router joins only by a 15 km detour (OSRM, 1 Des 2026)
+  const a = { lat: -8.449566, lng: 115.419363 }, b = { lat: -8.466217, lng: 115.416541 };
+  it('koridor dulu, lalu kotak lebih lebar, lalu yang terlebar yang muat; tiap tahap lebih banyak ubin', () => {
+    const t = tahapUbinRute(a, b);
+    expect(t[0]).toEqual(koridor(a, b));
+    for (let i = 1; i < t.length; i++) {
+      expect(t[i].length).toBeGreaterThan(t[i - 1].length);
+      expect(t[i].length).toBeLessThanOrEqual(MAKS);
+    }
+    expect(t.length).toBeGreaterThanOrEqual(2);
+  });
+  it('kotak lebar memuat semua ubin koridor dan mulai dari tengah', () => {
+    const k = new Set(koridor(a, b).map((x) => x.join('/')));
+    const l = ubinRuteLebar(a, b).map((x) => x.join('/'));
+    for (const x of k) expect(l).toContain(x);
+    expect(ubinRuteLebar(a, b, 12000).length).toBeLessThanOrEqual(MAKS);
+  });
+  it('pekerja rute mencoba semua tahap sebelum menyerah', () => {
+    const w = readFileSync('src/workers/asapNasional.worker.ts', 'utf8');
+    expect(w).toMatch(/tahapUbinRute\(q\.from, q\.to\)/);
+    expect(w).toMatch(/if \(cari\.routes\.length\) break;/);
   });
 });

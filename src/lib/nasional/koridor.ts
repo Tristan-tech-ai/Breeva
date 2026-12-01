@@ -112,3 +112,35 @@ function melintas(u: { w: number; e: number; n: number; s: number }, a: Titik, b
   };
   return clip(-dx, a.lng - u.w) && clip(dx, u.e - a.lng) && clip(-dy, a.lat - u.s) && clip(dy, u.n - a.lat) && t0 <= t1;
 }
+
+/**
+ * M-F123 (Tristan 1 Des, rice fields of Bali: "tidak ada jalan yang menyambungkan kedua titik"): when the corridor's roads
+ * do not join the two ends (rural roads run along ridges, the link between two of them can lie kilometres to the side),
+ * the box around both ends with a wide margin: max(2.5 km, half the distance), narrowed until it fits MAKS_UBIN_RUTE.
+ * In rural Bali a car router needs 9-24 km between points 1.9-4.6 km apart (OSRM, 1 Des), so the worker tries the
+ * corridor, this box, then the widest box that fits (TAHAP_LEBAR).
+ */
+export function ubinRuteLebar(a: Titik, b: Titik, tepiAwalM?: number, z = 14): Array<[number, number, number]> {
+  const d = jarakM(a, b);
+  for (let tepiM = tepiAwalM ?? Math.max(2500, 0.5 * d); tepiM >= 900; tepiM *= 0.85) {
+    const dLat = tepiM / (RAD * R_BUMI);
+    const dLng = dLat / Math.max(0.2, Math.cos(((a.lat + b.lat) / 2) * RAD));
+    const [x0, y0] = tileOf(Math.min(a.lng, b.lng) - dLng, Math.max(a.lat, b.lat) + dLat, z);
+    const [x1, y1] = tileOf(Math.max(a.lng, b.lng) + dLng, Math.min(a.lat, b.lat) - dLat, z);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAKS_UBIN_RUTE) continue;
+    const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+    const out: Array<{ t: [number, number, number]; jauh: number }> = [];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const bb = batasUbin(z, x, y);
+      out.push({ t: [z, x, y], jauh: jarakM(mid, { lat: (bb.n + bb.s) / 2, lng: (bb.w + bb.e) / 2 }) });
+    }
+    return out.sort((p, q) => p.jauh - q.jauh).map((o) => o.t);
+  }
+  return ubinRute(a, b);
+}
+
+/** The tile sets a route outside the pilots tries in turn, each only when the one before joins no road between the ends. */
+export function tahapUbinRute(a: Titik, b: Titik): Array<Array<[number, number, number]>> {
+  const tahap = [ubinRute(a, b), ubinRuteLebar(a, b), ubinRuteLebar(a, b, 12000)];
+  return tahap.filter((t, i) => i === 0 || t.length > tahap[i - 1].length);
+}
