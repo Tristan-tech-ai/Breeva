@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabaseLazy';
 import { useAuthStore } from '../stores/authStore';
 import { rankThisWeek, wibToday, wibWeekStart } from '../lib/wibWeek';
 
@@ -31,16 +31,16 @@ export function useHomeStats(): HomeStats {
     (async () => {
       const day = wibToday();
       // Generate today's quests if missing (idempotent, own-user guarded), then count.
-      await supabase.rpc('ensure_daily_quests', { p_user_id: userId }).then(() => {}, () => {});
+      await (await getSupabase()).rpc('ensure_daily_quests', { p_user_id: userId }).then(() => {}, () => {});
       const [doneRes, rankRes] = await Promise.all([
-        supabase
+        (await getSupabase())
           .from('user_quests')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', userId)
           .eq('quest_date', day)
           .eq('is_completed', true)
           .not('template_id', 'is', null),
-        supabase
+        (await getSupabase())
           .from('leaderboard_weekly')
           .select('rank, week_start')
           .eq('user_id', userId)

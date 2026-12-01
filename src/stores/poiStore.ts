@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { POI } from '../lib/poi-api';
 import { getPOIsInRect } from '../lib/poi-api';
-import { db } from '../lib/supabase';
+// M-D24: the merchant query loads the account client only when it runs (never for a guest)
+const merchantsNear = (lat: number, lng: number, km: number) => import('../lib/supabase').then(({ db }) => db.getNearbyMerchants(lat, lng, km));
 import { isGuest } from './guestStore';
 import { diagStart, diagEnd, diagLog, diagFetchSummary } from '../lib/poi-diagnostics';
 
@@ -349,7 +350,7 @@ export const usePoiStore = create<POIStoreState>((set, get) => ({
       const diagKm = Math.sqrt(latSpan ** 2 + lngSpan ** 2) * 111;
       const radiusKm = Math.max(2, Math.min(diagKm / 2, 50));
 
-      db.getNearbyMerchants(centerLat, centerLng, radiusKm).then(({ data: merchants }) => {
+      merchantsNear(centerLat, centerLng, radiusKm).then(({ data: merchants }) => {
         if (!merchants || merchants.length === 0 || get()._fetchGen !== gen) return;
 
         const state = get();

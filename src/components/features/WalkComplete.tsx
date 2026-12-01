@@ -7,7 +7,7 @@ import type { WalkSession, ExposureResult } from '../../types';
 import PostWalkRating from './PostWalkRating';
 import CelebrationBurst from '../ui/CelebrationBurst';
 import { submitAQCalibration } from '../../lib/api';
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabaseLazy';
 import { useAuthStore } from '../../stores/authStore';
 import { useIsGuest } from '../../stores/guestStore';
 import { co2KgFromGrams, co2SavedGramsForKm, caloriesFromKm } from '../../lib/metrics';
@@ -54,7 +54,7 @@ export default function WalkComplete({ session, onClose, exposureResult }: WalkC
     }
 
     try {
-      await supabase.rpc('claim_reward', {
+      await (await getSupabase()).rpc('claim_reward', {
         p_user_id: user.id,
         p_type: 'aqi_rating',
         p_reference_id: session.id,

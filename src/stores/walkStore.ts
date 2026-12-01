@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import ngeohash from 'ngeohash';
 import toast from 'react-hot-toast';
 import type { Coordinate, RoutePoint, WalkSession, ExposureResult, RouteSegmentAQI } from '../types';
-import { supabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabaseLazy';
 import { useAuthStore } from './authStore';
 import { isGuest, useGuestStore } from './guestStore';
 import { useSettingsStore } from './settingsStore';
@@ -416,7 +416,7 @@ export const useWalkStore = create<WalkTrackingState>()((set, get) => ({
             const user = useAuthStore.getState().user;
             if (user) {
               try {
-                await supabase.rpc('claim_reward', {
+                await (await getSupabase()).rpc('claim_reward', {
                   p_user_id: user.id,
                   p_type: 'vayu_contribution',
                   p_reference_id: session.id,
@@ -515,7 +515,7 @@ export const useWalkStore = create<WalkTrackingState>()((set, get) => ({
         // page can dose this walk instantly later, with no route-score round-trip.
         // Non-blocking; RLS "Users can update own walks" (auth.uid() = user_id).
         if (!completionResult.queued && walkSegments && walkSegments.length > 0) {
-          void supabase.from('walks')
+          void (await getSupabase()).from('walks')
             .update({ route_segments: walkSegments })
             .eq('id', completedSession.id)
             .then(() => {}, () => {});

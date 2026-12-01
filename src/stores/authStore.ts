@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeLocalStorage } from '../lib/safeStorage';
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { getSupabase, perluSupabaseSaatMulai } from '../lib/supabaseLazy';
 import { useSettingsStore } from './settingsStore';
 import { guestUserProfile, isGuest, useGuestStore } from './guestStore';
 
@@ -116,7 +116,7 @@ export const useAuthStore = create<AuthState>()(
         if (isGuest()) useGuestStore.getState().exit();
         try {
           set({ isLoading: true, error: null });
-          const { error } = await supabase.auth.signInWithOAuth({
+          const { error } = await (await getSupabase()).auth.signInWithOAuth({
             provider: 'google',
             options: {
               redirectTo: `${window.location.origin}/auth/callback`,
@@ -137,7 +137,7 @@ export const useAuthStore = create<AuthState>()(
         if (isGuest()) useGuestStore.getState().exit();
         try {
           set({ isLoading: true, error: null });
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          const { data, error } = await (await getSupabase()).auth.signInWithPassword({ email, password });
           if (error) throw error;
           if (data.user) {
             // Don't block login on the profile fetch (can hang on supabase-js's
@@ -196,7 +196,7 @@ export const useAuthStore = create<AuthState>()(
           // The server checks the code, creates the confirmed account and sends the welcome email.
           await sendEmailApi({ action: 'complete-signup', email, name: fullName, password, challenge, code: code.trim() });
 
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          const { data, error } = await (await getSupabase()).auth.signInWithPassword({ email, password });
           if (error) throw error;
 
           if (data.user) {
@@ -246,7 +246,7 @@ export const useAuthStore = create<AuthState>()(
         if (isGuest()) useGuestStore.getState().exit();
         try {
           set({ isLoading: true, error: null });
-          const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          const { error } = await (await getSupabase()).auth.resetPasswordForEmail(email, {
             redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
           });
           if (error) throw error;
@@ -264,7 +264,7 @@ export const useAuthStore = create<AuthState>()(
       resetPassword: async (_token: string, newPassword: string) => {
         try {
           set({ isLoading: true, error: null });
-          const { error } = await supabase.auth.updateUser({ password: newPassword });
+          const { error } = await (await getSupabase()).auth.updateUser({ password: newPassword });
           if (error) throw error;
           set({ isLoading: false });
           return true;
@@ -283,7 +283,7 @@ export const useAuthStore = create<AuthState>()(
         }
         try {
           set({ isLoading: true, error: null });
-          const { error } = await supabase.auth.signOut();
+          const { error } = await (await getSupabase()).auth.signOut();
           if (error) throw error;
         } catch (err) {
           console.error('Sign out error:', err);
@@ -312,7 +312,7 @@ export const useAuthStore = create<AuthState>()(
           // (slow/contended) with no timeout, which would freeze the post-login
           // transition since callers await this. On timeout we proceed without a
           // profile (pages are null-safe); it loads on the next fetch.
-          const queryPromise = supabase
+          const queryPromise = (await getSupabase())
             .from('users')
             .select('*')
             .eq('id', user.id)
@@ -347,12 +347,12 @@ export const useAuthStore = create<AuthState>()(
               subscription_tier: 'free',
             };
 
-            const { error: upsertError } = await supabase
+            const { error: upsertError } = await (await getSupabase())
               .from('users')
               .upsert(newProfile, { onConflict: 'id', ignoreDuplicates: true });
             if (upsertError) throw upsertError;
 
-            const { data: created, error: refetchError } = await supabase
+            const { data: created, error: refetchError } = await (await getSupabase())
               .from('users')
               .select('*')
               .eq('id', user.id)
@@ -369,7 +369,7 @@ export const useAuthStore = create<AuthState>()(
           // server-side). Refetch to reflect the new balance/level if granted.
           if (!dailyBonusClaimed) {
             dailyBonusClaimed = true;
-            supabase.rpc('claim_daily_bonus', { p_user_id: user.id }).then(
+            (await getSupabase()).rpc('claim_daily_bonus', { p_user_id: user.id }).then(
               ({ data: bonus }) => { if (bonus && bonus > 0) get().fetchProfile(); },
               () => {},
             );
@@ -390,7 +390,7 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           set({ isLoading: true, error: null });
-          const { data, error } = await supabase
+          const { data, error } = await (await getSupabase())
             .from('users')
             .update({ ...updates, updated_at: new Date().toISOString() })
             .eq('id', user.id)
@@ -407,8 +407,9 @@ export const useAuthStore = create<AuthState>()(
 
       // Initialize auth state
       initialize: async () => {
-        // A guest has no session to check: no request to the account server.
-        if (isGuest()) {
+        // A guest has no session to check: no request to the account server. M-D24: nor does a visitor without a session
+        // saved on this device (outside the sign-in pages): the account client is not even loaded.
+        if (isGuest() || !perluSupabaseSaatMulai()) {
           set({ isLoading: false, isInitialized: true });
           return;
         }
@@ -416,7 +417,7 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: true });
 
           // Race the session check against a timeout to prevent infinite loading
-          const sessionPromise = supabase.auth.getSession();
+          const sessionPromise = (await getSupabase()).auth.getSession();
           const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000));
           const result = await Promise.race([sessionPromise, timeoutPromise]);
 
@@ -431,7 +432,7 @@ export const useAuthStore = create<AuthState>()(
           // AbortError from navigator.locks is non-fatal — retry once silently
           if (err instanceof Error && err.name === 'AbortError') {
             try {
-              const { data } = await supabase.auth.getSession();
+              const { data } = await (await getSupabase()).auth.getSession();
               if (data.session) {
                 set({ user: data.session.user, session: data.session });
                 await get().fetchProfile().catch(console.error);
@@ -455,11 +456,11 @@ export const useAuthStore = create<AuthState>()(
         }
         localStorage.setItem('breeva_onboarding_completed', 'true');
         if (user && !isGuest()) {
-          supabase
+          void getSupabase().then((sb) => sb
             .from('users')
             .update({ onboarding_completed: true })
             .eq('id', user.id)
-            .then(() => { /* non-blocking */ });
+            .then(() => { /* non-blocking */ }));
         }
       },
 

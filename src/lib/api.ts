@@ -1,5 +1,5 @@
 import type { Coordinate, AirQualityData, Route, RouteInstruction, TransportModeInfo, AQIFreshness, RouteScoreResult, ExposureResult, RoadAQIResponse, CleanRouteResponse, VayuRouteScore } from '../types';
-import { supabase } from './supabase';
+import { getSupabase } from './supabaseLazy';
 import { getAqiCache, putAqiCache } from './offline-db';
 import { sendOrQueueMutation } from './offline-queue';
 
@@ -360,7 +360,7 @@ export interface CompleteWalkResult {
 
 /** Complete walk via server API with offline queue fallback */
 export async function completeWalkViaApi(payload: CompleteWalkPayload): Promise<CompleteWalkResult> {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await (await getSupabase()).auth.getSession();
   const accessToken = sessionData.session?.access_token;
 
   const headers: Record<string, string> = {
@@ -431,7 +431,7 @@ export interface SubmitContributionResult {
  * REAL from the server — never granted or guessed client-side.
  */
 export async function submitContribution(payload: SubmitContributionPayload): Promise<SubmitContributionResult> {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await (await getSupabase()).auth.getSession();
   const accessToken = sessionData.session?.access_token;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -503,7 +503,7 @@ export interface RegisterMerchantResult {
  * sets status). Service-role write so the client can't self-set is_verified.
  */
 export async function registerMerchant(payload: RegisterMerchantPayload): Promise<RegisterMerchantResult> {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await (await getSupabase()).auth.getSession();
   const accessToken = sessionData.session?.access_token;
   try {
     const resp = await fetch('/api/merchants/verify', {
@@ -530,7 +530,7 @@ export interface VerifyRedemptionResult {
 
 /** Owner-side voucher verification (marks a redemption used). */
 export async function verifyRedemption(qr_code: string, merchant_id: string): Promise<VerifyRedemptionResult> {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await (await getSupabase()).auth.getSession();
   const accessToken = sessionData.session?.access_token;
   try {
     const resp = await fetch('/api/merchants/verify', {
@@ -1141,7 +1141,7 @@ export async function submitAQCalibration(
     // Use the app's AUTHENTICATED client (module singleton). A fresh anon client
     // has no session, so air_quality_reports' RLS `auth.uid() = user_id` rejects
     // the insert → silent failure. The shared client carries the user session.
-    const { error } = await supabase.from('air_quality_reports').insert({
+    const { error } = await (await getSupabase()).from('air_quality_reports').insert({
       user_id: userId,
       lat,
       lng,

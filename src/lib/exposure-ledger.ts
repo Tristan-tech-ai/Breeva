@@ -1,6 +1,6 @@
 // Persist a computed exposure dose to public.exposure_ledger (RLS: logged-in own rows only).
 // Used by /paparan "Simpan" and walk completion. Anonymous → no-op (page still works).
-import { supabase } from './supabase';
+import { getSupabase } from './supabaseLazy';
 import type { ExposureDoseResult, UserExposureProfile } from './exposure';
 
 export interface SaveExposureMeta {
@@ -17,11 +17,11 @@ export async function saveExposureLedger(
   meta: SaveExposureMeta,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const { data: auth } = await supabase.auth.getUser();
+    const { data: auth } = await (await getSupabase()).auth.getUser();
     const uid = auth?.user?.id;
     if (!uid) return { ok: false, error: 'not_logged_in' };
 
-    const { error } = await supabase.from('exposure_ledger').insert({
+    const { error } = await (await getSupabase()).from('exposure_ledger').insert({
       user_id: uid,
       walk_id: meta.walk_id ?? null,
       source: meta.source,

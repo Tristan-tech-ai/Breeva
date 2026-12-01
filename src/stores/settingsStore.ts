@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { supabase } from '../lib/supabase';
+import { adaSesiTersimpan, getSupabase } from '../lib/supabaseLazy';
 import { isGuest } from './guestStore';
 import { formatDistance, formatKm } from '../lib/utils';
 
@@ -67,11 +67,12 @@ let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function pushToCloud(s: AppSettings): Promise<void> {
   if (isGuest()) return; // a guest's settings stay on the device
+  if (!adaSesiTersimpan()) return; // M-D24: no session on this device, nothing to sync (and no client to load)
   try {
-    const { data: sess } = await supabase.auth.getSession();
+    const { data: sess } = await (await getSupabase()).auth.getSession();
     const uid = sess.session?.user?.id;
     if (!uid) return;
-    await supabase.from('user_settings').upsert({
+    await (await getSupabase()).from('user_settings').upsert({
       user_id: uid,
       dark_mode: s.dark_mode,
       high_contrast: s.high_contrast,
@@ -109,7 +110,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   hydrateFromCloud: async (userId) => {
     try {
-      const { data } = await supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle();
+      const { data } = await (await getSupabase()).from('user_settings').select('*').eq('user_id', userId).maybeSingle();
       if (data) {
         const patch: Partial<AppSettings> = {};
         for (const k of SETTING_KEYS) {

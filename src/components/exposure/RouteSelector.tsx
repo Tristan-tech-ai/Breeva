@@ -5,7 +5,7 @@ import { Route as RouteIcon, Footprints, Loader2, Check, MapPin, ArrowRight, Map
 import type { LucideIcon } from 'lucide-react';
 import { useMapStore } from '../../stores/mapStore';
 import { useAuthStore } from '../../stores/authStore';
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabaseLazy';
 import { getRouteScoreSegments } from '../../lib/api';
 import type { RouteSegmentAQI } from '../../types';
 
@@ -105,14 +105,14 @@ export default function RouteSelector({
 
   useEffect(() => {
     if (!user) return;
-    supabase
+    void getSupabase().then((sb) => sb
       .from('walks')
       .select('id, route_polyline, route_segments, duration_seconds, distance_meters, completed_at')
       .eq('user_id', user.id)
       .not('route_polyline', 'is', null)
       .order('completed_at', { ascending: false })
       .limit(8)
-      .then(({ data }) => setWalks((data as WalkRow[]) ?? []));
+      .then(({ data }) => setWalks((data as WalkRow[]) ?? [])));
   }, [user]);
 
   const planned = routes.filter((r) => r.vayu_score?.segments && r.vayu_score.segments.length > 0);

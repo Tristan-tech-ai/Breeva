@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { SavedPlace, Coordinate } from '../types';
-import { supabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabaseLazy';
 import { isGuest } from './guestStore';
 
 interface SavedPlacesState {
@@ -41,7 +41,7 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
 
   fetchCloudPlaces: async (userId: string) => {
     if (isGuest()) return;
-    const { data } = await supabase
+    const { data } = await (await getSupabase())
       .from('saved_places')
       .select('*')
       .eq('user_id', userId)
@@ -79,7 +79,7 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
         category: p.category || 'favorite',
         created_at: p.createdAt,
       }));
-      await supabase.from('saved_places').upsert(rows, { onConflict: 'id' });
+      await (await getSupabase()).from('saved_places').upsert(rows, { onConflict: 'id' });
     }
   },
 
@@ -98,9 +98,9 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
 
     // Sync to cloud (non-blocking); a guest's places stay on the device
     if (isGuest()) return;
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    void getSupabase().then((sb) => sb.auth.getUser().then(({ data: { user } }) => {
       if (user) {
-        supabase.from('saved_places').insert({
+        sb.from('saved_places').insert({
           id: place.id,
           user_id: user.id,
           name: place.name,
@@ -110,7 +110,7 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
           category: place.category,
         }).then(() => {});
       }
-    });
+    }));
   },
 
   removePlace: (id) => {
@@ -120,7 +120,7 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
 
     // Sync to cloud (non-blocking)
     if (isGuest()) return;
-    supabase.from('saved_places').delete().eq('id', id).then(() => {});
+    void getSupabase().then((sb) => sb.from('saved_places').delete().eq('id', id).then(() => {}));
   },
 
   updatePlace: (id, updates) => {
@@ -133,13 +133,13 @@ export const useSavedPlacesStore = create<SavedPlacesState>()((set, get) => ({
     // Sync to cloud (non-blocking)
     const place = updated.find(p => p.id === id);
     if (place && !isGuest()) {
-      supabase.from('saved_places').update({
+      void getSupabase().then((sb) => sb.from('saved_places').update({
         name: place.name,
         address: place.address || null,
         latitude: place.coordinate.lat,
         longitude: place.coordinate.lng,
         category: place.category,
-      }).eq('id', id).then(() => {});
+      }).eq('id', id).then(() => {}));
     }
   },
 

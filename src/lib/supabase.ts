@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { isGuest } from '../stores/guestStore';
+import { supabaseDimuat } from './supabaseLazy';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -36,6 +37,8 @@ export const supabase = createClient(
     },
   }
 );
+// M-D24: modules on the start path wait for this (supabaseLazy.ts)
+supabaseDimuat(supabase);
 
 // Auth helpers
 export const auth = {

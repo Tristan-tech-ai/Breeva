@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabaseLazy';
 import { useAuthStore } from '../../stores/authStore';
 import { showAchievementToast } from './AchievementToast';
 
@@ -37,7 +37,7 @@ export function useAchievementUnlocks() {
     if (!user || ran.current) return;
     ran.current = true;
     (async () => {
-      const { data } = await supabase
+      const { data } = await (await getSupabase())
         .from('user_achievements')
         .select('achievement_id, unlocked_at, achievements(name, icon, category, points_reward)')
         .eq('user_id', user.id)

@@ -1,7 +1,7 @@
 import { useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlertTriangle, CheckCircle2, Copy } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabaseLazy';
 import { useAuthStore } from '../../stores/authStore';
 
 const QrImage = lazy(() => import('../ui/QrImage'));
@@ -30,7 +30,7 @@ export default function RewardRedemptionModal({ reward, onClose, onSuccess }: Pr
     setStep('loading');
 
     try {
-      const { data, error } = await supabase.rpc('redeem_reward', {
+      const { data, error } = await (await getSupabase()).rpc('redeem_reward', {
         p_user_id: user.id,
         p_reward_id: reward.id,
       });

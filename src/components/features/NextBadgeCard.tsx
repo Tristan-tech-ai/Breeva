@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Target } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabaseLazy';
 import { useAuthStore } from '../../stores/authStore';
 import { co2KgFromGrams } from '../../lib/metrics';
 import IconBadge from './IconBadge';
@@ -42,12 +42,12 @@ export default function NextBadgeCard({ className }: { className?: string }) {
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    supabase.rpc('get_achievement_progress', { p_user_id: user.id }).then(({ data }) => {
+    void getSupabase().then((sb) => sb.rpc('get_achievement_progress', { p_user_id: user.id }).then(({ data }) => {
       if (!alive) return;
       const locked = ((data ?? []) as ProgressRow[]).filter((r) => !r.is_unlocked && r.remaining > 0);
       locked.sort((a, b) => b.progress_pct - a.progress_pct);
       setRow(locked[0] ?? null);
-    });
+    }));
     return () => { alive = false; };
   }, [user]);
 

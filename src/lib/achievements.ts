@@ -1,8 +1,7 @@
-import { supabase } from './supabase';
-
+import { getSupabase } from './supabaseLazy';
 export async function checkAndUnlockAchievements(userId: string): Promise<string[]> {
   // 1. Get user stats
-  const { data: profile } = await supabase
+  const { data: profile } = await (await getSupabase())
     .from('users')
     .select('total_walks, total_distance_km, total_co2_saved_grams, longest_streak, ecopoints_balance')
     .eq('id', userId)
@@ -11,7 +10,7 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
   if (!profile) return [];
 
   // 2. Get all active achievements
-  const { data: achievements } = await supabase
+  const { data: achievements } = await (await getSupabase())
     .from('achievements')
     .select('id, name, requirement_type, requirement_value, points_reward')
     .eq('is_active', true);
@@ -19,7 +18,7 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
   if (!achievements?.length) return [];
 
   // 3. Get already-unlocked
-  const { data: unlocked } = await supabase
+  const { data: unlocked } = await (await getSupabase())
     .from('user_achievements')
     .select('achievement_id')
     .eq('user_id', userId);
@@ -55,7 +54,7 @@ export async function checkAndUnlockAchievements(userId: string): Promise<string
     if (met) {
       // Server re-validates the requirement, inserts the unlock + grants the
       // achievement's defined points (can't be faked or over-granted client-side).
-      const { data: granted } = await supabase.rpc('claim_achievement', {
+      const { data: granted } = await (await getSupabase()).rpc('claim_achievement', {
         p_user_id: userId,
         p_achievement_id: a.id,
       });
