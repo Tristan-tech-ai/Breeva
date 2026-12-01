@@ -4,6 +4,17 @@
  * belongs to), uint32 count, then count uint32 edge indices, little endian. A file for another graph is refused, so an
  * old graph never gets a wrong mask; no file means no mask (motor routes as before).
  */
+/**
+ * Version of the mask files on the CDN. The route worker keeps them cache-first, so a rebuilt mask gets a new version (the
+ * query string is a new cache key). v2 (1 Des 2026): samples beyond a one-way's own end no longer count against it.
+ */
+export const SATU_ARAH_VERSI = 2;
+
+/** The mask file of a region from its edge-shapes file URL (…_bentuk2.bin), with the version. */
+export function urlSatuArah(bentukUrl: string): string {
+  return `${bentukUrl.replace(/_bentuk2\.bin$/, '_satu_arah.bin')}?v=${SATU_ARAH_VERSI}`;
+}
+
 export function tulisSatuArah(m: number, tutup: readonly number[]): Uint8Array {
   const b = new Uint8Array(12 + 4 * tutup.length);
   b.set([0x42, 0x53, 0x41, 0x31]); // 'BSA1'

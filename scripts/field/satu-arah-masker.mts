@@ -22,7 +22,7 @@ const g = new WalkGraph(new Uint8Array(readFileSync(join(root, 'graphs', man.geo
 if (!g.hasShapes) throw new Error('the graph file has no edge shapes');
 
 const lat0 = g.nodeLat(0), mx = 111320 * Math.cos((lat0 * Math.PI) / 180), my = 110574;
-type Seg = { ax: number; ay: number; bx: number; by: number };
+type Seg = { ax: number; ay: number; bx: number; by: number; awal: boolean; akhir: boolean };
 const ways = JSON.parse(readFileSync(`D:/breeva-ml-data/field/osm/${name}_satu_arah.json`, 'utf8')) as Array<{ arah: number; koord: [number, number][] }>;
 const CELL = 50, DEKAT = 12, LANGKAH = 15, MIN_LAWAN = Number(arg('min', '1'));
 const grid = new Map<string, Seg[]>();
@@ -30,7 +30,9 @@ const kk = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / C
 for (const w of ways) {
   const k = w.arah < 0 ? [...w.koord].reverse() : w.koord;
   for (let i = 0; i + 1 < k.length; i++) {
-    const s = { ax: k[i][0] * mx, ay: k[i][1] * my, bx: k[i + 1][0] * mx, by: k[i + 1][1] * my };
+    // the first and last segment of the way: a sample that only touches the way's end (the road continuing straight across
+    // the junction, Jalan Surapati Denpasar 1 Des) is not on it
+    const s = { ax: k[i][0] * mx, ay: k[i][1] * my, bx: k[i + 1][0] * mx, by: k[i + 1][1] * my, awal: i === 0, akhir: i + 2 === k.length };
     const n = Math.max(1, Math.ceil(Math.hypot(s.bx - s.ax, s.by - s.ay) / CELL));
     const seen = new Set<string>();
     for (let j = 0; j <= n; j++) {
@@ -41,9 +43,12 @@ for (const w of ways) {
     }
   }
 }
+/** distance to the segment; Infinity when the nearest point is the way's own start or end (beyond the one-way) */
 const jarak = (px: number, py: number, s: Seg) => {
   const dx = s.bx - s.ax, dy = s.by - s.ay, L2 = dx * dx + dy * dy;
-  const t = L2 > 0 ? Math.max(0, Math.min(1, ((px - s.ax) * dx + (py - s.ay) * dy) / L2)) : 0;
+  const t0 = L2 > 0 ? ((px - s.ax) * dx + (py - s.ay) * dy) / L2 : 0;
+  if ((s.awal && t0 < 0) || (s.akhir && t0 > 1)) return Infinity;
+  const t = Math.max(0, Math.min(1, t0));
   return Math.hypot(px - (s.ax + t * dx), py - (s.ay + t * dy));
 };
 /** -1 against a one-way, 1 along one, 0 no one-way here */

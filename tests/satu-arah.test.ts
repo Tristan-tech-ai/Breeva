@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bacaSatuArah, tulisSatuArah } from '../src/lib/route/satuArah';
+import { bacaSatuArah, tulisSatuArah, urlSatuArah, SATU_ARAH_VERSI } from '../src/lib/route/satuArah';
 
 describe('jalan satu arah untuk motor (M-F120)', () => {
   it('berkas BSA1 ditulis lalu dibaca kembali sebagai masker ruas', () => {
@@ -20,9 +20,9 @@ describe('jalan satu arah untuk motor (M-F120)', () => {
     expect(cost).toMatch(/if \(mode === 'walk'\) return \{ speed: 1\.3, exposureOf \};/);
   });
   it('mesin rute HP memuat masker wilayah dan Simpan wilayah ikut menyimpannya', () => {
-    expect(readFileSync('src/workers/route.worker.ts', 'utf8')).toMatch(/_satu_arah\.bin/);
+    expect(readFileSync('src/workers/route.worker.ts', 'utf8')).toMatch(/urlSatuArah\(files\.shapesUrl\)/);
     expect(readFileSync('src/workers/route.worker.ts', 'utf8')).toMatch(/harga: hArr \?\? undefined, satuArah \}/);
-    expect(readFileSync('src/lib/pwa/offlineRegion.ts', 'utf8')).toMatch(/_satu_arah\.bin/);
+    expect(readFileSync('src/lib/pwa/offlineRegion.ts', 'utf8')).toMatch(/urlSatuArah\(/);
   });
 });
 
@@ -83,5 +83,12 @@ describe('denda satu arah di mesin rute (M-F120)', async () => {
     const r2 = route(g, 0, 8, 0, { speed: 1.3, penaltyOf: (e) => (e === e0 ? 1e6 : 0) })!;
     expect(r2).not.toBeNull();
     if (r2.edges[0] !== e0) expect(r2.edges.includes(e0)).toBe(false);
+  });
+});
+
+describe('versi masker (cache-first di HP)', () => {
+  it('berkas masker diturunkan dari berkas bentuk dan memuat versinya', () => {
+    expect(SATU_ARAH_VERSI).toBe(2);
+    expect(urlSatuArah('https://cdn/graphs/2026-11/kota_bogor_bentuk2.bin')).toBe('https://cdn/graphs/2026-11/kota_bogor_satu_arah.bin?v=2');
   });
 });

@@ -13,7 +13,19 @@
 
 export type MapStyle = 'voyager' | 'osm' | 'satellite';
 
-export interface Basemap { url: string; attribution: string; className?: string; subdomains?: string }
+export interface Basemap {
+  url: string; attribution: string; className?: string; subdomains?: string;
+  /** the deepest zoom the source has tiles for; deeper zooms enlarge those tiles (Leaflet maxNativeZoom) */
+  maxNativeZoom?: number; maxZoom?: number;
+}
+
+/**
+ * Tristan (1 Des 2026): the satellite map vanished when zoomed in. Leaflet hides a tile layer beyond its maxZoom (18 by
+ * default) while Breeva's road layers zoom deeper, and Esri World Imagery has real imagery to zoom 18 in rural Tabanan
+ * and 19 in Mengwi and Kota Bogor (deeper tiles are a 2,521-byte "not yet available" placeholder, checked 1 Des). So the
+ * satellite layer uses zoom 18 tiles and enlarges them up to zoom 22.
+ */
+export const SATELIT_ZOOM_ASLI = 18;
 
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const CARTO_ATTR = `&copy; <a href="https://carto.com/attributions">CARTO</a> ${OSM_ATTR}`;
@@ -23,6 +35,7 @@ export function basemap(style: MapStyle, dark: boolean, cartoKey = (import.meta.
     return {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+      maxNativeZoom: SATELIT_ZOOM_ASLI, maxZoom: 22,
     };
   }
   if (cartoKey) {

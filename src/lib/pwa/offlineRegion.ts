@@ -5,6 +5,7 @@
  * the router read. Breeva's own basemap of the region is saved too (F1-68); the OpenStreetMap raster is not (its tile
  * policy forbids bulk downloading).
  */
+import { urlSatuArah } from '../route/satuArah';
 import { FIELD_CACHES, fullKey } from './fieldCache';
 import { ROUTE_CACHE } from '../route/assets';
 import { basemapUrl } from '../basemapVector';
@@ -32,7 +33,7 @@ export function regionFiles(base: string, r: RegionRef, m: ManifestLike): Region
     { url: `${base}/graphs/${r.geometry}/${r.name}_bentuk2.bin`, into: [ROUTE_CACHE] }, // F1-62: the smaller shapes
     { url: `${base}/graphs/${r.geometry}/${r.name}_schools.json`, into: [ROUTE_CACHE] },
     // M-F120: motor edges against one-way roads, so a motor route without internet keeps to the one-way streets too
-    { url: `${base}/graphs/${r.geometry}/${r.name}_satu_arah.bin`, into: [ROUTE_CACHE] },
+    { url: urlSatuArah(`${base}/graphs/${r.geometry}/${r.name}_bentuk2.bin`), into: [ROUTE_CACHE] },
   ];
 }
 

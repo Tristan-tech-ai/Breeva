@@ -28,3 +28,16 @@ describe('basemap', () => {
     expect(basemap('satellite', false, '').attribution).toMatch(/Esri/);
   });
 });
+
+describe('satelit tidak hilang saat di-zoom dalam (Tristan 1 Des)', () => {
+  it('citra zoom 18 diperbesar sampai zoom 22, bukan disembunyikan', async () => {
+    const { basemap: bm, SATELIT_ZOOM_ASLI } = await import('../src/lib/basemap');
+    const s = bm('satellite', false);
+    expect(SATELIT_ZOOM_ASLI).toBe(18);
+    expect(s.maxNativeZoom).toBe(18);
+    expect(s.maxZoom).toBe(22);
+    expect(bm('osm', false, '').maxNativeZoom).toBeUndefined();
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/components/map/VectorBasemap.tsx', 'utf8')).toMatch(/maxNativeZoom: raster\.maxNativeZoom, maxZoom: raster\.maxZoom/);
+  });
+});

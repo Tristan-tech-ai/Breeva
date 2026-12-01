@@ -73,5 +73,5 @@ export default function BasemapLayer({ raster, dark, vector }: { raster: Basemap
   }, [useVector, region, dark, map]);
 
   if (useVector) return null;
-  return <TileLayer key={raster.url + (raster.className ?? '')} url={raster.url} attribution={raster.attribution} className={raster.className} {...(raster.subdomains ? { subdomains: raster.subdomains } : {})} {...UBIN_HEMAT} />;
+  return <TileLayer key={raster.url + (raster.className ?? '')} url={raster.url} attribution={raster.attribution} className={raster.className} {...(raster.subdomains ? { subdomains: raster.subdomains } : {})} {...(raster.maxNativeZoom ? { maxNativeZoom: raster.maxNativeZoom, maxZoom: raster.maxZoom } : {})} {...UBIN_HEMAT} />;
 }

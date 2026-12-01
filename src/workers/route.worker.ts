@@ -25,7 +25,7 @@ import { decodeExhaust, pickForecast, SOON_HOURS, type ForecastEntry } from '../
 import { edgeExhaust, forecastPrefetchUrl, meanAlong, no2AtHour, startThenWait, type SoonHour } from '../lib/route/departForecast';
 import { fieldMedian } from '../lib/route/fieldMedian';
 import { exhaustRef, walkExhaust, walkRoutes } from '../lib/route/walkExhaust';
-import { bacaSatuArah } from '../lib/route/satuArah';
+import { bacaSatuArah, urlSatuArah } from '../lib/route/satuArah';
 
 let graph: WalkGraph | null = null;
 let index: NodeIndex | null = null;
@@ -74,7 +74,7 @@ async function init(base: string, region: { name: string; geometry: string }, me
   try { sf = files.schools ? JSON.parse(new TextDecoder().decode(files.schools)) as SchoolFile : null; } catch { sf = null; }
   // the shapes only after everything a walking route needs, so they do not share the link with it
   satuArah = null;
-  const satuArahSiap = cachedBytes(files.shapesUrl.replace(/_bentuk2\.bin$/, '_satu_arah.bin'), { cacheFirst: true })
+  const satuArahSiap = cachedBytes(urlSatuArah(files.shapesUrl), { cacheFirst: true })
     .then((b) => { satuArah = bacaSatuArah(b, g.m); }, () => { satuArah = null; });
   shapesReady = Promise.all([
     cachedBytes(files.shapesUrl, { cacheFirst: true }).then((b) => g.attachShapes(decodeShapes(b, g)), (e) => console.warn('[route] shapes', e)),

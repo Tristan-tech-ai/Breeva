@@ -44,7 +44,7 @@ if (pakaiMasker && !masker) throw new Error('mask file does not belong to this g
 // one-way segments in metres around the region centre, indexed on a 50 m grid
 const lat0 = g.nodeLat(0), mx = 111320 * Math.cos((lat0 * Math.PI) / 180), my = 110574;
 const X = (lon: number) => lon * mx, Y = (lat: number) => lat * my;
-type Seg = { ax: number; ay: number; bx: number; by: number; id: number; hw: string };
+type Seg = { ax: number; ay: number; bx: number; by: number; id: number; hw: string; awal: boolean; akhir: boolean };
 const ways = JSON.parse(readFileSync(`D:/breeva-ml-data/field/osm/${name}_satu_arah.json`, 'utf8')) as Array<{ id: number; hw: string; arah: number; koord: [number, number][] }>;
 const grid = new Map<string, Seg[]>();
 const CELL = 50;
@@ -52,7 +52,7 @@ const key = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / 
 for (const w of ways) {
   const k = w.arah < 0 ? [...w.koord].reverse() : w.koord;
   for (let i = 0; i + 1 < k.length; i++) {
-    const s: Seg = { ax: X(k[i][0]), ay: Y(k[i][1]), bx: X(k[i + 1][0]), by: Y(k[i + 1][1]), id: w.id, hw: w.hw };
+    const s: Seg = { ax: X(k[i][0]), ay: Y(k[i][1]), bx: X(k[i + 1][0]), by: Y(k[i + 1][1]), id: w.id, hw: w.hw, awal: i === 0, akhir: i + 2 === k.length };
     const n = Math.max(1, Math.ceil(Math.hypot(s.bx - s.ax, s.by - s.ay) / CELL));
     const seen = new Set<string>();
     for (let j = 0; j <= n; j++) {
@@ -63,9 +63,12 @@ for (const w of ways) {
     }
   }
 }
+/** as the mask builder: beyond the way's own start or end is not on the one-way */
 const jarakSeg = (px: number, py: number, s: Seg) => {
   const dx = s.bx - s.ax, dy = s.by - s.ay, L2 = dx * dx + dy * dy;
-  const t = L2 > 0 ? Math.max(0, Math.min(1, ((px - s.ax) * dx + (py - s.ay) * dy) / L2)) : 0;
+  const t0 = L2 > 0 ? ((px - s.ax) * dx + (py - s.ay) * dy) / L2 : 0;
+  if ((s.awal && t0 < 0) || (s.akhir && t0 > 1)) return Infinity;
+  const t = Math.max(0, Math.min(1, t0));
   return Math.hypot(px - (s.ax + t * dx), py - (s.ay + t * dy));
 };
 
