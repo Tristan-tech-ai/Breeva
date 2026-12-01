@@ -57,7 +57,8 @@ describe('no module on the start path imports the client statically', () => {
   });
 
   it('none of the public pages a guest opens first is among them', () => {
-    const publik = ['ExploreMapPage', 'HomePage', 'LandingPage', 'PantauPage', 'PrioritasPage', 'CityAirPage', 'LoginPage', 'StatusPage', 'ValidasiPage', 'SensorTitikPage'];
+    // M-D27: ProfilePage too: a guest's Profile tab is the one account page that renders for guests
+    const publik = ['ProfilePage', 'ExploreMapPage', 'HomePage', 'LandingPage', 'PantauPage', 'PrioritasPage', 'CityAirPage', 'LoginPage', 'StatusPage', 'ValidasiPage', 'SensorTitikPage'];
     expect(statis.filter((f) => publik.some((p) => f.endsWith(`/${p}.tsx`)))).toEqual([]);
   });
 });

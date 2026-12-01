@@ -14,7 +14,7 @@ import InAppStories from '../components/features/InAppStories';
 import OnboardingTour from '../components/features/OnboardingTour';
 import type { TourStep } from '../components/features/OnboardingTour';
 import type { HeatmapCategory } from '../components/features/StreakHeatmap';
-import { supabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabaseLazy';
 import { co2KgFromGrams, treesFromCo2Kg, caloriesFromKm } from '../lib/metrics';
 import NextBadgeCard from '../components/features/NextBadgeCard';
 import { formatAngka } from '../lib/angka';
@@ -38,7 +38,7 @@ export default function ProfilePage() {
     // `heatmapLoading` starts true, so no synchronous reset here is needed for the
     // first load; the queries below flip it false once both resolve.
 
-    const walksQ = supabase
+    const walksQ = getSupabase().then((supabase) => supabase
       .from('walks')
       .select('started_at')
       .eq('user_id', user.id)
@@ -50,9 +50,9 @@ export default function ProfilePage() {
           counts[day] = (counts[day] || 0) + 1;
         }
         if (!cancelled) setWalkDays(counts);
-      });
+      }));
 
-    const contribQ = supabase
+    const contribQ = getSupabase().then((supabase) => supabase
       .from('air_quality_reports')
       .select('created_at')
       .eq('user_id', user.id)
@@ -72,7 +72,7 @@ export default function ProfilePage() {
           }
         } catch { /* ignore */ }
         if (!cancelled) setContributionDays(counts);
-      });
+      }));
 
     Promise.all([walksQ, contribQ]).finally(() => {
       if (!cancelled) setHeatmapLoading(false);
