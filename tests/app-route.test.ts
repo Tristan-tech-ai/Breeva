@@ -57,10 +57,19 @@ describe('"Pakai lokasiku" starts the route on /peta (F3-14)', async () => {
   it('uses the position when it is in the school region, and says why when it cannot', () => {
     expect(locationStart(bogor, { lat: -6.59733, lng: 106.79335 }).start).toEqual(bogor);
     expect(locationStart(bogor, { lat: -6.59733, lng: 106.79335 }).note).toMatch(/Berangkat dari lokasimu/);
-    expect(locationStart(jakarta, { lat: -6.59733, lng: 106.79335 })).toEqual({ start: null, note: expect.stringMatching(/di luar wilayah/) });
-    expect(locationStart(bogor, null)).toEqual({ start: null, note: expect.stringMatching(/setelah sekolah tujuan dipilih/) });
+    expect(locationStart(jakarta, { lat: -6.59733, lng: 106.79335 })).toEqual({ start: null, note: expect.stringMatching(/km dari tujuan .*batas rute di ponsel \(0 km\)/) });
+    expect(locationStart(bogor, null)).toEqual({ start: null, note: expect.stringMatching(/setelah tujuan dipilih/) });
     expect(locationStart(null, denpasar, 'User denied Geolocation')).toEqual({ start: null, note: expect.stringMatching(/izin ditolak/) });
     expect(locationStart(null, denpasar)).toEqual({ start: null, note: null });
+  });
+  // M-F135 (Tristan's screenshot 1 Des, Tabanan): outside the pilots the position starts the route like on Beranda
+  it('outside the pilots the position starts within the mode limit, and says the distance when too far', () => {
+    const rumah = { lat: -8.5405, lng: 115.1240 }, titik = { lat: -8.5290, lng: 115.1265 };
+    expect(locationStart(rumah, titik, null, 25)).toEqual({ start: rumah, note: expect.stringMatching(/Berangkat dari lokasimu/) });
+    const jauh = locationStart(rumah, { lat: -8.20, lng: 115.12 }, null, 25);
+    expect(jauh.start).toBeNull();
+    expect(jauh.note).toMatch(/^Lokasimu 38 km dari tujuan .*\(25 km\)\. Ketuk titik berangkat di peta\.$/);
+    expect(jauh.note).not.toMatch(/sekolah/);
   });
 });
 

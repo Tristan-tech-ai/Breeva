@@ -24,6 +24,7 @@ import { deviceTimeZone, FIELD_REGIONS, petaStartRegion, pickRegion, rememberReg
 import FieldAgeNote from '../components/map/FieldAgeNote';
 import { parseDestLink, parseRouteLink, parseViewLink, searchDenganPusat } from '../lib/route/share';
 import { locationStart } from '../lib/route/appRoute';
+import { BATAS_NASIONAL_KM } from '../lib/nasional/ruteNasional';
 import { parseDepart } from '../lib/route/depart';
 import { totalModeNote } from '../lib/roadColors';
 import { noteRouteLookup } from '../lib/trial/storage';
@@ -138,7 +139,8 @@ export default function ExploreMapPage() {
   // "Pakai lokasiku" while routing: the phone's position is the start towards the chosen school (F3-14)
   const userLocation = useMapStore((s) => s.userLocation);
   const locationError = useMapStore((s) => s.locationError);
-  const fromHere = locationStart(located ? userLocation : null, schoolDest, located ? locationError : null);
+  // M-F135: outside the pilots the position starts the route too, within the mode's on-device limit (as on Beranda)
+  const fromHere = locationStart(located ? userLocation : null, schoolDest, located ? locationError : null, BATAS_NASIONAL_KM[routeMode]);
   // M-F06 (uji Chrome 30 Nov): a place picked in the search only got a pin; it now offers "Rute ke sini"
   const tujuanCari = useMapStore((s) => s.destination);
   const namaTujuanCari = useMapStore((s) => s.destinationName);
@@ -250,6 +252,15 @@ export default function ExploreMapPage() {
           )}
         </div>
 
+        {/* M-F135 (Tristan 1 Des): the route panel sits right under the map, not below the layer controls */}
+        {walkMode && (
+          <div className="space-y-2" data-panel-rute>
+            <SchoolPicker region={pickRegion(region)} value={schoolDest} onChange={setSchoolDest} />
+            {fromHere.note && <p className="text-[12px] text-teal-800 dark:text-teal-300">{fromHere.note}</p>}
+            <WalkRouteCards state={walkState} mode={routeMode} onMode={setRouteMode} depart={depart} onDepart={setDepart} />
+          </div>
+        )}
+
         {/* Layer controls — pollutant type + road resolution (mirrors main map) */}
         <div className="glass-card p-3 space-y-2" data-kontrol-peta>
           <div>
@@ -314,14 +325,6 @@ export default function ExploreMapPage() {
             </p>
           </Rincian>
         </header>
-
-        {walkMode && (
-          <div className="space-y-2">
-            <SchoolPicker region={pickRegion(region)} value={schoolDest} onChange={setSchoolDest} />
-            {fromHere.note && <p className="text-[12px] text-teal-800 dark:text-teal-300">{fromHere.note}</p>}
-            <WalkRouteCards state={walkState} mode={routeMode} onMode={setRouteMode} depart={depart} onDepart={setDepart} />
-          </div>
-        )}
 
         {/* Live AQI card, below the map so the map's data attribution stays visible */}
         {currentAQI && <AQICard data={currentAQI} indikatif={luar && currentAQI.layer_source !== FIELD_LAYER_SOURCE} />}

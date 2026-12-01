@@ -76,14 +76,15 @@ export function deviceRouteAsRoute(r: WalkRoute, o: {
 
 /**
  * The "Pakai lokasiku" button on /peta (task F3-14): the phone's position becomes the start of the route to the chosen
- * school when both lie in the same field region, and the note says what happened when it cannot.
+ * destination when both lie in the same field region, or (M-F135, like Beranda since M-F10) when it is within the
+ * on-device limit of the mode (batasKm); the note says what happened when it cannot.
  */
-export function locationStart(gps: P | null | undefined, dest: P | null | undefined, error?: string | null): { start: P | null; note: string | null } {
+export function locationStart(gps: P | null | undefined, dest: P | null | undefined, error?: string | null, batasKm = 0): { start: P | null; note: string | null } {
   if (error) return { start: null, note: 'Lokasi tidak bisa dipakai (izin ditolak atau tidak tersedia). Ketuk titik berangkat di peta.' };
   if (!gps) return { start: null, note: null };
-  if (!dest) return { start: null, note: 'Lokasimu akan dipakai sebagai titik berangkat setelah sekolah tujuan dipilih.' };
-  const start = deviceRouteStart(gps, dest);
-  return start
-    ? { start, note: 'Berangkat dari lokasimu sekarang. Ketuk peta untuk titik berangkat lain.' }
-    : { start: null, note: 'Lokasimu di luar wilayah sekolah ini. Ketuk titik berangkat di peta.' };
+  if (!dest) return { start: null, note: 'Lokasimu akan dipakai sebagai titik berangkat setelah tujuan dipilih.' };
+  const start = routeStartFromGps(gps, dest, batasKm);
+  if (start) return { start, note: 'Berangkat dari lokasimu sekarang. Ketuk peta untuk titik berangkat lain.' };
+  const km = (meterAntara(gps, dest) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+  return { start: null, note: `Lokasimu ${km} km dari tujuan (garis lurus), lebih jauh dari batas rute di ponsel (${batasKm} km). Ketuk titik berangkat di peta.` };
 }
