@@ -360,7 +360,7 @@ export default function MapLayersSheet({
                       <span className={`text-[10px] font-bold uppercase tracking-wider ${
                         pollutant === 'aqi'
                           ? 'text-gray-600 dark:text-gray-400'
-                          : 'text-sky-600 dark:text-sky-400'
+                          : 'text-sky-700 dark:text-sky-400'
                       }`}>
                         {pollutant === 'aqi' ? 'Indeks kualitas udara' : 'Konsentrasi'}
                       </span>
@@ -380,7 +380,7 @@ export default function MapLayersSheet({
                           className={`
                             flex-1 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-all relative disabled:opacity-40 disabled:cursor-not-allowed
                             ${pollutant === opt.id
-                              ? 'text-sky-600 dark:text-sky-400'
+                              ? 'text-sky-700 dark:text-sky-400'
                               : 'text-gray-600 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
                             }
                           `}
@@ -562,7 +562,7 @@ export default function MapLayersSheet({
                               Prakiraan
                             </span>
                           </div>
-                          <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                          <span className="text-xs font-bold text-sky-700 dark:text-sky-400">
                             {forecastHour === 0
                               ? 'Sekarang'
                               : forecastOptions?.find((o) => o.ahead === forecastHour)?.label ?? `+${forecastHour} jam (${clockIn(forecastHour)})`

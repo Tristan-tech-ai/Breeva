@@ -67,3 +67,12 @@ describe('wind arrows on the in-app map (M-F138)', () => {
     expect(bacaSetelan(s).angin).toBe(true);
   });
 });
+
+// M-K45: axe color-contrast flagged the active pollutant tab of the layer panel (sky-600 on gray-50 was 3.84:1)
+describe('layer panel text contrast (M-K45)', () => {
+  it('uses sky-700 for active tabs and labels on the light panel', () => {
+    const sheet = readFileSync('src/components/map/MapLayersSheet.tsx', 'utf8');
+    expect(sheet).not.toMatch(/text-sky-600/);
+    expect(sheet).toMatch(/'text-sky-700 dark:text-sky-400'/);
+  });
+});
