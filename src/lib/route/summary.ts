@@ -106,7 +106,17 @@ export function exhaustHeadline(exh: number | null, dosePct: number | null, fast
   return 'Asap kendaraan hampir sama dengan rute tercepat';
 }
 
-export function routeCards(routes: WalkRoute[]): RouteCard[] {
+/**
+ * M-D05 (Denpasar 1 Des 01.30 WITA: three cards, the last 11 minutes longer for nothing): when every walking route is
+ * practically free of exhaust (below EXHAUST_FLOOR), only the fastest is shown; the others would cost time for no gain.
+ */
+export function ruteBermakna(routes: WalkRoute[]): WalkRoute[] {
+  const semuaBersih = routes.length > 1 && routes.every((r) => !r.kind && r.exhMean != null && Number.isFinite(r.exhMean) && r.exhMean < EXHAUST_FLOOR);
+  return semuaBersih ? [routes[0]] : routes;
+}
+
+export function routeCards(semua: WalkRoute[]): RouteCard[] {
+  const routes = ruteBermakna(semua);
   if (!routes.length) return [];
   const f = routes[0];
   const fExh = f.exhMean != null && Number.isFinite(f.exhMean) ? Math.round(f.exhMean * 10) / 10 : null;

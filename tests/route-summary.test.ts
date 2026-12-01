@@ -43,9 +43,13 @@ describe('exhaust headline of a route card', () => {
   });
 
   it('routes with practically no exhaust are not given a percentage', () => {
+    // M-D05: when every route is nearly free of exhaust only the fastest is shown (tests/rute-malam.test.ts)
     const cards = routeCards([x(900, 700, 0.3), x(950, 740, 0.1)]);
+    expect(cards).toHaveLength(1);
     expect(cards[0].headline).toBe('Hampir tanpa asap kendaraan di sepanjang rute');
-    expect(cards[1].headline).toBe('Hampir tanpa asap kendaraan, sama seperti rute tercepat');
+    // the headline for a clean route next to a clean fastest one stays for the motor and mixed cases
+    const campur = routeCards([x(900, 700, 0.3), x(950, 740, 0.1), x(1000, 780, 0.6)]);
+    expect(campur[1].headline).toBe('Hampir tanpa asap kendaraan, sama seperti rute tercepat');
   });
 });
 
