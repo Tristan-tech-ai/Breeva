@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { perluGulirAtas } from '../src/lib/gulir';
+import { bisaPulih, kunciGulir, perluGulirAtas } from '../src/lib/gulir';
 
 // M-F31 (alur juri Dinas, 1 Des): "Rute ke sini" from a scrolled /prioritas list opened /peta at 1.177 px, map off screen.
 describe('a new page opens at its top (M-F31)', () => {
@@ -16,5 +16,19 @@ describe('a new page opens at its top (M-F31)', () => {
     const app = readFileSync('src/App.tsx', 'utf8');
     expect(app).toMatch(/<BrowserRouter>\s*<GulirKeAtas \/>/);
     expect(app.match(/<GulirKeAtas \/>/g)?.length).toBe(1);
+  });
+});
+
+describe('Kembali memulihkan posisi gulir (M-F114)', () => {
+  it('memulihkan bila halaman sudah cukup tinggi', () => {
+    expect(bisaPulih(2383, 40000, 915)).toBe(true);
+    expect(bisaPulih(2383, 1500, 915)).toBe(false);
+    expect(bisaPulih(0, 40000, 915)).toBe(false);
+    expect(kunciGulir('abc')).toBe('breeva-gulir:abc');
+  });
+  it('GulirKeAtas menyimpan posisi tiap entri dan memulihkannya saat POP', () => {
+    const src = readFileSync('src/components/GulirKeAtas.tsx', 'utf8');
+    expect(src).toMatch(/sessionStorage\.setItem\(kunciGulir\(key\)/);
+    expect(src).toMatch(/String\(jenis\) !== 'POP'/);
   });
 });

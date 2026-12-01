@@ -70,6 +70,7 @@ import { bisaPolutan, tersediaDiPeta } from '../lib/field/tersedia';
 import { pm25ToAQISimple } from '../lib/api';
 import { walkEcoPoints } from '../lib/walkPoints';
 import { penandaPrakiraan, pilihanPrakiraan } from '../lib/field/prakiraanPeta';
+import { bacaPandang, simpanPandang } from '../lib/pandangBeranda';
 
 // Static field build: routes are computed on the device (Web Worker), as on /peta, and only inside field regions.
 const FIELD_STATIC = import.meta.env.VITE_FIELD_STATIC === 'true';
@@ -156,6 +157,9 @@ export default function HomePage() {
   const [showWalkComplete, setShowWalkComplete] = useState(false);
   // ?pusat=lat,lng,zoom: the zoom of that view (the store starts at its centre)
   const [startZoom] = useState(() => parseViewLink(window.location.search)?.zoom);
+  // M-F114: back on Beranda the map opens where it was left (this session, < 2 h), not at the start; a ?pusat= link wins
+  const [pandangAwal] = useState(() => (parseViewLink(window.location.search) ? null : bacaPandang()));
+  useEffect(() => { if (pandangAwal) useMapStore.getState().noteUserMovedMap(); }, [pandangAwal]);
   // Road colours are on by default: the map is the product (F1-02).
   const [showAQIOverlay, setShowAQIOverlay] = useState(true);
   const [showAQIStations, setShowAQIStations] = useState(false);
@@ -207,7 +211,8 @@ export default function HomePage() {
   // M-F102 (Tristan 1 Des, Kotabumi): the region in view follows the map as the user pans it (the store's centre only
   // moves when the app moves the map), so the layer panel outside the pilot offers what is drawn there
   const [wilayahPandang, setWilayahPandang] = useState<string | null>(() => fieldRegionOf(center)?.name ?? null);
-  const onViewChange = useCallback((c: { lat: number; lng: number }) => {
+  const onViewChange = useCallback((c: { lat: number; lng: number }, zoom?: number) => {
+    if (zoom != null) simpanPandang({ lat: c.lat, lng: c.lng, zoom });
     const n = fieldRegionOf(c)?.name ?? null;
     setWilayahPandang((p) => (p === n ? p : n));
   }, []);
@@ -350,7 +355,8 @@ export default function HomePage() {
           routeDest={routeDest}
           routeDepart={depart}
           routeStart={routeStart}
-          initialZoom={startZoom}
+          initialCenter={pandangAwal ? { lat: pandangAwal.lat, lng: pandangAwal.lng } : undefined}
+          initialZoom={startZoom ?? pandangAwal?.zoom}
         />
       </Suspense>
 

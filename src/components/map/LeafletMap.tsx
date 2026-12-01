@@ -38,6 +38,8 @@ import KartuRuas from './KartuRuas';
 import { useTitikApiPeta, useTitikSensorPeta } from './LapisanAplikasi';
 import { lipatAtribusi } from '../../lib/map/lipatAtribusi';
 import { kartuTerbuka, tutupKartu } from '../../lib/field/kartu';
+import { useNavigate } from 'react-router-dom';
+import { tautanDalam } from '../../lib/kembali';
 
 const toTuple = (wp: Coordinate): L.LatLngTuple => [wp.lat, wp.lng];
 
@@ -147,7 +149,7 @@ interface LeafletMapProps {
   highlightGreen?: boolean;
   mapStyle?: 'voyager' | 'osm' | 'satellite';
   /** Called with the map centre after every pan or zoom (debounced by Leaflet's moveend). */
-  onViewChange?: (center: Coordinate) => void;
+  onViewChange?: (center: Coordinate, zoom: number) => void;
   activeFilter?: string | null;
   pollutant?: PollutantType;
   forecastHour?: number;
@@ -717,6 +719,7 @@ export default function LeafletMap({
       >
         {baseOn && <BasemapLayer raster={base} dark={isDarkMode} vector={FIELD_STATIC && mapStyle !== 'satellite'} />}
         {onViewChange && <ViewReporter onViewChange={onViewChange} />}
+        <PopupLinkDalamAplikasi />
         {wheelNeedsModifier && <WheelGuard />}
         <MapController
           isDarkMode={isDarkMode}
@@ -770,10 +773,33 @@ export default function LeafletMap({
   );
 }
 
-function ViewReporter({ onViewChange }: { onViewChange: (center: Coordinate) => void }) {
+/**
+ * M-F114: links inside map popups (plain <a href> built by Leaflet layers, e.g. "Lihat kualitas udara kab/kota ini") open
+ * inside the app with the router, so Back returns to the same map instead of loading Breeva again from the start.
+ */
+function PopupLinkDalamAplikasi() {
+  const map = useMap();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const el = map.getContainer();
+    const klik = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || !a.closest('.leaflet-popup') || e.button !== 0) return;
+      const ke = tautanDalam(a.getAttribute('href') || '', window.location.origin, { target: a.target, modifier: e.ctrlKey || e.metaKey || e.shiftKey || e.altKey });
+      if (!ke) return;
+      e.preventDefault();
+      navigate(ke);
+    };
+    el.addEventListener('click', klik);
+    return () => el.removeEventListener('click', klik);
+  }, [map, navigate]);
+  return null;
+}
+
+function ViewReporter({ onViewChange }: { onViewChange: (center: Coordinate, zoom: number) => void }) {
   const map = useMap();
   useEffect(() => {
-    const report = () => { const c = map.getCenter(); onViewChange({ lat: c.lat, lng: c.lng }); };
+    const report = () => { const c = map.getCenter(); onViewChange({ lat: c.lat, lng: c.lng }, map.getZoom()); };
     map.on('moveend', report);
     report();
     return () => { map.off('moveend', report); };

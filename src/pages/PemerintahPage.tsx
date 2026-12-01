@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Download, Flame, Landmark, Printer, School } from 'lucide-react';
 import { Seo } from '../components/Seo';
 import Rincian from '../components/viz/Rincian';
@@ -7,6 +7,7 @@ import { fieldBase } from '../lib/field/source';
 import ButuhSensorNasional from '../components/sensor/ButuhSensorNasional';
 import { bacaIndeks, cariKabKota, type KabKota, type KabKotaIndeks } from '../lib/nasional/kabkota';
 import { emailSah, mintaRingkasan, PERTANYAAN_MASUKAN, type DinasHasil } from '../lib/dinas';
+import { klikKembali } from '../lib/kembali';
 
 const PESAN: Record<string, string> = {
   instansi: 'Tulis nama instansi.', wilayah: 'Pilih kabupaten/kota dari daftar.', email: 'Alamat email belum benar.',
@@ -15,6 +16,7 @@ const PESAN: Record<string, string> = {
 
 /** N-28: what an agency gets from Breeva, a request for a weekly summary, and the feedback sheet. No login. */
 export default function PemerintahPage() {
+  const navigate = useNavigate();
   const [indeks, setIndeks] = useState<KabKota[]>([]);
   useEffect(() => {
     fetch(`${fieldBase()}/v/nasional/kabkota_indeks.json`).then((r) => (r.ok ? r.json() : null)).then((j: KabKotaIndeks | null) => setIndeks(bacaIndeks(j))).catch(() => {});
@@ -43,7 +45,7 @@ export default function PemerintahPage() {
       <Seo title="Untuk pemerintah daerah · Breeva" description="Data udara per kabupaten/kota, daftar sekolah dan faskes paling terpapar, ringkasan mingguan untuk dinas. Tanpa biaya." path="/pemerintah" />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
         <header className="flex items-center gap-2 print:hidden">
-          <Link to="/" className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Link>
+          <Link to="/" onClick={(e) => klikKembali(e, navigate)} className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Link>
           <h1 className="text-lg font-extrabold">Untuk pemerintah daerah</h1>
         </header>
         <p className="text-sm text-gray-700 dark:text-gray-200 print:hidden">Mulai dari mana: jalan, sekolah, dan wilayah yang paling berasap. Tanpa akun dan tanpa biaya.</p>

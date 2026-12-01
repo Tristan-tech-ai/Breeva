@@ -28,6 +28,7 @@ import { parseDepart } from '../lib/route/depart';
 import { totalModeNote } from '../lib/roadColors';
 import { noteRouteLookup } from '../lib/trial/storage';
 import { capVersi } from '../lib/versi';
+import { kembali } from '../lib/kembali';
 
 const FIELD_STATIC = import.meta.env.VITE_FIELD_STATIC === 'true';
 
@@ -163,7 +164,7 @@ export default function ExploreMapPage() {
       {/* Header */}
       <div className="sticky top-0 z-30 glass-nav px-4 py-3 flex items-center gap-2 safe-area-top">
         {!isRoot && (
-          <button onClick={() => navigate('/')} aria-label="Kembali" className="text-gray-600 dark:text-gray-300 p-1 -ml-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+          <button onClick={() => kembali(navigate, '/')} aria-label="Kembali" className="text-gray-600 dark:text-gray-300 p-1 -ml-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
             <ChevronLeft className="w-6 h-6" />
           </button>
         )}

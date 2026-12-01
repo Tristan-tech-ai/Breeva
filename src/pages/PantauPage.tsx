@@ -23,6 +23,7 @@ import { CCTV_PATH, kameraKabKota, type CctvFile } from '../lib/nasional/cctv';
 import LaporButton from '../components/lapor/LaporButton';
 import { ambilRingkas, ambilUrgensi, JENIS_LAPOR, nilaiUrgensi, wargaMelapor, type RingkasLapor, type UrgensiBaris } from '../lib/lapor';
 import ButuhSensorNasional from '../components/sensor/ButuhSensorNasional';
+import { klikKembali } from '../lib/kembali';
 
 const PantauMap = lazy(() => import('../components/pantau/PantauMap'));
 const UkurPantau = lazy(() => import('../components/pantau/UkurPantau'));
@@ -118,7 +119,7 @@ export default function PantauPage() {
         description="Udara latar, titik api 24 jam, arah angin, laporan warga, unduh data. Tanpa akun." path={wilayah ? `/pantau/${wilayah}` : '/pantau'} />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
         <header className="flex items-center gap-2">
-          <Link to={wilayah ? '/pantau' : '/'} className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali">
+          <Link to={wilayah ? '/pantau' : '/'} onClick={(e) => klikKembali(e, navigate)} className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
           <h1 className="text-lg font-extrabold text-gray-900 dark:text-white">{region ? `Pemantauan ${region.label}` : kab ? kab.nama : 'Pemantauan udara Indonesia'}</h1>

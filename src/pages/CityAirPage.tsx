@@ -12,6 +12,7 @@ import { fieldBase } from '../lib/field/source';
 import { kabKotaDiTitik, latarSini, muatIndeksKabKota, TINGKAT_NILAI, tingkatCatatan, type KabKota } from '../lib/nasional/kabkota';
 import type { LatarFile } from '../lib/nasional/latar';
 import { pm25Category } from '../lib/ispu';
+import { kembali } from '../lib/kembali';
 
 const LeafletMap = lazy(() => import('../components/map/LeafletMap'));
 
@@ -59,7 +60,7 @@ export default function CityAirPage() {
 
       {/* Header */}
       <div className="sticky top-0 z-30 glass-nav px-4 py-3 flex items-center gap-2 safe-area-top">
-        <button onClick={() => navigate('/peta')} aria-label="Kembali" className="text-gray-600 dark:text-gray-300 p-1 -ml-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
+        <button onClick={() => kembali(navigate, '/peta')} aria-label="Kembali" className="text-gray-600 dark:text-gray-300 p-1 -ml-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition">
           <ChevronLeft className="w-6 h-6" />
         </button>
         <h1 className="text-base font-semibold text-gray-900 dark:text-white">Udara {city.name}</h1>

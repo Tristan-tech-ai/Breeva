@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Copy, Radio } from 'lucide-react';
 import { Seo } from '../components/Seo';
 import Rincian from '../components/viz/Rincian';
@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/authStore';
 import { fieldBase } from '../lib/field/source';
 import type { ScFile } from '../lib/nasional/sensorCommunity';
 import { ALASAN_SENSOR, ambilSensorPublik, contohCurl, contohEsphome, TIPE_SENSOR, type SensorPublik, type TipeSensor } from '../lib/sensorSendiri';
+import { klikKembali } from '../lib/kembali';
 
 const PantauMap = lazy(() => import('../components/pantau/PantauMap'));
 // N-40: stable map inputs (the map layers rebuild only when their data object changes)
@@ -18,6 +19,7 @@ const SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
 
 /** N-27: open and own sensors. Shown on the map as "tidak dipakai model"; owners register and get a device token once. */
 export default function SensorPage() {
+  const navigate = useNavigate();
   const dark = useIsDark();
   const user = useAuthStore((s) => s.user);
   const [sc, setSc] = useState<ScFile | null>(null);
@@ -62,7 +64,7 @@ export default function SensorPage() {
       <Seo title="Sensor sendiri · Breeva" description="Pasang sensor PM2,5 sendiri dan tampilkan di peta Breeva: ESP32, Home Assistant, AirGradient, Sensor.Community." path="/sensor" />
       <div className="mx-auto max-w-3xl px-4 py-4 space-y-4">
         <header className="flex items-center gap-2">
-          <Link to="/pantau" className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Link>
+          <Link to="/pantau" onClick={(e) => klikKembali(e, navigate)} className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full bg-white dark:bg-gray-900" aria-label="Kembali"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Link>
           <h1 className="text-lg font-extrabold">Sensor sendiri</h1>
         </header>
         <p className="rounded-xl bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-900 dark:text-amber-200" data-tidak-model>
