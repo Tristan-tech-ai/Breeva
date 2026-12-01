@@ -7,6 +7,7 @@ import { FIELD_REGIONS, type FieldRegion } from '../field/source';
 import type { WalkRoute } from './client';
 import type { Route, TransportMode } from '../../types';
 import { garisPerjalanan, meterAntara } from './perjalanan';
+import { petunjukBelok } from './petunjuk';
 
 export interface P { lat: number; lng: number }
 
@@ -46,7 +47,8 @@ export function transportFor(m: 'walk' | 'motor'): TransportMode {
 
 /**
  * An on-device route as the app's Route, so the existing walk tracking (progress bar, remaining distance, arrival,
- * walked part of the line) follows its polyline. No turn-by-turn instructions: the device graph has none.
+ * walked part of the line) follows its polyline. M-D16: turn-by-turn directions in Indonesian from the line's shape
+ * (petunjuk.ts; the device graph has no street names).
  */
 export function deviceRouteAsRoute(r: WalkRoute, o: {
   id: string; userId: string; cleanest: boolean; avgAqi: number; points: number; now?: Date;
@@ -62,7 +64,7 @@ export function deviceRouteAsRoute(r: WalkRoute, o: {
     start_point: first,
     end_point: last,
     waypoints,
-    instructions: [],
+    instructions: petunjukBelok(waypoints, r.timeS),
     distance_meters: Math.round(r.lengthM),
     duration_seconds: Math.round(r.timeS),
     avg_aqi: o.avgAqi,

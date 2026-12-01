@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUp,
@@ -9,8 +9,11 @@ import {
   Milestone,
   Flag,
   Navigation,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { RouteInstruction, Coordinate } from '../../types';
+import { teksLisan } from '../../lib/route/petunjuk';
 
 interface TurnByTurnProps {
   instructions: RouteInstruction[];
@@ -36,9 +39,9 @@ function getInstructionIcon(type: number) {
 }
 
 function formatInstructionDistance(meters: number): string {
-  if (meters < 50) return 'now';
-  if (meters < 1000) return `${Math.round(meters)}m`;
-  return `${(meters / 1000).toFixed(1)}km`;
+  if (meters < 50) return 'sekarang';
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
 export default function TurnByTurn({
@@ -72,6 +75,26 @@ export default function TurnByTurn({
     return 0;
   }, [currentPosition, routeWaypoints, instructions]);
 
+  // M-D16: spoken directions in Indonesian, only after the walker turns them on (off by default, kept on this phone)
+  const bisaSuara = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const [suara, setSuara] = useState(() => { try { return localStorage.getItem('breeva_suara_petunjuk') === '1'; } catch { return false; } });
+  const ucapan = instructions[currentStepIndex] ? teksLisan(instructions[currentStepIndex]) : '';
+  useEffect(() => {
+    if (!suara || !bisaSuara || !ucapan) return;
+    try {
+      const u = new SpeechSynthesisUtterance(ucapan);
+      u.lang = 'id-ID';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch { /* no voice on this phone */ }
+  }, [suara, bisaSuara, ucapan, currentStepIndex]);
+  const gantiSuara = () => {
+    const v = !suara;
+    setSuara(v);
+    try { localStorage.setItem('breeva_suara_petunjuk', v ? '1' : '0'); } catch { /* not kept */ }
+    if (!v && bisaSuara) window.speechSynthesis.cancel();
+  };
+
   if (!instructions.length) return null;
 
   const current = instructions[currentStepIndex];
@@ -99,6 +122,12 @@ export default function TurnByTurn({
               {formatInstructionDistance(current.distance)}
             </p>
           </div>
+          {bisaSuara && (
+            <button type="button" onClick={gantiSuara} aria-pressed={suara} aria-label="Suara petunjuk" data-suara-petunjuk
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+              {suara ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+            </button>
+          )}
         </motion.div>
       </AnimatePresence>
 
@@ -109,7 +138,7 @@ export default function TurnByTurn({
           animate={{ opacity: 1 }}
           className="mt-2 flex items-center gap-3 px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-950/80"
         >
-          <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">Then</span>
+          <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">Lalu</span>
           <span className="text-gray-500 dark:text-gray-400">
             {getInstructionIcon(next.type)}
           </span>

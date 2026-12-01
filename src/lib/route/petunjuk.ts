@@ -1,0 +1,101 @@
+/**
+ * M-D16: turn-by-turn directions in Indonesian for a route computed on the phone, from the shape of its line. The phone's
+ * road graph carries no street names, so the directions say the turn and the distance ("Belok kiri, lalu 180 m"), not the
+ * street. A turn is a change of heading of at least BELOK_MIN degrees within BELOK_JENDELA_M metres, measured between the
+ * headings ARAH_M metres before and after the point, so a curving road or a jagged OSM line is not read as a turn. The
+ * codes are those of TurnByTurn.tsx (0 left, 1 right, 2/3 sharp, 4/5 slight, 6 straight, 11 arrival).
+ */
+import type { Coordinate, RouteInstruction } from '../../types';
+
+const R = 6371008.8;
+export const BELOK_MIN = 35;
+export const ARAH_M = 15;
+const BELOK_JENDELA_M = 25;
+const TAJAM = 120;
+const AGAK = 55;
+
+function jarakM(a: Coordinate, b: Coordinate): number {
+  const p1 = (a.lat * Math.PI) / 180, p2 = (b.lat * Math.PI) / 180;
+  const dp = p2 - p1, dl = ((b.lng - a.lng) * Math.PI) / 180;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function arah(a: Coordinate, b: Coordinate): number {
+  const p1 = (a.lat * Math.PI) / 180, p2 = (b.lat * Math.PI) / 180, dl = ((b.lng - a.lng) * Math.PI) / 180;
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** Signed change of heading from h1 to h2 in degrees, -180..180 (positive = to the right). */
+export function beda(h1: number, h2: number): number {
+  return ((h2 - h1 + 540) % 360) - 180;
+}
+
+/** Point at `m` metres along the line from vertex i (backwards when m < 0), as a coordinate. */
+function titikPada(pts: Coordinate[], kum: number[], i: number, m: number): Coordinate {
+  const target = Math.min(kum[kum.length - 1], Math.max(0, kum[i] + m));
+  let j = 1;
+  while (j < pts.length - 1 && kum[j] < target) j++;
+  const seg = kum[j] - kum[j - 1];
+  const f = seg > 0 ? (target - kum[j - 1]) / seg : 0;
+  return { lat: pts[j - 1].lat + f * (pts[j].lat - pts[j - 1].lat), lng: pts[j - 1].lng + f * (pts[j].lng - pts[j - 1].lng) };
+}
+
+/** The turn kind for a signed change of heading (positive = right). */
+export function jenisBelok(d: number): { type: number; teks: string } {
+  const a = Math.abs(d), kanan = d > 0;
+  if (a >= TAJAM) return { type: kanan ? 3 : 2, teks: kanan ? 'Belok tajam ke kanan' : 'Belok tajam ke kiri' };
+  if (a >= AGAK) return { type: kanan ? 1 : 0, teks: kanan ? 'Belok kanan' : 'Belok kiri' };
+  return { type: kanan ? 5 : 4, teks: kanan ? 'Agak ke kanan' : 'Agak ke kiri' };
+}
+
+/** "180 m", "1,2 km" (Indonesian decimals). */
+export function teksJarak(m: number): string {
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
+/**
+ * The directions of a route: a first step ("Jalan lurus ..."), one per turn, and the arrival. `distance` of a step is the
+ * distance from it to the next step; `waypoint_index` the vertex where it happens; `duration` in proportion to distance.
+ */
+export function petunjukBelok(pts: Coordinate[], totalS: number): RouteInstruction[] {
+  if (pts.length < 2) return [];
+  const kum = [0];
+  for (let i = 1; i < pts.length; i++) kum.push(kum[i - 1] + jarakM(pts[i - 1], pts[i]));
+  const total = kum[kum.length - 1];
+  if (!(total > 0)) return [];
+  // candidate turns: heading change measured ARAH_M before and after each vertex
+  const calon: Array<{ i: number; d: number }> = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (kum[i] < ARAH_M || total - kum[i] < ARAH_M / 2) continue;
+    const h1 = arah(titikPada(pts, kum, i, -ARAH_M), pts[i]);
+    const h2 = arah(pts[i], titikPada(pts, kum, i, ARAH_M));
+    const d = beda(h1, h2);
+    if (Math.abs(d) >= BELOK_MIN) calon.push({ i, d });
+  }
+  // one turn per bend: of candidates within BELOK_JENDELA_M of each other keep the sharpest
+  const belok: Array<{ i: number; d: number }> = [];
+  for (const c of calon) {
+    const prev = belok[belok.length - 1];
+    if (prev && kum[c.i] - kum[prev.i] < BELOK_JENDELA_M) { if (Math.abs(c.d) > Math.abs(prev.d)) belok[belok.length - 1] = c; }
+    else belok.push(c);
+  }
+  const titik = [0, ...belok.map((b) => b.i), pts.length - 1];
+  const out: RouteInstruction[] = [];
+  for (let k = 0; k < titik.length - 1; k++) {
+    const i = titik[k], jarak = kum[titik[k + 1]] - kum[i];
+    const step = k === 0 ? { type: 6, teks: 'Jalan lurus' } : jenisBelok(belok[k - 1].d);
+    out.push({ text: step.teks, distance: Math.round(jarak), duration: Math.round((totalS * jarak) / total), type: step.type, waypoint_index: i });
+  }
+  out.push({ text: 'Sampai di tujuan', distance: 0, duration: 0, type: 11, waypoint_index: pts.length - 1 });
+  return out;
+}
+
+/** What the phone says for a step: the turn, then how far to walk after it ("Belok kiri, lalu 180 meter"). */
+export function teksLisan(i: RouteInstruction): string {
+  if (i.type === 11 || i.distance < 50) return i.text;
+  const jarak = i.distance < 1000 ? `${Math.round(i.distance / 10) * 10} meter` : `${(i.distance / 1000).toFixed(1).replace('.', ',')} kilometer`;
+  return `${i.text}, lalu ${jarak}`;
+}
