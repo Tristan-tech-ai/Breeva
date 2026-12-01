@@ -23,6 +23,7 @@ describe('kab/kota of a city page (N-143)', () => {
     const src = readFileSync('src/pages/CityAirPage.tsx', 'utf8');
     expect(src).toContain('data-latar-kota');
     expect(src).toMatch(/TINGKAT_NILAI\[l\.t\]/);
-    expect(src).toMatch(/\) : currentAQI && <AQICard/);
+    // M-D09: the fallback card shows only a reading taken after this city opened
+    expect(src).toContain(') : (() => { const d = bacaanUntukKota(bacaan, slug, { lat: city.lat, lng: city.lng }); return d && <AQICard data={d} />; })()}');
   });
 });

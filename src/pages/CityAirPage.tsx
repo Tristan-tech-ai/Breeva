@@ -13,6 +13,7 @@ import { kabKotaDiTitik, latarSini, muatIndeksKabKota, TINGKAT_NILAI, tingkatCat
 import type { LatarFile } from '../lib/nasional/latar';
 import { pm25Category } from '../lib/ispu';
 import { kembali } from '../lib/kembali';
+import { bacaanUntukKota, type BacaanKota } from '../lib/bacaanKota';
 
 const LeafletMap = lazy(() => import('../components/map/LeafletMap'));
 
@@ -20,10 +21,15 @@ export default function CityAirPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const isDark = useIsDark();
-  const currentAQI = useMapStore((s) => s.currentAQI);
   // The value card follows the map: field reading for the centre when the area has a field, else the API.
   const onViewChange = useCallback((c: Coordinate) => { void useMapStore.getState().fetchAreaReading(c); }, []);
   const city = slug ? CITY_BY_SLUG[slug] : undefined;
+  // M-D09: only a reading that arrives after this city's page opened (the store may still hold the previous city's)
+  const [bacaan, setBacaan] = useState<BacaanKota | null>(null);
+  useEffect(() => {
+    if (!slug) return;
+    return useMapStore.subscribe((s, prev) => { if (s.currentAQI && s.currentAQI !== prev.currentAQI) setBacaan({ slug, data: s.currentAQI }); });
+  }, [slug]);
   // N-143: the value card reads the same national background of the city's kab/kota as /pantau (measured or indicative)
   const [kab, setKab] = useState<KabKota | null>(null);
   const [latar, setLatar] = useState<LatarFile | null>(null);
@@ -96,7 +102,7 @@ export default function CityAirPage() {
             <p className="mt-1 text-2xl font-extrabold text-gray-900 dark:text-white">{Math.round(l.v).toLocaleString('id-ID')} <span className="text-sm font-semibold">µg/m³ PM2,5</span>{kat && <span className="ml-2 text-sm font-semibold" style={{ color: kat.color }}>{kat.name}</span>}</p>
             <p className="mt-1 text-xs text-gray-600 dark:text-gray-300"><b>{TINGKAT_NILAI[l.t]}</b> · {tingkatCatatan(l.t, l.s)} · sama dengan halaman Pemantauan</p>
           </Link>
-        ) : currentAQI && <AQICard data={currentAQI} />}
+        ) : (() => { const d = bacaanUntukKota(bacaan, slug, { lat: city.lat, lng: city.lng }); return d && <AQICard data={d} />; })()}
 
         {/* Quick facts */}
         <div className="grid grid-cols-3 gap-3">
