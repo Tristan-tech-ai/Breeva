@@ -257,6 +257,8 @@ export default function ExploreMapPage() {
           <div className="space-y-2" data-panel-rute>
             <SchoolPicker region={pickRegion(region)} value={schoolDest} onChange={setSchoolDest} />
             {fromHere.note && <p className="text-[12px] text-teal-800 dark:text-teal-300">{fromHere.note}</p>}
+            {/* M-F136: with a destination and no position yet, the location button is named next to "ketuk peta" */}
+            {!located && schoolDest && <p className="text-[12px] text-teal-800 dark:text-teal-300" data-ajak-lokasi>Atau tekan "Pakai lokasiku" di peta untuk berangkat dari tempatmu sekarang.</p>}
             <WalkRouteCards state={walkState} mode={routeMode} onMode={setRouteMode} depart={depart} onDepart={setDepart} />
           </div>
         )}

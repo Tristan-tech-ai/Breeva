@@ -86,3 +86,12 @@ describe('Beranda starts from the GPS position also outside the destination regi
     expect(routeStartFromGps(null, kuta, 25)).toBeNull();
   });
 });
+
+// M-F136: on /peta, a chosen destination without a position names the "Pakai lokasiku" button
+describe('/peta names the location button while waiting for a start (M-F136)', async () => {
+  const { readFileSync } = await import('node:fs');
+  it('shows the hint only before the position is used', () => {
+    const src = readFileSync('src/pages/ExploreMapPage.tsx', 'utf8');
+    expect(src).toMatch(/\{!located && schoolDest && <p[^>]*data-ajak-lokasi>Atau tekan "Pakai lokasiku" di peta/);
+  });
+});
