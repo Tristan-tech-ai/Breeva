@@ -249,7 +249,7 @@ export default function ExploreMapPage() {
                 <button
                   key={p.id}
                   onClick={() => setPollutant(p.id)}
-                  disabled={!tersedia.polutan.has(p.id)}
+                  disabled={!bisaPolutan(tersedia, p.id, roadDisplayMode)}
                   aria-pressed={pollutant === p.id}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 disabled:line-through ${
                     pollutant === p.id

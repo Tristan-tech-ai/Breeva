@@ -60,3 +60,11 @@ describe('Beranda: panel lapisan mengikuti peta yang digeser (M-F102)', () => {
     expect(src).not.toMatch(/tersediaDiPeta\(FIELD_STATIC, FIELD_STATIC && !fieldRegionOf\(center\)\)/);
   });
 });
+
+describe('/peta: tombol polutan memakai aturan yang sama dengan panel (M-F103)', () => {
+  it('NO2 nonaktif saat Udara total di luar pilot', () => {
+    const src = readFileSync('src/pages/ExploreMapPage.tsx', 'utf8');
+    expect(src).toMatch(/disabled=\{!bisaPolutan\(tersedia, p\.id, roadDisplayMode\)\}/);
+    expect(src).not.toMatch(/disabled=\{!tersedia\.polutan\.has\(p\.id\)\}/);
+  });
+});
