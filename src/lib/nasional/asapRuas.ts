@@ -34,17 +34,19 @@ export const JAM_LALIN: Record<number, number> = {
   12: 1.15, 13: 1.10, 14: 0.85, 15: 0.90, 16: 1.20, 17: 1.50, 18: 1.60, 19: 1.30, 20: 1.10, 21: 0.80, 22: 0.55, 23: 0.30,
 };
 
-export interface RuasAsap { coords: Array<[number, number]>; k: number; nox: number; pm25: number }
+export interface RuasAsap { coords: Array<[number, number]>; k: number; nox: number; pm25: number; o: number }
 
 /** Every line of the tiles as an exhaust source at this hour (one line = one road piece). */
-export function sumberNasional(lines: MvtLine[], hourLocal: number): { sources: ExhaustSource[]; kelas: number[] } {
-  const coords: Array<Array<[number, number]>> = [], kelas: number[] = [];
-  for (const f of lines) for (const l of f.lines) { coords.push(l); kelas.push(Number(f.props.k) || 7); }
+export function sumberNasional(lines: MvtLine[], hourLocal: number): { sources: ExhaustSource[]; kelas: number[]; arah: number[] } {
+  const coords: Array<Array<[number, number]>> = [], kelas: number[] = [], arah: number[] = [];
+  // M-D20: the OSM one-way flag of the road tiles (ekstrak_jalan.py: 1 along the line, -1 against it, 0 both ways)
+  for (const f of lines) for (const l of f.lines) { coords.push(l); kelas.push(Number(f.props.k) || 7); const o = Number(f.props.o); arah.push(o === 1 || o === -1 ? o : 0); }
   const hw = kelas.map((k) => KODE_KELAS[k] ?? 'residential');
   const share = splitCarriagewayShare(coords, hw);
   const diurnal = JAM_LALIN[hourLocal] ?? 1;
   return {
     kelas,
+    arah,
     sources: coords.map((c, i) => {
       const v = VOLUME_KELAS[hw[i]] ?? VOLUME_KELAS.residential;
       return { coords: c, vehPerHour: v.veh * diurnal * v.factor * share[i], mod: 1, halfW: mixingHalfWidth(v.width), major: isMajor(hw[i]) };
@@ -67,5 +69,5 @@ export function asapUbin(centre: MvtLine[], neighbours: MvtLine[], hourLocal: nu
     return { wind: ws, stability: urbanStability(pasquillClass(ws, hourLocal, 0.5) as Stability, hourLocal) };
   };
   const r = exhaustAt(all.sources, receptors, met);
-  return r.map((x, i) => ({ coords: all.sources[i].coords as Array<[number, number]>, k: all.kelas[i], nox: Math.round(x.nox * 100) / 100, pm25: Math.round(x.pm25 * 1000) / 1000 }));
+  return r.map((x, i) => ({ coords: all.sources[i].coords as Array<[number, number]>, k: all.kelas[i], nox: Math.round(x.nox * 100) / 100, pm25: Math.round(x.pm25 * 1000) / 1000, o: all.arah[i] }));
 }

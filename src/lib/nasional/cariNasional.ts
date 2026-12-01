@@ -45,7 +45,8 @@ export function ruteMotorNasional(g: GrafNasional, s: number, t: number): { rout
     const routes = withinBudget(wg, s, t, {
       speed: MOTOR_TOP_SPEED,
       speedOf: (e) => kecepatanMotor(g, e),
-      allowed: (e) => !LOKAL.has(KODE_KELAS[g.kelas[e]] ?? '') || dekat[g.target[e]] === 1,
+      // M-D20: never against a one-way road (as in the pilot regions); local streets only near the ends
+      allowed: (e) => g.searah[e] === 1 && (!LOKAL.has(KODE_KELAS[g.kelas[e]] ?? '') || dekat[g.target[e]] === 1),
       exposureOf: (e) => xOf(e) / ref,
       tambahS: MOTOR_TAMBAH_S,
     });

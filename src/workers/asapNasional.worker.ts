@@ -22,7 +22,7 @@ import { walkExhaust } from '../lib/route/walkExhaust';
 import type { WalkRoute } from '../lib/route/client';
 
 export interface AsapReq { id: number; base: string; tiles: Array<[number, number, number]>; hourLocal: number; hourKey: string }
-export interface AsapTile { key: string; coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array; ms: number; cache: boolean }
+export interface AsapTile { key: string; coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array; o: Int8Array; ms: number; cache: boolean }
 export interface RuteReq {
   type: 'rute'; id: number; base: string; hourLocal: number; hourKey: string;
   from: { lat: number; lng: number }; to: { lat: number; lng: number };
@@ -81,18 +81,19 @@ async function hitungUbin(z: number, x: number, y: number, hourLocal: number, ho
   const key = `${z}/${x}/${y}@${hourKey}`;
   try {
     const hit = await (await store()).get('ubin', key);
-    if (hit) return { ...(hit as Saved), ms: performance.now() - t0, cache: true };
+    // M-D20: records kept before the one-way flag was added are computed again
+    if (hit && (hit as Partial<Saved>).o) return { ...(hit as Saved), ms: performance.now() - t0, cache: true };
   } catch { /* private mode: compute */ }
   const wind = await windP;
   const [centre, ...around] = await Promise.all(blokSembilan(z, x, y).map(([zz, xx, yy]) => tile(zz, xx, yy)));
   const r = asapUbin(centre, around.flat(), hourLocal, wind, windHour(wind));
   const n = r.reduce((a, s) => a + s.coords.length, 0);
-  const coords = new Float32Array(n * 2), offs = new Uint32Array(r.length + 1), nox = new Float32Array(r.length), k = new Uint8Array(r.length);
+  const coords = new Float32Array(n * 2), offs = new Uint32Array(r.length + 1), nox = new Float32Array(r.length), k = new Uint8Array(r.length), ow = new Int8Array(r.length);
   let o = 0;
-  r.forEach((s, i) => { offs[i] = o; for (const [lon, lat] of s.coords) { coords[2 * o] = lon; coords[2 * o + 1] = lat; o++; } nox[i] = s.nox; k[i] = s.k; });
+  r.forEach((s, i) => { offs[i] = o; for (const [lon, lat] of s.coords) { coords[2 * o] = lon; coords[2 * o + 1] = lat; o++; } nox[i] = s.nox; k[i] = s.k; ow[i] = s.o; });
   offs[r.length] = o;
-  const out: AsapTile = { key, coords, offs, nox, k, ms: performance.now() - t0, cache: false };
-  try { await (await store()).put('ubin', { key, coords, offs, nox, k }); } catch { /* not kept */ }
+  const out: AsapTile = { key, coords, offs, nox, k, o: ow, ms: performance.now() - t0, cache: false };
+  try { await (await store()).put('ubin', { key, coords, offs, nox, k, o: ow }); } catch { /* not kept */ }
   return out;
 }
 
@@ -156,7 +157,7 @@ self.onmessage = async (ev: MessageEvent<AsapReq | RuteReq | { type: 'jalan'; po
   for (const [z, x, y] of (ev.data as AsapReq).tiles) {
     const out = await hitungUbin(z, x, y, hourLocal, hourKey);
     if (out.cache) (self as unknown as Worker).postMessage({ id, tile: out });
-    else (self as unknown as Worker).postMessage({ id, tile: out }, [out.coords.buffer, out.offs.buffer, out.nox.buffer, out.k.buffer]);
+    else (self as unknown as Worker).postMessage({ id, tile: out }, [out.coords.buffer, out.offs.buffer, out.nox.buffer, out.k.buffer, out.o.buffer]);
   }
   (self as unknown as Worker).postMessage({ id, done: true });
 };
