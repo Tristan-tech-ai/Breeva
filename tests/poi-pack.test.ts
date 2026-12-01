@@ -16,7 +16,7 @@ const PACK: PoiPackFile = {
 
 describe('POI packs', () => {
   it('serves one pack per region under tiles/poi/<release>/', () => {
-    expect(poiPackUrl('https://cdn.test', 'kota_bogor')).toBe('https://cdn.test/tiles/poi/2026-10-21.1/kota_bogor.json');
+    expect(poiPackUrl('https://cdn.test', 'kota_bogor')).toBe('https://cdn.test/tiles/poi/2026-10-21.2/kota_bogor.json');
   });
 
   it('decodes names, categories with their parents, coordinates and addresses', () => {
@@ -58,7 +58,7 @@ describe('POI packs', () => {
     const bad = (async () => { fails++; throw new Error('offline'); }) as never;
     await expect(loadPoiPack('https://b.test', 'kota_bogor', bad)).rejects.toThrow('offline');
     await expect(loadPoiPack('https://b.test', 'kota_bogor', bad)).rejects.toThrow('offline');
-    expect(fails).toBe(2);
+    expect(fails).toBe(4); // M-D10: each load tries the current release, then the older one a saved region may hold
   });
 
   it('searches names offline: start of name, then start of a word, then anywhere; nearest first within a rank (F1-71)', () => {

@@ -7,15 +7,18 @@
 import type { POI } from './poi-api';
 import { ROUTE_CACHE, cachedBytes } from './route/assets';
 
-// .1 = pack revision 19 Nov (X-W41: mislocated institutions dropped); Overture release 2026-10-21.0
-export const POI_RELEASE = '2026-10-21.1';
+// .1 = pack revision 19 Nov (X-W41: mislocated institutions dropped); .2 = 2 Dec (M-D10: train stations and government
+// offices from Overture and OSM, which the search used to add from poiTambahan.ts); Overture release 2026-10-21.0
+export const POI_RELEASE = '2026-10-21.2';
+/** M-D10: a region saved for offline use before an update holds an older pack; it is read when the current one cannot be. */
+export const POI_RELEASE_LAMA = ['2026-10-21.1'];
 export const POI_ATTRIBUTION = 'Tempat: <a href="https://overturemaps.org">Overture Maps</a> (Meta, Microsoft, Foursquare, AllThePlaces dkk.) dan &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 /** One pack as stored: [name, category index, lat*1e5, lng*1e5, address]. */
 export interface PoiPackFile { format: 'breeva_poi'; v: 1; region: string; release: string; cats: string[]; pois: Array<[string, number, number, number, string]> }
 
-export function poiPackUrl(base: string, region: string): string {
-  return `${base}/tiles/poi/${POI_RELEASE}/${region}.json`;
+export function poiPackUrl(base: string, region: string, release = POI_RELEASE): string {
+  return `${base}/tiles/poi/${release}/${region}.json`;
 }
 
 /** The pack as POI objects (types: the category and its parents, as the Geoapify results carried them). */
@@ -84,6 +87,12 @@ const gabungan = new WeakMap<POI[], POI[]>();
 export async function denganTambahan(pois: POI[], region: string): Promise<POI[]> {
   const ada = gabungan.get(pois);
   if (ada) return ada;
+  // M-D10: packs from 2 Dec carry stations and government offices themselves; only an older pack (saved offline before
+  // the update) still needs these places
+  if (pois.some((p) => p.subcategory === 'service.government' || p.subcategory === 'public_transport.train')) {
+    gabungan.set(pois, pois);
+    return pois;
+  }
   const { TEMPAT_TAMBAHAN } = await import('./poiTambahan');
   const g = [...pois, ...tambahanPoi(region, TEMPAT_TAMBAHAN[region] ?? [])];
   gabungan.set(pois, g);
@@ -177,7 +186,12 @@ export function loadPoiPack(base: string, region: string, fetchBytes: typeof cac
   const url = poiPackUrl(base, region);
   let p = loaded.get(url);
   if (!p) {
-    p = fetchBytes(url, { cacheFirst: true }).then((b) => siapkanPack(JSON.parse(new TextDecoder().decode(b)) as PoiPackFile));
+    const baca = (u: string) => fetchBytes(u, { cacheFirst: true }).then((b) => siapkanPack(JSON.parse(new TextDecoder().decode(b)) as PoiPackFile));
+    // M-D10: without internet, a region saved before the pack update still has the older release in its cache
+    p = baca(url).catch(async (e) => {
+      for (const r of POI_RELEASE_LAMA) { try { return await baca(poiPackUrl(base, region, r)); } catch { /* next */ } }
+      throw e;
+    });
     p.catch(() => loaded.delete(url)); // a failed load may be tried again later
     loaded.set(url, p);
   }

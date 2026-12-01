@@ -65,6 +65,10 @@ CATEGORY = {
     "swimming_pool": "leisure.swimming", "sport_or_fitness_facility": "leisure.sport",
     "museum": "entertainment.museum", "movie_theater": "entertainment.cinema", "art_gallery": "entertainment.culture",
     "historic_site": "tourism.sights", "public_transit_facility_or_service": "public_transport.bus",
+    # M-D10 (2 Dec 2026): stations and government offices, which the search had to add from OSM (src/lib/poiTambahan.ts).
+    # Read from the local Overture copy: train_station (Stasiun Bogor 0.96), government_office (823 at >= 0.6), courthouse;
+    # community_and_government and government_department are left out (monuments, cemeteries, clinics filed there).
+    "train_station": "public_transport.train", "government_office": "service.government", "courthouse": "service.government",
 }
 
 # Indonesian name keywords that decide the category (public facilities), checked at the start of the name
@@ -83,6 +87,9 @@ NAME_RULES = [
     (r"^pasar\b", "commercial.marketplace"),
     (r"^(taman|lapangan)\b", "leisure.park"),
     (r"^atm\b", "service.financial.atm"),
+    # M-D10: offices named by what they are (Overture files some as real_estate_service); "Stasiun ..." is NOT a rule here
+    # because shops and restaurants use the word ("Stasiun Tas", "Stasiun Kerang")
+    (r"^(balai ?kota|kantor (bupati|wali ?kota|camat|kecamatan|kelurahan|lurah|desa|perbekel|gubernur)|dprd|pemkot|pemkab)\b", "service.government"),
     (r"^bank\b", "service.financial.bank"),
 ]
 
@@ -113,6 +120,8 @@ OSM_TAG = {
     ("amenity", "bank"): "service.financial.bank", ("amenity", "atm"): "service.financial.atm", ("amenity", "fuel"): "service.vehicle.fuel",
     ("amenity", "police"): "service.police", ("amenity", "cinema"): "entertainment.cinema", ("amenity", "marketplace"): "commercial.marketplace",
     ("amenity", "bus_station"): "public_transport.bus",
+    ("railway", "station"): "public_transport.train", ("railway", "halt"): "public_transport.train",
+    ("office", "government"): "service.government",
     ("shop", "supermarket"): "commercial.supermarket", ("shop", "convenience"): "commercial.convenience", ("shop", "mall"): "commercial.shopping_mall",
     ("shop", "department_store"): "commercial.department_store", ("shop", "clothes"): "commercial.clothing", ("shop", "electronics"): "commercial.electronics",
     ("shop", "mobile_phone"): "commercial.electronics", ("shop", "hardware"): "commercial.hardware", ("shop", "doityourself"): "commercial.hardware",
@@ -125,6 +134,7 @@ OSM_TAG = {
     ("leisure", "park"): "leisure.park", ("leisure", "playground"): "leisure.playground", ("leisure", "garden"): "leisure.garden",
     ("leisure", "fitness_centre"): "leisure.fitness", ("leisure", "sports_centre"): "leisure.sport", ("leisure", "swimming_pool"): "leisure.swimming",
 }
+BALAI = re.compile(r"balai ?kota|kantor|kecamatan|kelurahan|\bdesa\b|bupati|wali ?kota|dprd|pemkot|pemkab", re.I)
 RELIGION = {"muslim": "religion.place_of_worship.islam", "hindu": "religion.place_of_worship.hinduism",
             "christian": "religion.place_of_worship.christianity", "buddhist": "religion.place_of_worship.buddhism"}
 
@@ -132,7 +142,10 @@ RELIGION = {"muslim": "religion.place_of_worship.islam", "hindu": "religion.plac
 def osm_category(tags):
     if tags.get("amenity") == "place_of_worship":
         return RELIGION.get(tags.get("religion", ""), "religion.place_of_worship")
-    for k in ("amenity", "shop", "tourism", "leisure"):
+    # M-D10: amenity=townhall also covers community and sports halls, so only a name that says what it is counts
+    if tags.get("amenity") == "townhall":
+        return "service.government" if BALAI.search(tags.get("name", "")) else None
+    for k in ("railway", "office", "amenity", "shop", "tourism", "leisure"):
         c = OSM_TAG.get((k, tags.get(k, "")))
         if c:
             return c
@@ -149,7 +162,8 @@ def osm_places(s, w, n, e):
     box = f"({s},{w},{n},{e})"
     leis = 'nwr[name][leisure~"^(park|playground|garden|fitness_centre|sports_centre|swimming_pool)$"]'
     q = (f"[out:json][timeout:180];(nwr[name][amenity]{box};nwr[name][shop]{box};nwr[name][tourism]{box};"
-         f"{leis}{box};nwr[name][healthcare]{box};);out center tags;")
+         f"{leis}{box};nwr[name][healthcare]{box};"
+         f'nwr[name][railway~"^(station|halt)$"]{box};nwr[name][office=government]{box};);out center tags;')
     import os
     cache = os.path.join(OUT, f"osm_{s}_{w}_{n}_{e}.json".replace("-", "m"))
     js = None
@@ -178,6 +192,8 @@ def osm_places(s, w, n, e):
         cat = osm_category(tags) or name_category(name)  # OSM tags are curated: they come first
         if not name or lat is None or not cat:
             continue
+        if cat == "public_transport.train" and not name.lower().startswith("stasiun"):
+            name = f"Stasiun {name}"  # as people type it ("Stasiun Bogor"); OSM names the station "Bogor"
         addr = " ".join(x for x in [tags.get("addr:street", ""), tags.get("addr:housenumber", "")] if x).strip()
         out.append({"name": name, "cat": cat, "lat": lat, "lng": lng, "addr": addr, "confidence": 2.0, "src": "osm", "ds": ["OpenStreetMap"]})
     return out
