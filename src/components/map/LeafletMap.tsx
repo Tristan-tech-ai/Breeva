@@ -208,7 +208,8 @@ function MapController({
   routeDest,
   routeDepart,
   routeStart,
-}: Pick<LeafletMapProps, 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
+  initialCenter,
+}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
   const map = useMap();
   const {
     center,
@@ -248,7 +249,13 @@ function MapController({
 
   // Start from where the map really is, not from the store: the store centre can change between the map being
   // created and this controller mounting (e.g. a page setting its start area), and that change must still move the map.
-  const prevCenterRef = useRef<Coordinate>((() => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; })());
+  // M-F114: a page that opened the map at its own view (Beranda's last view after Back) keeps it: the store centre at that
+  // moment counts as already shown, so only a later change (Pakai lokasiku, a search result) moves the map. Without it the
+  // first run flew Beranda from Karangasem back to the region's home.
+  const prevCenterRef = useRef<Coordinate>((() => {
+    if (initialCenter) return { lat: center.lat, lng: center.lng };
+    const c = map.getCenter(); return { lat: c.lat, lng: c.lng };
+  })());
   const userMarkerRef = useRef<L.Marker | null>(null);
   const destMarkerRef = useRef<L.Marker | null>(null);
   const routeLayerRef = useRef(L.layerGroup());
@@ -747,6 +754,7 @@ export default function LeafletMap({
           routeDest={routeDest}
           routeDepart={routeDepart}
           routeStart={routeStart}
+          initialCenter={initialCenter}
         />
       </MapContainer>
       {FIELD_STATIC && <KartuRuas wadah={wadah} />}
