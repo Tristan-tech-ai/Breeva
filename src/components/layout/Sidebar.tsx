@@ -87,6 +87,8 @@ const menuSections = [
     items: [
       { icon: Lightbulb, label: 'Tips udara bersih', path: '/eco-tips', color: 'text-amber-500' },
       { icon: HelpCircle, label: 'Bantuan & masukan', path: '/help', color: 'text-blue-500' },
+      // M-K52: data freshness and the offline save (Simpan untuk tanpa internet) from inside the app
+      { icon: Clock, label: 'Status data dan tanpa internet', path: '/status', color: 'text-sky-700' },
       { icon: Info, label: 'Tentang Breeva', path: '/about', color: 'text-gray-500 dark:text-gray-400' },
     ],
   },

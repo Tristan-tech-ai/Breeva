@@ -25,3 +25,11 @@ describe('app menu lists the pages for local government (M-F137)', () => {
     expect(sb).not.toMatch(/font-medium text-red-500/);
   });
 });
+
+// M-K52: the status page (data freshness, save for offline) is reachable from the app menu
+describe('app menu links the status page (M-K52)', () => {
+  it('lists Status data dan tanpa internet', () => {
+    const sb = readFileSync('src/components/layout/Sidebar.tsx', 'utf8');
+    expect(sb).toMatch(/label: 'Status data dan tanpa internet', path: '\/status'/);
+  });
+});
