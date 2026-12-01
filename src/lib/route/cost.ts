@@ -114,14 +114,15 @@ export const DENDA_SATU_ARAH_S_PER_M = 10;
 /**
  * Motor route with the zona napas, widening the access zone (500 m, then 1500 m) when the start or destination lies
  * deeper in local streets than that. accessM says which zone was needed.
- * M-F120: the route keeps to the one-way mask. When no route does (the start or destination sits in a pocket the mask
- * closes: the graph lacks a link the one-way system relies on, or OpenStreetMap's tags are partial), the closed directions
- * stay usable at DENDA_SATU_ARAH_S_PER_M a metre, so a trip that had a route before still has one with as few metres
- * against a one-way as possible; melawanArahM says how many, for the card to tell the rider.
+ * M-F120: the route keeps to the one-way mask.
+ * M-F139 (Tristan 1 Des: "harus nol"; as Valhalla, which never relaxes one-way rules and answers "no path" instead): when no
+ * route keeps to the mask, there is no route (null). Only with izinkanLawan (the worker's diagnosis of a failed trip, never
+ * a shown route) the closed directions stay usable at DENDA_SATU_ARAH_S_PER_M a metre, and melawanArahM says how many
+ * metres any route here would have to ride against a one-way, for the card to say why there is none.
  */
 export function motorRoute(
   route: (g: WalkGraph, s: number, t: number, w: number, o: SearchOptions) => import('./router').RouteResult | null,
-  g: WalkGraph, mode: Mode, s: number, t: number, inp: CostInputs, emergency = false,
+  g: WalkGraph, mode: Mode, s: number, t: number, inp: CostInputs, emergency = false, izinkanLawan = false,
 ): { route: import('./router').RouteResult; accessM: number; melawanArahM: number } | null {
   const tryAll = (x: CostInputs) => {
     for (const accessM of [ACCESS_M, 1500]) {
@@ -131,7 +132,7 @@ export function motorRoute(
     return null;
   };
   const legal = tryAll(inp);
-  if (legal || !inp.satuArah) return legal && { ...legal, melawanArahM: 0 };
+  if (legal || !inp.satuArah || !izinkanLawan) return legal && { ...legal, melawanArahM: 0 };
   const mask = inp.satuArah;
   const r = tryAll({ ...inp, satuArahDenda: true });
   if (!r) return null;

@@ -76,6 +76,15 @@ export function satuArahText(m: number | undefined): string | null {
   return `Sekitar ${r.toLocaleString('id-ID')} m rute ini melawan arah jalan satu arah karena data jalan kami tidak menemukan jalan lain; ikuti rambu di lapangan`;
 }
 
+/**
+ * M-F139: why a motor trip has no route: every way from here rides against a one-way for about m metres. Breeva shows
+ * no such route (as Valhalla); the rider moves the start or destination, or walks the motorbike that part.
+ */
+export function tanpaRuteTaatText(m: number): string {
+  const r = Math.max(10, Math.round(m / 10) * 10);
+  return `Tidak ada rute motor yang taat jalan satu arah menurut data jalan kami: setiap jalan dari titik ini harus melawan arah sekitar ${r.toLocaleString('id-ID')} m, dan rute seperti itu tidak kami tampilkan. Geser titik berangkat atau tujuan ke jalan di dekatnya, atau tuntun motormu di bagian itu.`;
+}
+
 /** Fastest orange, cleanest teal, the rest slate: none of them an ISPU colour (Sedang is blue), drawn on a white casing. */
 export const ROUTE_COLORS = { fastest: '#c2410c', cleanest: '#0f766e', other: '#475569' } as const;
 

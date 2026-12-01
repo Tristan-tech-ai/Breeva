@@ -14,7 +14,8 @@ import { sameRoute } from '../lib/route/sameRoute';
 import { decodeShapes } from '../lib/route/shapeCodec';
 import { WalkGraph } from '../lib/route/walkGraph';
 import { NodeIndex, route, type RouteResult } from '../lib/route/router';
-import { motorNode } from '../lib/route/cost';
+import { motorNode, motorRoute } from '../lib/route/cost';
+import { tanpaRuteTaatText } from '../lib/route/summary';
 import { localTimeToMs, motorRouteAt, schoolEdges, type SchoolFile, type SchoolZone } from '../lib/route/schoolZone';
 import { HargaIndex } from '../lib/field/harga';
 import { cachedBytes, type DownloadMeter } from '../lib/route/assets';
@@ -130,7 +131,12 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
     const zone = schoolZone(g);
     const two = motorRouteAt(route, g, 'motor', s, t, inp, zone, at);
     const emer = motorRouteAt(route, g, 'motor', s, t, inp, zone, at, true);
-    if (!two || !emer) throw new Error('tidak ada rute kendaraan yang menghormati zona napas');
+    if (!two || !emer) {
+      // M-F139: no route keeps to the one-way roads: say how many metres any route would ride against them (not shown)
+      const lawan = motorRoute(route, g, 'motor', s, t, inp, true, true);
+      if (lawan && lawan.melawanArahM > 0) throw new Error(tanpaRuteTaatText(lawan.melawanArahM));
+      throw new Error('tidak ada rute kendaraan yang menghormati zona napas');
+    }
     // while the zone is on, the same two searches without it say what the zone costs (F3-09)
     const costOf = (withZone: RouteResult, emergency: boolean) => {
       const free = motorRouteAt(route, g, 'motor', s, t, inp, null, at, emergency);
