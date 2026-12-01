@@ -167,7 +167,9 @@ export default function HomePage() {
   const [showAQIOverlay, setShowAQIOverlay] = useState(setelanAwal.overlay);
   const [showAQIStations, setShowAQIStations] = useState(setelanAwal.stasiun);
   const [showPOIs, setShowPOIs] = useState(setelanAwal.tempat);
-  const [highlightGreen, setHighlightGreen] = useState(setelanAwal.hijau);
+  // M-F138: the green-space highlight left the layer panel for wind arrows; a saved 'on' no longer applies
+  const highlightGreen = false;
+  const [showAngin, setShowAngin] = useState(setelanAwal.angin);
   const [pollutantPilih, setPollutant] = useState<PollutantType>(setelanAwal.polutan);
   const [forecastHour, setForecastHour] = useState(0);
   // M-U07: optional fire and sensor-point layers (off by default)
@@ -182,9 +184,9 @@ export default function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mapStyle, setMapStyle] = useState<'voyager' | 'osm' | 'satellite'>(setelanAwal.gaya);
   useEffect(() => {
-    simpanSetelan({ overlay: showAQIOverlay, stasiun: showAQIStations, tempat: showPOIs, hijau: highlightGreen, api: showTitikApi,
-      sensor: showTitikSensor, polutan: pollutantPilih, mode: modePilih, gaya: mapStyle });
-  }, [showAQIOverlay, showAQIStations, showPOIs, highlightGreen, showTitikApi, showTitikSensor, pollutantPilih, modePilih, mapStyle]);
+    simpanSetelan({ overlay: showAQIOverlay, stasiun: showAQIStations, tempat: showPOIs, hijau: false, api: showTitikApi,
+      sensor: showTitikSensor, angin: showAngin, polutan: pollutantPilih, mode: modePilih, gaya: mapStyle });
+  }, [showAQIOverlay, showAQIStations, showPOIs, showTitikApi, showTitikSensor, showAngin, pollutantPilih, modePilih, mapStyle]);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [showLayersSheet, setShowLayersSheet] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -344,6 +346,7 @@ export default function HomePage() {
           showAQIOverlay={showAQIOverlay}
           showAQIStations={showAQIStations}
           showTitikApi={showTitikApi}
+          showAngin={showAngin}
           showTitikSensor={showTitikSensor}
           showPOIs={showPOIs}
           highlightGreen={highlightGreen}
@@ -1004,8 +1007,8 @@ export default function HomePage() {
         onTitikSensorToggle={() => setShowTitikSensor((v) => !v)}
         showPOIs={showPOIs}
         onPOIsToggle={() => setShowPOIs(!showPOIs)}
-        showGreenHighlight={highlightGreen}
-        onGreenHighlightToggle={() => setHighlightGreen(!highlightGreen)}
+        showAngin={showAngin}
+        onAnginToggle={() => setShowAngin((v) => !v)}
         currentAQI={currentAQI}
         pollutant={pollutant}
         onPollutantChange={setPollutant}

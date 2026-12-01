@@ -36,6 +36,7 @@ import { onFirstDraw, petaDasarMenunggu } from '../../lib/field/firstDraw';
 import { PETA_HEMAT, PETA_MIN_ZOOM } from '../../lib/mapPerf';
 import KartuRuas from './KartuRuas';
 import { useTitikApiPeta, useTitikSensorPeta } from './LapisanAplikasi';
+import { useAnginPeta } from './LapisanAngin';
 import { lipatAtribusi } from '../../lib/map/lipatAtribusi';
 import { kartuTerbuka, tutupKartu } from '../../lib/field/kartu';
 import { useNavigate } from 'react-router-dom';
@@ -144,6 +145,8 @@ interface LeafletMapProps {
   showTitikApi?: boolean;
   /** M-U07: next sensor points of the pilot regions */
   showTitikSensor?: boolean;
+  /** M-F138: wind arrows (in-app map) */
+  showAngin?: boolean;
   showPOIs?: boolean;
   showMerchants?: boolean;
   highlightGreen?: boolean;
@@ -191,6 +194,7 @@ function MapController({
   showAQIStations,
   showTitikApi,
   showTitikSensor,
+  showAngin,
   showPOIs,
   showMerchants,
   highlightGreen,
@@ -209,7 +213,7 @@ function MapController({
   routeDepart,
   routeStart,
   initialCenter,
-}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
+}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showAngin' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
   const map = useMap();
   const {
     center,
@@ -576,6 +580,7 @@ function MapController({
   // M-U07: optional layers of the in-app map
   useTitikApiPeta(map, !!showTitikApi);
   useTitikSensorPeta(map, !!showTitikSensor);
+  useAnginPeta(map, !!showAngin, !!isDarkMode);
   // M-U05: attribution visible at load, folded to (i) after 5 s or the first touch
   useEffect(() => lipatAtribusi(map), [map]);
   // M-F103: outside the pilot exhaust and Udara total are computed on the phone (indicative); the page already turned
@@ -659,6 +664,7 @@ export default function LeafletMap({
   showAQIStations = false,
   showTitikApi = false,
   showTitikSensor = false,
+  showAngin = false,
   showPOIs = true,
   showMerchants = true,
   highlightGreen = false,
@@ -733,6 +739,7 @@ export default function LeafletMap({
           showAQIOverlay={showAQIOverlay}
           showAQIStations={showAQIStations}
           showTitikApi={showTitikApi}
+          showAngin={showAngin}
           showTitikSensor={showTitikSensor}
           showPOIs={showPOIs}
           showMerchants={showMerchants}

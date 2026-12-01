@@ -104,3 +104,35 @@ export function windFromBoxes(u: OmBox, v: OmBox, grid: WindGrid, now: Date, run
     hours: hours.map((t) => new Date(t * 1000).toISOString().slice(0, 16) + 'Z'), speed, dir, ...(run ? { run } : {}),
   };
 }
+
+/** Hour index of the wind file closest to `now` (as /pantau). */
+export function jamTerdekat(w: WindFile | null, now = Date.now()): number {
+  if (!w?.hours.length) return 0;
+  let best = 0;
+  w.hours.forEach((h, i) => { if (Math.abs(Date.parse(h) - now) < Math.abs(Date.parse(w.hours[best]) - now)) best = i; });
+  return best;
+}
+
+/**
+ * M-F138 (Tristan 1 Des: "Ruang Hijau" replaced by wind direction on the in-app map): arrows on a screen grid every `jarak`
+ * pixels, each with the wind interpolated at that point, so a city-scale view shows the flow although the wind grid is
+ * 0.25 degrees. keLonLat converts a screen point to [lon, lat]. Points outside the wind grid get no arrow.
+ */
+export function panahLayar(w: WindFile, h: number, lebar: number, tinggi: number, jarak: number,
+  keLonLat: (x: number, y: number) => [number, number]): Array<{ x: number; y: number; from: number; speed: number }> {
+  const out: Array<{ x: number; y: number; from: number; speed: number }> = [];
+  for (let y = jarak / 2; y < tinggi; y += jarak) {
+    for (let x = jarak / 2; x < lebar; x += jarak) {
+      const [lon, lat] = keLonLat(x, y);
+      const a = windAt(w, lon, lat, h);
+      if (a) out.push({ x, y, from: a.from, speed: a.speed });
+    }
+  }
+  return out;
+}
+
+const MATA_ANGIN = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
+/** "barat daya" for a wind from 225 degrees (eight points). */
+export function arahMataAngin(from: number): string {
+  return MATA_ANGIN[Math.round((((from % 360) + 360) % 360) / 45) % 8];
+}
