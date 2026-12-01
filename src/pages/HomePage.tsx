@@ -654,10 +654,7 @@ export default function HomePage() {
           {/* === No destination — home state === */}
           {!destination && (
             <div>
-              {/* Quick stats — live data (quests/streak/rank) + tappable to detail */}
-              <HomeStatCards />
-
-              {/* AQI summary card */}
+              {/* AQI summary card first: on a 768 px laptop/projector it was hidden under the bottom navigation (M-F100) */}
               {currentAQI && (
                 <div className="mb-4">
                   <AQICard
@@ -668,6 +665,9 @@ export default function HomePage() {
                   />
                 </div>
               )}
+
+              {/* Quick stats — live data (quests/streak/rank) + tappable to detail */}
+              <HomeStatCards />
 
               {/* "Ke sekolah": a school from the region's list is the destination, routed on the device (F1-12, F1-18) */}
               {FIELD_STATIC && (
