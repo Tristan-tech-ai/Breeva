@@ -44,7 +44,9 @@ describe('in-app map on the on-device engine (F1-18)', () => {
 
   it('home: road colours by traffic by default, and routing in field regions does not call the server', () => {
     const home = readFileSync('src/pages/HomePage.tsx', 'utf8');
-    expect(home).toMatch(/useState<RoadDisplayMode>\('traffic'\)/);
+    // M-F117: the default lives in lib/setelanPeta.ts (kept choices are read over it)
+    expect(home).toMatch(/useState<RoadDisplayMode>\(setelanAwal\.mode\)/);
+    expect(readFileSync('src/lib/setelanPeta.ts', 'utf8')).toMatch(/mode: 'traffic'/);
     expect(home).toMatch(/walkRouting=\{deviceRouting\}/);
     expect(home).toMatch(/routeStart=\{routeStart\}/);
   });

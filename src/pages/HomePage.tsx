@@ -71,6 +71,7 @@ import { pm25ToAQISimple } from '../lib/api';
 import { walkEcoPoints } from '../lib/walkPoints';
 import { penandaPrakiraan, pilihanPrakiraan } from '../lib/field/prakiraanPeta';
 import { bacaPandang, simpanPandang } from '../lib/pandangBeranda';
+import { bacaSetelan, simpanSetelan } from '../lib/setelanPeta';
 
 // Static field build: routes are computed on the device (Web Worker), as on /peta, and only inside field regions.
 const FIELD_STATIC = import.meta.env.VITE_FIELD_STATIC === 'true';
@@ -160,24 +161,30 @@ export default function HomePage() {
   // M-F114: back on Beranda the map opens where it was left (this session, < 2 h), not at the start; a ?pusat= link wins
   const [pandangAwal] = useState(() => (parseViewLink(window.location.search) ? null : bacaPandang()));
   useEffect(() => { if (pandangAwal) useMapStore.getState().noteUserMovedMap(); }, [pandangAwal]);
-  // Road colours are on by default: the map is the product (F1-02).
-  const [showAQIOverlay, setShowAQIOverlay] = useState(true);
-  const [showAQIStations, setShowAQIStations] = useState(false);
-  const [showPOIs, setShowPOIs] = useState(true);
-  const [highlightGreen, setHighlightGreen] = useState(false);
-  const [pollutantPilih, setPollutant] = useState<PollutantType>('aqi');
+  // Road colours are on by default: the map is the product (F1-02). M-F117: the layer choices are kept on the phone, so a
+  // return to Beranda (Back from another page, a new visit) shows the map as it was set
+  const [setelanAwal] = useState(() => bacaSetelan());
+  const [showAQIOverlay, setShowAQIOverlay] = useState(setelanAwal.overlay);
+  const [showAQIStations, setShowAQIStations] = useState(setelanAwal.stasiun);
+  const [showPOIs, setShowPOIs] = useState(setelanAwal.tempat);
+  const [highlightGreen, setHighlightGreen] = useState(setelanAwal.hijau);
+  const [pollutantPilih, setPollutant] = useState<PollutantType>(setelanAwal.polutan);
   const [forecastHour, setForecastHour] = useState(0);
   // M-U07: optional fire and sensor-point layers (off by default)
-  const [showTitikApi, setShowTitikApi] = useState(false);
-  const [showTitikSensor, setShowTitikSensor] = useState(false);
+  const [showTitikApi, setShowTitikApi] = useState(setelanAwal.api);
+  const [showTitikSensor, setShowTitikSensor] = useState(setelanAwal.sensor);
   // M-U08: forecast hours the field computed for the region in view
   const [opsiPrakiraan, setOpsiPrakiraan] = useState<Array<{ ahead: number; label: string }> | undefined>(undefined);
   // 'traffic' (default) = the per-road traffic part (CALINE4 dispersion) on a fixed scale with a dead band;
   // 'total' = absolute pollutant level vs WHO/EPA bands, where nearly every road gets the same colour.
-  const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>('traffic');
+  const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>(setelanAwal.mode);
   const [roadLayerMeta, setRoadLayerMeta] = useState<RoadLayerMeta | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mapStyle, setMapStyle] = useState<'voyager' | 'osm' | 'satellite'>('voyager');
+  const [mapStyle, setMapStyle] = useState<'voyager' | 'osm' | 'satellite'>(setelanAwal.gaya);
+  useEffect(() => {
+    simpanSetelan({ overlay: showAQIOverlay, stasiun: showAQIStations, tempat: showPOIs, hijau: highlightGreen, api: showTitikApi,
+      sensor: showTitikSensor, polutan: pollutantPilih, mode: modePilih, gaya: mapStyle });
+  }, [showAQIOverlay, showAQIStations, showPOIs, highlightGreen, showTitikApi, showTitikSensor, pollutantPilih, modePilih, mapStyle]);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [showLayersSheet, setShowLayersSheet] = useState(false);
   const [showChat, setShowChat] = useState(false);

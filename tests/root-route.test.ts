@@ -16,7 +16,9 @@ describe('landing at /, map at /peta (N-02, 25 Nov 2026)', () => {
   });
 
   it('road colours are on by default in the app map, and the PWA starts at /', () => {
-    expect(readFileSync('src/pages/HomePage.tsx', 'utf8')).toMatch(/useState\(true\);\r?\n/);
+    // M-F117: the default lives in lib/setelanPeta.ts; Beranda starts from it unless the phone kept other choices
+    expect(readFileSync('src/lib/setelanPeta.ts', 'utf8')).toMatch(/overlay: true/);
+    expect(readFileSync('src/pages/HomePage.tsx', 'utf8')).toMatch(/useState\(setelanAwal\.overlay\)/);
     expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/start_url: '\/'/);
   });
 });

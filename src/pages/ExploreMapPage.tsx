@@ -29,6 +29,7 @@ import { totalModeNote } from '../lib/roadColors';
 import { noteRouteLookup } from '../lib/trial/storage';
 import { capVersi } from '../lib/versi';
 import { kembali } from '../lib/kembali';
+import { bacaSetelan, simpanSebagian } from '../lib/setelanPeta';
 
 const FIELD_STATIC = import.meta.env.VITE_FIELD_STATIC === 'true';
 
@@ -110,9 +111,12 @@ export default function ExploreMapPage() {
     if (r) setRegion(r.name);
   }, [link, destParam]);
   const [located, setLocated] = useState(false);
-  const [pollutantPilih, setPollutant] = useState<PollutantType>('aqi');
+  // M-F117: the pollutant and road view chosen here or on Beranda are kept on the phone (Back, a new visit)
+  const [setelanAwal] = useState(() => bacaSetelan());
+  const [pollutantPilih, setPollutant] = useState<PollutantType>(setelanAwal.polutan);
   // exhaust first: in the total view every road of a town has nearly the same colour (the background dominates)
-  const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>('traffic');
+  const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>(setelanAwal.mode);
+  useEffect(() => { simpanSebagian({ polutan: pollutantPilih, mode: modePilih }); }, [pollutantPilih, modePilih]);
   const tersedia = tersediaDiPeta(FIELD_STATIC, luar);
   // a choice the map cannot draw here shows as one it can (the reason sentence stays visible); it comes back where it can
   const roadDisplayMode: RoadDisplayMode = tersedia.mode.has(modePilih) ? modePilih : 'traffic';
