@@ -73,7 +73,7 @@ describe('rute motor dan masker satu arah (M-F120)', async () => {
   });
   it('pesan tanpa rute taat menyebut meternya dan tidak menyarankan melawan arah', async () => {
     const { tanpaRuteTaatText } = await import('../src/lib/route/summary');
-    expect(tanpaRuteTaatText(96)).toMatch(/^Tidak ada rute motor yang taat jalan satu arah .*sekitar 100 m.*tidak kami tampilkan/);
+    expect(tanpaRuteTaatText(96)).toMatch(/^Tidak ada rute motor yang taat aturan jalan .*satu arah atau lewat jalan yang ditutup untuk motor sekitar 100 m.*tidak kami tampilkan/);
     expect(tanpaRuteTaatText(4)).toMatch(/sekitar 10 m/);
     const w = readFileSync('src/workers/route.worker.ts', 'utf8');
     expect(w).toMatch(/motorRoute\(route, g, 'motor', s, t, inp, true, true\)/);
@@ -105,7 +105,7 @@ describe('denda satu arah di mesin rute (M-F120)', async () => {
 
 describe('versi masker (cache-first di HP)', () => {
   it('berkas masker diturunkan dari berkas bentuk dan memuat versinya', () => {
-    expect(SATU_ARAH_VERSI).toBe(2);
-    expect(urlSatuArah('https://cdn/graphs/2026-11/kota_bogor_bentuk2.bin')).toBe('https://cdn/graphs/2026-11/kota_bogor_satu_arah.bin?v=2');
+    expect(SATU_ARAH_VERSI).toBe(3); // M-F143: v3 adds roads closed to motorcycles
+    expect(urlSatuArah('https://cdn/graphs/2026-11/kota_bogor_bentuk2.bin')).toBe('https://cdn/graphs/2026-11/kota_bogor_satu_arah_v3.bin?v=3');
   });
 });

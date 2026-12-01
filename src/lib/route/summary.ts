@@ -77,12 +77,13 @@ export function satuArahText(m: number | undefined): string | null {
 }
 
 /**
- * M-F139: why a motor trip has no route: every way from here rides against a one-way for about m metres. Breeva shows
- * no such route (as Valhalla); the rider moves the start or destination, or walks the motorbike that part.
+ * M-F139 + M-F143: why a motor trip has no route: every way from here breaks a road rule for about m metres (against a
+ * one-way, or along a road closed to motorcycles). Breeva shows no such route (as Valhalla); the rider moves the start or
+ * destination, or walks the motorbike that part.
  */
 export function tanpaRuteTaatText(m: number): string {
   const r = Math.max(10, Math.round(m / 10) * 10);
-  return `Tidak ada rute motor yang taat jalan satu arah menurut data jalan kami: setiap jalan dari titik ini harus melawan arah sekitar ${r.toLocaleString('id-ID')} m, dan rute seperti itu tidak kami tampilkan. Geser titik berangkat atau tujuan ke jalan di dekatnya, atau tuntun motormu di bagian itu.`;
+  return `Tidak ada rute motor yang taat aturan jalan menurut data jalan kami: setiap jalan dari titik ini harus melawan arah jalan satu arah atau lewat jalan yang ditutup untuk motor sekitar ${r.toLocaleString('id-ID')} m, dan rute seperti itu tidak kami tampilkan. Geser titik berangkat atau tujuan ke jalan di dekatnya, atau tuntun motormu di bagian itu.`;
 }
 
 /** Fastest orange, cleanest teal, the rest slate: none of them an ISPU colour (Sedang is blue), drawn on a white casing. */

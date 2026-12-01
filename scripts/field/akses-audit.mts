@@ -51,6 +51,8 @@ const akses = JSON.parse(readFileSync(`D:/breeva-ml-data/field/osm/${name}_akses
   penghalang: Array<{ id: number; jenis: string; kelas: string; lon: number; lat: number }>;
 };
 const CELL = 50;
+// --dekat: metres from a restricted way that count (8 = upper bound with parallel lanes; 3 = on the way itself, as the mask)
+const DEKAT_JALAN = Number(arg('dekat', '8'));
 const sel = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
 const grid = new Map<string, Seg[]>();
 // motor routes never use these (the graph has no motorways; footways, paths, steps and cycleways are closed to motors in
@@ -103,7 +105,7 @@ function periksa(nodes: number[], edges: number[]): Periksa {
       let kelas: string | null = null, id = 0;
       for (let gx = -1; gx <= 1; gx++) for (let gy = -1; gy <= 1; gy++) {
         for (const s of grid.get(`${Math.floor(px / CELL) + gx},${Math.floor(py / CELL) + gy}`) ?? []) {
-          if (jarakSeg(px, py, s.ax, s.ay, s.bx, s.by) > 8) continue;
+          if (jarakSeg(px, py, s.ax, s.ay, s.bx, s.by) > DEKAT_JALAN) continue;
           // the same road runs along the route (either direction, within 30 degrees), not a way that only crosses it
           const sl = Math.hypot(s.bx - s.ax, s.by - s.ay);
           if (sl < 1 || Math.abs(((bx - ax) * (s.bx - s.ax) + (by - ay) * (s.by - s.ay)) / (L * sl)) < 0.866) continue;
@@ -191,5 +193,5 @@ laporan.acak_200 = {
   contoh,
 };
 laporan.at = new Date().toISOString();
-writeFileSync(join(root, 'graphs', man.geometry, `akses_${name}.json`), JSON.stringify(laporan, null, 1));
+writeFileSync(join(root, 'graphs', man.geometry, `akses_${name}_d${DEKAT_JALAN}.json`), JSON.stringify(laporan, null, 1));
 console.log(JSON.stringify(laporan));

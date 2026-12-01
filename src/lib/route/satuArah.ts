@@ -7,12 +7,15 @@
 /**
  * Version of the mask files on the CDN. The route worker keeps them cache-first, so a rebuilt mask gets a new version (the
  * query string is a new cache key). v2 (1 Des 2026): samples beyond a one-way's own end no longer count against it.
+ * v3 (M-F143, 2 Des 2026): roads OpenStreetMap closes to motorcycles (access/vehicle/motor_vehicle/motorcycle=no,
+ * construction) are closed too, both ways. v3 lives under its own file name (…_satu_arah_v3.bin), so the v2 file the site
+ * before it reads stays as it was and a rollback keeps its mask.
  */
-export const SATU_ARAH_VERSI = 2;
+export const SATU_ARAH_VERSI = 3;
 
 /** The mask file of a region from its edge-shapes file URL (…_bentuk2.bin), with the version. */
 export function urlSatuArah(bentukUrl: string): string {
-  return `${bentukUrl.replace(/_bentuk2\.bin$/, '_satu_arah.bin')}?v=${SATU_ARAH_VERSI}`;
+  return `${bentukUrl.replace(/_bentuk2\.bin$/, `_satu_arah_v${SATU_ARAH_VERSI}.bin`)}?v=${SATU_ARAH_VERSI}`;
 }
 
 export function tulisSatuArah(m: number, tutup: readonly number[]): Uint8Array {
