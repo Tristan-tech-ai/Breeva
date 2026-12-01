@@ -8,6 +8,13 @@ describe('pilihan yang benar-benar bisa digambar /peta', () => {
     expect([...t.polutan].sort()).toEqual(['aqi', 'no2']);
     expect(t.alasan).toMatch(/hanya menghitung asap kendaraan/);
   });
+  it('di luar pilot alasannya disebut: udara total butuh sensor, harga hirup butuh data penduduk (M-F101)', () => {
+    const t = tersediaDiPeta(true, true);
+    expect(t.alasan).toMatch(/butuh sensor/);
+    expect(t.alasan).toMatch(/data penduduk/);
+    expect(t.alasan).toMatch(/O₃ dan PM₁₀ belum dihitung per jalan di wilayah mana pun/);
+    expect(t.alasan).not.toMatch(/PM₂\.₅/); // Indonesian decimal comma
+  });
   it('di dalam pilot O3 dan PM10 nonaktif karena medan tidak menghitungnya', () => {
     const t = tersediaDiPeta(true, false);
     expect(t.polutan.has('o3')).toBe(false);

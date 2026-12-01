@@ -21,7 +21,7 @@ export function tersediaDiPeta(fieldStatic: boolean, luarPilot: boolean): Tersed
     t = {
       polutan: new Set<PollutantType>(['aqi', 'no2']),
       mode: new Set<RoadDisplayMode>(['traffic']),
-      alasan: 'Di luar Badung–Denpasar dan Kota Bogor, peta hanya menghitung asap kendaraan (NO₂ dari knalpot, indikatif) mulai zoom 13; udara total, harga hirup, PM₂.₅, PM₁₀, dan O₃ belum ada di sini.',
+      alasan: 'Di luar Badung–Denpasar dan Kota Bogor, peta hanya menghitung asap kendaraan (NO₂ dari knalpot, indikatif) mulai zoom 13. Udara total dan PM₂,₅ butuh sensor di kota itu, harga hirup butuh data penduduk per jalan; keduanya baru diolah untuk dua wilayah itu. O₃ dan PM₁₀ belum dihitung per jalan di wilayah mana pun.',
     };
   } else {
     t = {
