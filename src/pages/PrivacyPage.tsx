@@ -51,7 +51,9 @@ export default function PrivacyPage() {
             Kami <strong>tidak</strong> menjual, menyewakan, atau membagikan data pribadimu untuk iklan.
             <List items={[
               'Merchant: saat menukar hadiah, merchant hanya menerima kode voucher & status — bukan data pribadimu.',
-              'Penyedia API: permintaan rute dikirim ke mesin Valhalla (dengan fallback OpenRouteService); kueri kualitas udara diproses mesin VAYU (baseline Open-Meteo/Sentinel). Berisi koordinat, bukan identitas pribadi.',
+              'Rute: dihitung di perangkatmu dari peta jalan yang diunduh; titik berangkat dan tujuan tidak dikirim ke server untuk menghitung rute.',
+              'Kualitas udara: di Badung–Denpasar dan Kota Bogor dibaca dari berkas peta yang sama di perangkatmu; di tempat lain server Breeva menerima titik yang dibulatkan sekitar 1 km.',
+              'Pencarian tempat: di dua wilayah itu dicari di daftar tempat yang tersimpan di perangkat; di luar itu kata yang kamu ketik dan lokasimu dikirim ke layanan pencarian melalui server Breeva.',
               'Papan peringkat: nama tampilan & skormu terlihat oleh pengguna lain.',
             ]} />
           </Section>

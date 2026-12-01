@@ -92,7 +92,7 @@ export default function AboutPage() {
 
         <SectionCard title="Dibangun Dengan">
           <div className="flex flex-wrap gap-2">
-            {['React 19', 'TypeScript', 'Vite', 'Tailwind CSS v4', 'Leaflet', 'Supabase (PostgreSQL + PostGIS)', 'Valhalla', 'Mesin VAYU', 'Framer Motion', 'Zustand'].map((t) => (
+            {['React 19', 'TypeScript', 'Vite', 'Tailwind CSS v4', 'Leaflet', 'Supabase (PostgreSQL + PostGIS)', 'Rute di perangkat (Web Worker)', 'PMTiles', 'Mesin VAYU', 'Framer Motion', 'Zustand'].map((t) => (
               <span key={t} className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-[10px] font-medium text-gray-600 dark:text-gray-400">{t}</span>
             ))}
           </div>
