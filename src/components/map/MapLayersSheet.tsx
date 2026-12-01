@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Map, Satellite, Mountain, Wind, Store,
@@ -99,6 +100,13 @@ export default function MapLayersSheet({
 }: MapLayersSheetProps) {
   const activePollutant = POLLUTANT_OPTIONS.find((o) => o.id === pollutant) || POLLUTANT_OPTIONS[0];
   const colorStops = getColorStops(pollutant);
+  // M-F116: Esc closes the sheet (laptop and keyboard users; the X and the backdrop already do)
+  useEffect(() => {
+    if (!isOpen) return;
+    const tombol = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', tombol);
+    return () => window.removeEventListener('keydown', tombol);
+  }, [isOpen, onClose]);
 
   // Build CSS gradient from color stops
   const gradient = colorStops
