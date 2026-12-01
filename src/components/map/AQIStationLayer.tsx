@@ -142,6 +142,24 @@ function popupHtml(d: WAQIFeedData): string {
   </div>`;
 }
 
+/** M-F112: when the station's own feed cannot be read, the popup still shows what the station list gave (name, AQI AS, time). */
+function stasiunHtml(s: WAQIStation): string {
+  const val = parseInt(s.aqi, 10);
+  const ada = Number.isFinite(val) && val >= 0;
+  const color = ada ? aqiColor(val) : '#cbd5e1';
+  const ago = timeAgo(s.station?.time ?? '');
+  return `<div style="min-width:200px;max-width:260px;font-family:system-ui,-apple-system,sans-serif">
+    <div style="font-weight:700;font-size:13px;line-height:1.3">${esc(s.station?.name ?? 'Stasiun WAQI')}</div>
+    <div style="font-size:11px;color:#475569;margin-bottom:6px">Stasiun WAQI${ago ? ` · diperbarui ${ago}` : ''}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <div style="min-width:42px;height:42px;border-radius:10px;background:${color};display:flex;align-items:center;justify-content:center;color:#111;font-weight:800;font-size:16px">${ada ? val : '-'}</div>
+      <div style="font-size:12px;font-weight:700;color:#111">AQI AS${ada ? ` · ${aqiLabel(val)}` : ''}</div>
+    </div>
+    <div style="font-size:11px;color:#334155">Rincian polutan stasiun ini belum tersedia dari WAQI. Indeks AS, bukan ISPU.</div>
+    <div style="font-size:10px;color:#475569;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:4px">Sumber: World Air Quality Index Project</div>
+  </div>`;
+}
+
 function loadingHtml(name: string): string {
   return `<div style="min-width:180px;font-family:system-ui;text-align:center;padding:8px">
     <div style="font-weight:600;font-size:13px;margin-bottom:8px">${esc(name)}</div>
@@ -175,7 +193,7 @@ export function useAQIStationLayer(map: L.Map, visible: boolean): void {
         dot.on('click', async () => {
           dot.bindPopup(loadingHtml(s.station.name), { maxWidth: 300, className: 'aqi-station-popup' }).openPopup();
           const feed = await fetchFeed(s.uid);
-          dot.setPopupContent(feed ? popupHtml(feed) : '<div style="font-family:system-ui;padding:8px;color:#b91c1c">Data stasiun tidak bisa dimuat</div>');
+          dot.setPopupContent(feed ? popupHtml(feed) : stasiunHtml(s));
         });
         groupRef.current.addLayer(dot);
         continue;
@@ -207,7 +225,7 @@ export function useAQIStationLayer(map: L.Map, visible: boolean): void {
         marker.setPopupContent(
           feed
             ? popupHtml(feed)
-            : '<div style="font-family:system-ui;padding:8px;color:#b91c1c">Data stasiun tidak bisa dimuat</div>',
+            : stasiunHtml(s),
         );
       });
 

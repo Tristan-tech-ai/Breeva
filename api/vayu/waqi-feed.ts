@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { rateLimit, LIMITS } from './_guard.js';
+import { galatToken, uidStasiun } from './_waqiUid.js';
 
 // 2026-05-24 SECURITY FIX: server-side WAQI feed proxy.
 // Frontend hits /api/vayu/waqi-feed?uid=N for per-station data.
@@ -46,10 +47,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'GET only' });
   }
 
-  const uidRaw = req.query.uid;
-  const uid = Number(Array.isArray(uidRaw) ? uidRaw[0] : uidRaw);
-  if (!Number.isFinite(uid) || uid <= 0) {
-    return res.status(400).json({ error: 'uid query param required: positive integer' });
+  // M-F112: WAQI ids can be negative (most stations around Banyuwangi); any non-zero integer is a station
+  const uid = uidStasiun(req.query.uid);
+  if (uid === null) {
+    return res.status(400).json({ error: 'uid query param required: non-zero integer' });
   }
 
   let attempts = 0;
@@ -68,6 +69,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // 10-minute cache (matches frontend FEED_TTL)
         res.setHeader('Cache-Control', 'public, s-maxage=600, max-age=600, stale-while-revalidate=1200');
         return res.status(200).json({ status: 'ok', data: json.data });
+      }
+      // an error about the station (unknown, no data) is the station's, not the token's: answer it, rest no token
+      if (!galatToken(json.data)) {
+        return res.status(404).json({ error: 'station feed unavailable', detail: typeof json.data === 'string' ? json.data.slice(0, 80) : null });
       }
       markFailed(token);
     } catch (err) {
