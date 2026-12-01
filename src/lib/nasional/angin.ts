@@ -113,26 +113,72 @@ export function jamTerdekat(w: WindFile | null, now = Date.now()): number {
   return best;
 }
 
-/**
- * M-F138 (Tristan 1 Des: "Ruang Hijau" replaced by wind direction on the in-app map): arrows on a screen grid every `jarak`
- * pixels, each with the wind interpolated at that point, so a city-scale view shows the flow although the wind grid is
- * 0.25 degrees. keLonLat converts a screen point to [lon, lat]. Points outside the wind grid get no arrow.
- */
-export function panahLayar(w: WindFile, h: number, lebar: number, tinggi: number, jarak: number,
-  keLonLat: (x: number, y: number) => [number, number]): Array<{ x: number; y: number; from: number; speed: number }> {
-  const out: Array<{ x: number; y: number; from: number; speed: number }> = [];
-  for (let y = jarak / 2; y < tinggi; y += jarak) {
-    for (let x = jarak / 2; x < lebar; x += jarak) {
-      const [lon, lat] = keLonLat(x, y);
-      const a = windAt(w, lon, lat, h);
-      if (a) out.push({ x, y, from: a.from, speed: a.speed });
-    }
-  }
-  return out;
-}
-
 const MATA_ANGIN = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
 /** "barat daya" for a wind from 225 degrees (eight points). */
 export function arahMataAngin(from: number): string {
   return MATA_ANGIN[Math.round((((from % 360) + 360) % 360) / 45) % 8];
+}
+
+/**
+ * M-F141 (Tristan 1 Des: the arrows were uncomfortable to look at): wind drawn as flowing particles, as earth.nullschool,
+ * Windy and leaflet-velocity (Esri WindJS) do. A screen grid every `sel` px holds the wind as a step in pixels per frame;
+ * particles read it by bilinear interpolation. The step depends on the wind speed only (not the zoom), so a city view and
+ * the whole country flow at a readable pace: 0.4-3 px a frame at 15 frames a second.
+ */
+export interface MedanLayar { kolom: number; baris: number; sel: number; dx: Float32Array; dy: Float32Array; ada: Uint8Array }
+
+export function pxPerBingkai(speedMs: number): number {
+  return Math.min(3, Math.max(0.4, 0.25 + speedMs * 0.3));
+}
+
+export function medanLayar(w: WindFile, h: number, lebar: number, tinggi: number, sel: number,
+  keLonLat: (x: number, y: number) => [number, number]): MedanLayar {
+  const kolom = Math.ceil(lebar / sel) + 1, baris = Math.ceil(tinggi / sel) + 1;
+  const dx = new Float32Array(kolom * baris), dy = new Float32Array(kolom * baris), ada = new Uint8Array(kolom * baris);
+  for (let r = 0; r < baris; r++) {
+    for (let c = 0; c < kolom; c++) {
+      const [lon, lat] = keLonLat(c * sel, r * sel);
+      const a = windAt(w, lon, lat, h);
+      if (!a) continue;
+      const k = r * kolom + c, v = pxPerBingkai(a.speed), rad = (((a.from + 180) % 360) * Math.PI) / 180;
+      dx[k] = Math.sin(rad) * v; dy[k] = -Math.cos(rad) * v; ada[k] = 1; // screen y grows downwards
+    }
+  }
+  return { kolom, baris, sel, dx, dy, ada };
+}
+
+/** The step at a screen point, bilinear between the four grid nodes; null outside the grid or where wind is missing. */
+export function langkahDi(m: MedanLayar, x: number, y: number): [number, number] | null {
+  const gx = x / m.sel, gy = y / m.sel;
+  if (gx < 0 || gy < 0 || gx > m.kolom - 1 || gy > m.baris - 1) return null;
+  const c = Math.min(m.kolom - 2, Math.floor(gx)), r = Math.min(m.baris - 2, Math.floor(gy));
+  const fx = gx - c, fy = gy - r;
+  const k00 = r * m.kolom + c, k10 = k00 + 1, k01 = k00 + m.kolom, k11 = k01 + 1;
+  if (!m.ada[k00] || !m.ada[k10] || !m.ada[k01] || !m.ada[k11]) return null;
+  const a = (1 - fx) * (1 - fy), b = fx * (1 - fy), d = (1 - fx) * fy, e = fx * fy;
+  return [m.dx[k00] * a + m.dx[k10] * b + m.dx[k01] * d + m.dx[k11] * e, m.dy[k00] * a + m.dy[k10] * b + m.dy[k01] * d + m.dy[k11] * e];
+}
+
+/**
+ * Particles for a view: one per 650 square px, at most 900. leaflet-velocity uses one per 300 on a plain map; over
+ * Breeva's coloured roads and place markers that read as rain, so the field is half as dense with longer trails.
+ */
+export function jumlahPartikel(lebar: number, tinggi: number): number {
+  return Math.min(900, Math.max(40, Math.round((lebar * tinggi) / 650)));
+}
+
+export const UMUR_PARTIKEL = 100;
+
+export interface Partikel { x: number; y: number; umur: number }
+
+/** One frame for one particle: the segment to draw, or null after reseeding it (too old, or outside the wind). */
+export function gerakPartikel(p: Partikel, m: MedanLayar, lebar: number, tinggi: number, acak: () => number): [number, number, number, number] | null {
+  const v = p.umur < UMUR_PARTIKEL ? langkahDi(m, p.x, p.y) : null;
+  if (!v || p.x < 0 || p.y < 0 || p.x > lebar || p.y > tinggi) {
+    p.x = acak() * lebar; p.y = acak() * tinggi; p.umur = Math.floor(acak() * UMUR_PARTIKEL * 0.5);
+    return null;
+  }
+  const x0 = p.x, y0 = p.y;
+  p.x += v[0]; p.y += v[1]; p.umur++;
+  return [x0, y0, p.x, p.y];
 }

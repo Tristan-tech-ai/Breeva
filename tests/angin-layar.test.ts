@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { arahMataAngin, jamTerdekat, panahLayar, type WindFile } from '../src/lib/nasional/angin';
+import { arahMataAngin, gerakPartikel, jamTerdekat, jumlahPartikel, langkahDi, medanLayar, pxPerBingkai, UMUR_PARTIKEL, type WindFile } from '../src/lib/nasional/angin';
 import { bacaSetelan, simpanSetelan, SETELAN_AWAL } from '../src/lib/setelanPeta';
 
 // a 3 x 3 grid of 1 degree around Bogor: wind from the south-west (225 degrees) at 4 m/s everywhere, two hours
@@ -11,16 +11,35 @@ const wind: WindFile = {
 };
 
 describe('wind arrows on the in-app map (M-F138)', () => {
-  it('fills a screen grid with the interpolated wind and skips points outside the wind grid', () => {
-    // a 400 x 300 px view spanning 106.0-107.6 E, -7.0 to -6.0 N: the right part lies east of the grid (107.8 E edge)
+  // M-F141: particles instead of arrows
+  it('builds a screen field of steps pointing where the wind blows, at a pace set by the speed only', () => {
     const keLonLat = (x: number, y: number): [number, number] => [106.0 + (x / 400) * 2.0, -6.0 - (y / 300) * 1.0];
-    const p = panahLayar(wind, 0, 400, 300, 100, keLonLat);
-    expect(p.length).toBeGreaterThan(0);
-    expect(p.every((a) => a.from === 225 && a.speed === 4)).toBe(true);
-    expect(p.every((a) => a.x % 100 === 50 && a.y % 100 === 50)).toBe(true);
-    // x = 350 px is 107.75 E, inside; a wider view puts columns east of 107.8 E outside the grid
-    const lebar = panahLayar(wind, 0, 800, 300, 100, keLonLat);
-    expect(lebar.length).toBeLessThan(8 * 3);
+    const m = medanLayar(wind, 0, 400, 300, 24, keLonLat);
+    expect(m.kolom).toBe(Math.ceil(400 / 24) + 1);
+    const v = langkahDi(m, 100, 100)!;
+    // from the south-west (225 degrees): blows to the north-east = right (+x) and up (-y) on screen
+    expect(v[0]).toBeGreaterThan(0);
+    expect(v[1]).toBeLessThan(0);
+    expect(Math.hypot(v[0], v[1])).toBeCloseTo(pxPerBingkai(4), 5);
+    // the right edge of the view lies east of the wind grid (107.8 E): no step there
+    expect(langkahDi(m, 395, 100)).toBeNull();
+    expect(langkahDi(m, -5, 100)).toBeNull();
+    expect(pxPerBingkai(0)).toBe(0.4);
+    expect(pxPerBingkai(30)).toBe(3);
+  });
+  it('moves a particle along the field and reseeds it when old or outside', () => {
+    const keLonLat = (x: number, y: number): [number, number] => [106.0 + (x / 400) * 1.0, -6.0 - (y / 300) * 1.0];
+    const m = medanLayar(wind, 0, 400, 300, 24, keLonLat);
+    const p = { x: 200, y: 150, umur: 0 };
+    const s = gerakPartikel(p, m, 400, 300, () => 0.5)!;
+    expect(s[0]).toBe(200);
+    expect(p.x).toBeGreaterThan(200);
+    expect(p.umur).toBe(1);
+    const tua = { x: 200, y: 150, umur: UMUR_PARTIKEL };
+    expect(gerakPartikel(tua, m, 400, 300, () => 0.25)).toBeNull();
+    expect(tua).toEqual({ x: 100, y: 75, umur: Math.floor(0.25 * UMUR_PARTIKEL * 0.5) });
+    expect(jumlahPartikel(412, 915)).toBe(Math.round((412 * 915) / 650));
+    expect(jumlahPartikel(1920, 1080)).toBe(900);
   });
   it('names the wind by the eight compass points and picks the hour closest to now', () => {
     expect(arahMataAngin(225)).toBe('barat daya');
@@ -37,6 +56,10 @@ describe('wind arrows on the in-app map (M-F138)', () => {
     const home = readFileSync('src/pages/HomePage.tsx', 'utf8');
     expect(home).toMatch(/showAngin=\{showAngin\}/);
     expect(readFileSync('src/components/map/LeafletMap.tsx', 'utf8')).toMatch(/useAnginPeta\(map, !!showAngin, !!isDarkMode\)/);
+    const lap = readFileSync('src/components/map/LapisanAngin.ts', 'utf8');
+    expect(lap).toMatch(/map\.on\('movestart zoomstart', this\.henti, this\)/); // still during gestures
+    expect(lap).toMatch(/prefers-reduced-motion: reduce/);
+    expect(lap).toMatch(/visibilitychange/);
     const mem = new Map<string, string>();
     const s = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
     expect(bacaSetelan(s).angin).toBe(false);

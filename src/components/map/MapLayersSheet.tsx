@@ -307,7 +307,7 @@ export default function MapLayersSheet({
                       Arah angin
                     </p>
                     <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5 leading-tight">
-                      Panah ke arah angin bertiup, prakiraan jam ini
+                      Aliran angin jam ini (prakiraan)
                     </p>
                   </div>
                 </button>
