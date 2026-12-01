@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { fieldBase } from '../../lib/field/source';
+import { PMTiles } from 'pmtiles';
+import { FIELD_DRAWN_EVENT, fieldBase } from '../../lib/field/source';
+import { markFieldDrawn } from '../../lib/field/firstDraw';
+import { buatAmbilJalan, jalanNasionalUrl } from '../../lib/nasional/ambilJalan';
 import { opacityFor, weightFor } from '../../lib/roadColors';
 import { warnaNasional } from '../../lib/nasional/warnaNasional';
 import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../../lib/nasional/kabkota';
@@ -59,6 +62,12 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
     const ms: number[] = [];
     let antre: Array<[number, number, number]> = [];
     let terjadwal = false, idReq = 0, hidup = true;
+    // M-D19: one road archive and one download per tile for both workers (each used to open its own)
+    let ambilJalan: ReturnType<typeof buatAmbilJalan> | null = null;
+    const ports: MessagePort[] = [];
+    // M-D19: the first computed tile outside the pilots counts as the map's first draw, so what waits for it (the app
+    // overlays, the pilot regions, the place pack) does not wait the 30-40 s fallback on a slow link
+    let ditandai = false;
 
     // M-U18 (Tristan, 27 Nov): a note read once and closed with "Oke", not a label that stays on the map
     const { kontrol: label, ref: labelRef } = catatanSekali('asap_nasional', LABEL_ASAP_NASIONAL, { posisi: 'bottomright', atribut: 'data-asap-nasional' });
@@ -98,6 +107,10 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       const u = siapkanUbin(t);
       u.latar = latarUntuk(t.key);
       siap.set(t.key, u);
+      if (!ditandai) {
+        const c = map.getCenter();
+        if (!inPilot(c.lat, c.lng)) { ditandai = true; markFieldDrawn(window); setTimeout(() => { if (hidup) window.dispatchEvent(new Event(FIELD_DRAWN_EVENT)); }, 50); }
+      }
       if (siap.size > SIMPAN) siap.delete(siap.keys().next().value as string);
       ms.push(Math.round(t.ms));
       tunggu.get(t.key)?.jadi(u);
@@ -114,6 +127,18 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       while (workers.length < n) {
         const w = new Worker(new URL('../../workers/asapNasional.worker.ts', import.meta.url), { type: 'module' });
         w.onmessage = terima;
+        ambilJalan ??= (() => { const pm = new PMTiles(jalanNasionalUrl(fieldBase())); return buatAmbilJalan((z, x, y) => pm.getZxy(z, x, y).then((r) => (r ? r.data : null))); })();
+        const ambil = ambilJalan;
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (e: MessageEvent<{ i: number; z: number; x: number; y: number }>) => {
+          const { i, z, x, y } = e.data;
+          ambil(z, x, y).catch(() => null).then((b) => {
+            const copy = b ? b.slice(0) : null; // each worker gets its own copy; the page keeps the original for the other
+            ch.port1.postMessage({ i, buf: copy }, copy ? [copy] : []);
+          });
+        };
+        ports.push(ch.port1);
+        w.postMessage({ type: 'jalan', port: ch.port2 }, [ch.port2]);
         workers.push(w);
       }
       const { hourLocal, hourKey } = jam();
@@ -166,6 +191,7 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       layerRef.current = null;
       if (labelOn) label.remove();
       workers.forEach((w) => w.terminate());
+      ports.forEach((q) => q.close());
     };
   }, [map, enabled, onState]);
 }

@@ -49,6 +49,9 @@ export function earlyFieldScript(base, regions, mode = 'peta') {
       + `x(d+'_inti2.bin');if(q.get('moda')==='motor')x(d+'_bentuk2.bin')}return}return}`
     : `if(q.has('rute'))return;`;
   return `<script>(function(){try{var q=new URLSearchParams(location.search),R=${R},b=${B};${route}if(q.has('sekolah'))return;`
+    // M-D19: a map opened at ?pusat= outside every region (Kota Bandung) needs no region file first
+    + `var c=(q.get('pusat')||'').split(','),cl=+c[0],cn=+c[1];if(c.length>=2&&c[0]!==''&&c[1]!==''&&isFinite(cl)&&isFinite(cn)){var di=false;`
+    + `for(var k=0;k<R.length;k++){var g=R[k].bounds;if(g[0][0]<=cl&&cl<=g[1][0]&&g[0][1]<=cn&&cn<=g[1][1])di=true}if(!di)return}`
     + `var w=q.get('wilayah'),r=null;function f(n){for(var i=0;i<R.length;i++)if(R[i].name===n)return R[i];return null}${pick}`
     + `var m=fetch(b+'/v/'+r.name+'/manifest.json',{cache:'no-cache'}).then(function(x){if(!x.ok)throw new Error('manifest '+x.status);return x.json()});`
     + `var h=fetch(b+'/tiles/'+r.geometry+'/'+r.name+'.pmtiles',{headers:{range:'bytes=0-16383'}}).then(function(x){if(x.status!==206)throw new Error('header '+x.status);`

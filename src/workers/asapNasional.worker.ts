@@ -17,6 +17,7 @@ import type { WindFile } from '../lib/nasional/angin';
 import { bangunGraf, simpulTerdekat } from '../lib/nasional/grafNasional';
 import { jarakM, MAKS_UBIN_RUTE, tahapUbinRute } from '../lib/nasional/koridor';
 import { cariRuteNasional, type ModaNasional } from '../lib/nasional/cariNasional';
+import { blokSembilan, jalanNasionalUrl } from '../lib/nasional/ambilJalan';
 import { walkExhaust } from '../lib/route/walkExhaust';
 import type { WalkRoute } from '../lib/route/client';
 
@@ -32,6 +33,17 @@ export interface RuteReq {
 const TEMPEL_M = [300, 1000] as const;
 
 let pm: PMTiles | null = null;
+/**
+ * M-D19: road tile bytes from the page (one archive and one download per tile for every worker), when the page gave a
+ * port ({ type: 'jalan', port }); otherwise this worker reads the archive itself (the route worker).
+ */
+let ambil: ((z: number, x: number, y: number) => Promise<ArrayBuffer | null>) | null = null;
+function pakaiPort(port: MessagePort) {
+  let n = 0;
+  const tunggu = new Map<number, (b: ArrayBuffer | null) => void>();
+  port.onmessage = (e: MessageEvent<{ i: number; buf: ArrayBuffer | null }>) => { tunggu.get(e.data.i)?.(e.data.buf); tunggu.delete(e.data.i); };
+  ambil = (z, x, y) => new Promise((ok) => { const i = ++n; tunggu.set(i, ok); port.postMessage({ i, z, x, y }); });
+}
 let windP: Promise<WindFile | null> | null = null;
 const tiles = new Map<string, Promise<MvtLine[]>>();
 type Saved = Omit<AsapTile, 'cache' | 'ms'>;
@@ -44,7 +56,8 @@ function tile(z: number, x: number, y: number): Promise<MvtLine[]> {
   const key = `${z}/${x}/${y}`;
   let p = tiles.get(key);
   if (!p) {
-    p = pm!.getZxy(z, x, y).then((r) => (r ? decodeLines(new Uint8Array(r.data), 'jalan', z, x, y) : [])).catch(() => []);
+    const bytes = ambil ? ambil(z, x, y) : pm!.getZxy(z, x, y).then((r) => (r ? r.data : null));
+    p = bytes.then((b) => (b ? decodeLines(new Uint8Array(b), 'jalan', z, x, y) : [])).catch(() => []);
     tiles.set(key, p);
   }
   return p;
@@ -58,7 +71,7 @@ function windHour(w: WindFile | null): number {
 }
 
 function siapkan(base: string) {
-  pm ??= new PMTiles(`${base}/tiles/jalan/2026-11/indonesia_jalan.pmtiles`);
+  pm ??= new PMTiles(jalanNasionalUrl(base));
   windP ??= fetch(`${base}/v/nasional/angin.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 }
 
@@ -71,8 +84,7 @@ async function hitungUbin(z: number, x: number, y: number, hourLocal: number, ho
     if (hit) return { ...(hit as Saved), ms: performance.now() - t0, cache: true };
   } catch { /* private mode: compute */ }
   const wind = await windP;
-  const centre = await tile(z, x, y);
-  const around = await Promise.all([[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([dx, dy]) => tile(z, x + dx, y + dy)));
+  const [centre, ...around] = await Promise.all(blokSembilan(z, x, y).map(([zz, xx, yy]) => tile(zz, xx, yy)));
   const r = asapUbin(centre, around.flat(), hourLocal, wind, windHour(wind));
   const n = r.reduce((a, s) => a + s.coords.length, 0);
   const coords = new Float32Array(n * 2), offs = new Uint32Array(r.length + 1), nox = new Float32Array(r.length), k = new Uint8Array(r.length);
@@ -128,7 +140,8 @@ async function rute(q: RuteReq) {
   return { routes, ms: performance.now() - t0, ubin: daftar.length };
 }
 
-self.onmessage = async (ev: MessageEvent<AsapReq | RuteReq>) => {
+self.onmessage = async (ev: MessageEvent<AsapReq | RuteReq | { type: 'jalan'; port: MessagePort }>) => {
+  if ((ev.data as { type?: string }).type === 'jalan') { pakaiPort((ev.data as { port: MessagePort }).port); return; }
   if ((ev.data as RuteReq).type === 'rute') {
     const q = ev.data as RuteReq;
     try { (self as unknown as Worker).postMessage({ id: q.id, type: 'rute', ...(await rute(q)) }); }
@@ -137,6 +150,9 @@ self.onmessage = async (ev: MessageEvent<AsapReq | RuteReq>) => {
   }
   const { id, base, hourLocal, hourKey } = ev.data as AsapReq;
   siapkan(base);
+  // M-D19: every road tile of the batch is asked for at once (each tile, then its neighbours), so on a slow link the
+  // requests overlap instead of starting tile by tile after the previous one was computed
+  for (const [z, x, y] of (ev.data as AsapReq).tiles) for (const [zz, xx, yy] of blokSembilan(z, x, y)) void tile(zz, xx, yy);
   for (const [z, x, y] of (ev.data as AsapReq).tiles) {
     const out = await hitungUbin(z, x, y, hourLocal, hourKey);
     if (out.cache) (self as unknown as Worker).postMessage({ id, tile: out });

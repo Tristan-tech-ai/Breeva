@@ -8,7 +8,7 @@ import { fieldColor } from '../../lib/field/color';
 import { FIELD_DRAWN_EVENT, FIELD_REGIONS, FieldSource, type Box } from '../../lib/field/source';
 import { decodeTileLines, type MvtTileLine } from '../../lib/nasional/mvt';
 import { gambarUbin, type GayaRuas } from '../../lib/field/gambarRuas';
-import { FIELD_FAILED_EVENT, FIRST_DRAW_FALLBACK_MS, regionGate, routeSettled, markFieldDrawn } from '../../lib/field/firstDraw';
+import { afterFirstDraw, FIELD_FAILED_EVENT, FIRST_DRAW_FALLBACK_MS, regionGate, routeSettled, markFieldDrawn } from '../../lib/field/firstDraw';
 import { HARGA_COLORS } from '../../lib/field/harga';
 import { bukaKartu, kartuRuas, kartuTerbuka, KARTU_TUTUP } from '../../lib/field/kartu';
 import { decodeExhaust } from '../../lib/field/forecast';
@@ -130,8 +130,14 @@ export function useFieldLayer(
     // the first region cannot be drawn: release the base map and the other regions at once
     const failFirst = () => { if (drawn) return; drawn = true; markDrawn(); markFieldDrawn(window); window.dispatchEvent(new Event(FIELD_FAILED_EVENT)); };
     // what the region in view does not need yet (other regions, harga files) waits for this
-    const othersGo = waitRoute ? Promise.all([firstDrawn, routeSettled()]).then(() => undefined) : firstDrawn;
+    // M-D19: opened outside every region, this layer draws nothing first; the first roads drawn there (the national
+    // exhaust layer) release the regions, so a tap on "Kota Bogor" does not wait the 40 s fallback
+    const adaDiPandang = FIELD_REGIONS.some((r) => L.latLngBounds(r.bounds).contains(centre));
+    const othersGo = waitRoute ? Promise.all([firstDrawn, routeSettled()]).then(() => undefined) : adaDiPandang ? firstDrawn : afterFirstDraw(window);
+    // M-D19: a map that opens outside every region (Kota Bandung) has no region in view; the regions then wait for the
+    // first roads drawn there instead of taking a slow link first
     Promise.resolve()
+      .then(() => (adaDiPandang || waitRoute ? undefined : afterFirstDraw(window)))
       .then(async () => {
         for (const [k, region] of ordered.entries()) {
           await regionGate(k, waitRoute, othersGo); // F1-63: on a route link even the region in view waits for the route
