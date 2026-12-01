@@ -119,11 +119,17 @@ const rute = (s: number, t: number, at: number): Hasil | null => {
 };
 
 const laporan: Record<string, unknown> = { name, run: man.run, jalan_satu_arah: ways.length, masker: pakaiMasker };
-if (name === 'kota_bogor') {
-  const s = terdekat(-6.5683, 106.77044), t = terdekat(-6.54559, 106.78964);
-  const r = rute(s, t, pukul(6, 45));
-  laporan.peragaan_motor_0645 = r ? { km: Number(r.km.toFixed(2)), meter_melawan_arah: Math.round(r.m), meter_cadangan: r.cadanganM, jalan: [...r.ways] } : 'tanpa rute';
-}
+// the motor demo links of the presenter's script (naskah_dan_tanya_jawab.md), departing 06.45
+const PERAGAAN: Record<string, Array<[number, number, number, number]>> = {
+  kota_bogor: [[-6.5683, 106.77044, -6.54559, 106.78964], [-6.55411, 106.74508, -6.54444, 106.77106]],
+  badung_denpasar: [[-8.66255, 115.23753, -8.66111, 115.2092]],
+};
+const peragaan = (PERAGAAN[name] ?? []).map(([a, b, c, d]) => {
+  const r = rute(terdekat(a, b), terdekat(c, d), pukul(6, 45));
+  return r ? { dari: [a, b], ke: [c, d], km: Number(r.km.toFixed(2)), meter_melawan_arah: Math.round(r.m), meter_cadangan: r.cadanganM, jalan: [...r.ways] } : 'tanpa rute';
+});
+if (peragaan.length) laporan.peragaan_motor_0645 = peragaan[0];
+laporan.peragaan_semua = peragaan;
 let a = 20261202 >>> 0;
 const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 let trips = 0, langgar = 0, meter = 0, km = 0, gagal = 0, cadangan = 0, cadanganM = 0;
