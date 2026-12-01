@@ -30,7 +30,7 @@ describe('saving a region for offline (F2-15)', () => {
     expect(urls).toEqual([
       '/tiles/2026-11/kota_bogor.pmtiles', '/tiles/basemap/2026-11-17/kota_bogor.pmtiles', '/tiles/poi/2026-10-21.2/kota_bogor.json', '/v/kota_bogor/manifest.json', '/v/kota_bogor/2026111716/0.bin', '/v/kota_bogor/2026111716/1.bin',
       '/v/kota_bogor/2026111716/x2026111717.bin', '/harga/2026-11/kota_bogor.bin', '/graphs/2026-11/kota_bogor_inti2.bin', '/graphs/2026-11/kota_bogor_bentuk2.bin', '/graphs/2026-11/kota_bogor_schools.json',
-      '/graphs/2026-11/kota_bogor_nama.json', // M-D22: street names of the directions
+      '/graphs/2026-11/kota_bogor_nama2.json', // M-D22/M-D23: street names and roundabouts of the directions
       '/graphs/2026-11/kota_bogor_satu_arah_v3.bin?v=3', // M-F120 + M-F143, mask v3
     ]);
     expect(files[0]).toMatchObject({ into: [FIELD_CACHES.geometry], whole: true });

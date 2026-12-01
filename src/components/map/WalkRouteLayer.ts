@@ -162,7 +162,7 @@ export function useWalkRouting(
       let early: SoonHours | null = null;
       // F1-56: a first route may come drawn through its nodes; its real shapes follow and replace the lines
       const lines: L.Polyline[][] = [];
-      const onShapes = (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => {
+      const onShapes = (coords: Array<Array<[number, number]>>, jalan?: Array<import('../../lib/route/namaJalan').RuasJalan[] | null>) => {
         if (req !== reqSeq || !shown?.routes || coords.length !== shown.routes.length) return;
         coords.forEach((c, k) => { const ll = c.map(([lon, lat]) => [lat, lon] as L.LatLngTuple); for (const pl of lines[k] ?? []) pl.setLatLngs(ll); });
         // M-D22: the street-name indices follow the new points

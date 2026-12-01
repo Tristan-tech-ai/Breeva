@@ -44,6 +44,22 @@ describe('in-app map on the on-device engine (F1-18)', () => {
     expect(r.instructions.map((i) => i.text)).toEqual(['Jalan lurus', 'Sampai di tujuan']);
   });
 
+  it('a roundabout stretch from the worker reaches the directions (M-D23)', () => {
+    // straight north 200 m, half way round a 20 m circle clockwise, then north again
+    const LAT = -6.6, LNG = 106.8, k = 111320 * Math.cos((LAT * Math.PI) / 180);
+    const c: Array<[number, number]> = [];
+    for (let y = -200; y <= -20; y += 20) c.push([LNG, LAT + y / 110574]);
+    const masuk = c.length - 1;
+    for (let a = 1; a <= 12; a++) { const t = -Math.PI / 2 - (a * Math.PI) / 12; c.push([LNG + (20 * Math.cos(t)) / k, LAT + (20 * Math.sin(t)) / 110574]); }
+    const keluar = c.length - 1;
+    for (let y = 40; y <= 200; y += 20) c.push([LNG, LAT + y / 110574]);
+    const r = deviceRouteAsRoute(
+      { lengthM: 560, timeS: 90, pm25Mean: 20, no2Mean: 30, coords: c, w: 0, jalan: [[0, 'Jalan Pajajaran'], [masuk, '', 2], [keluar, 'Jalan Otista']] },
+      { id: 'r2', userId: 'guest', cleanest: false, avgAqi: 70, points: 5 },
+    );
+    expect(r.instructions.map((i) => i.text)).toEqual(['Jalan lurus di Jalan Pajajaran', 'Di bundaran, ambil keluar ke-2 ke Jalan Otista', 'Sampai di tujuan']);
+  });
+
   it('home: road colours by traffic by default, and routing in field regions does not call the server', () => {
     const home = readFileSync('src/pages/HomePage.tsx', 'utf8');
     // M-F117: the default lives in lib/setelanPeta.ts (kept choices are read over it)

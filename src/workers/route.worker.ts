@@ -14,7 +14,7 @@ import { sameRoute } from '../lib/route/sameRoute';
 import { decodeShapes } from '../lib/route/shapeCodec';
 import { WalkGraph } from '../lib/route/walkGraph';
 import { NodeIndex, route, type RouteResult } from '../lib/route/router';
-import { motorNode, motorRoute } from '../lib/route/cost';
+import { motorAllowedClass, motorNode, motorRoute } from '../lib/route/cost';
 import { tanpaRuteTaatText } from '../lib/route/summary';
 import { localTimeToMs, motorRouteAt, schoolEdges, type SchoolFile, type SchoolZone } from '../lib/route/schoolZone';
 import { HargaIndex } from '../lib/field/harga';
@@ -27,7 +27,7 @@ import { edgeExhaust, forecastPrefetchUrl, meanAlong, no2AtHour, startThenWait, 
 import { fieldMedian } from '../lib/route/fieldMedian';
 import { exhaustRef, walkExhaust, walkRoutes } from '../lib/route/walkExhaust';
 import { bacaSatuArah, urlSatuArah } from '../lib/route/satuArah';
-import type { NamaJalanFile } from '../lib/route/namaJalan';
+import { ruasSepanjang, type NamaJalanFile, type RuasJalan } from '../lib/route/namaJalan';
 
 let graph: WalkGraph | null = null;
 let index: NodeIndex | null = null;
@@ -46,6 +46,8 @@ let satuArah: Uint8Array | null = null;
 let forecasts: ForecastEntry[] = [];
 /** M-D22: street name of every edge (index into namaJalan; 0 = none), loaded after the shapes; null until then */
 let namaEdge: Uint32Array | null = null;
+/** M-D23: 1 for an edge on a roundabout (OSM junction=roundabout|circular) */
+let bundarEdge: Uint8Array | null = null;
 let namaJalan: string[] = [];
 let runLocalHour = -1;
 const forecastEdges = new Map<string, Promise<Float64Array>>();
@@ -86,13 +88,19 @@ async function init(base: string, region: { name: string; geometry: string }, me
     satuArahSiap,
   ]).then(() => undefined);
   // M-D22: street names for the directions (loaded with the core files); a route without them still has its turns
-  namaEdge = null; namaJalan = [];
+  namaEdge = null; namaJalan = []; bundarEdge = null;
   try {
     if (files.nama) {
       const f = JSON.parse(new TextDecoder().decode(files.nama)) as NamaJalanFile;
       const arr = new Uint32Array(g.m);
       for (let e = 0; e < g.m; e++) { const r = g.road(e); if (r) arr[e] = f.sel[String(r.c)]?.[r.i] ?? 0; }
       namaEdge = arr; namaJalan = f.nama;
+      if (f.bundar) {
+        const set = new Map(Object.entries(f.bundar).map(([c, ii]) => [Number(c), new Set(ii)]));
+        const b = new Uint8Array(g.m);
+        for (let e = 0; e < g.m; e++) { const r = g.road(e); if (r && set.get(r.c)?.has(r.i)) b[e] = 1; }
+        bundarEdge = b;
+      }
     }
   } catch { namaEdge = null; }
   graph = g; index = new NodeIndex(g); no2 = n; pm25 = p; exhaust = x; harga = hi ? h : null; run = manifest.run;
@@ -186,7 +194,7 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
       hDose += (hArr && Number.isFinite(hArr[e]) ? hArr[e] : 1) * tS;
     });
     coords.push(...coordsOf(g, r));
-    const jalan = jalanSepanjang(r, namaEdge, namaJalan);
+    const jalan = jalanSepanjang(r, mode);
     // mean concentration along the route (ug/m3), the honest number to compare routes by
     const o = { lengthM: Math.round(r.lengthM), timeS: Math.round(r.timeS), pm25Mean: pmDose / tSum, no2Mean: no2Dose / tSum, exhMean: xDose / tSum, coords, w: r.w,
       forecastHour: field ? field.hour : null, ...(jalan ? { jalan } : {}) };
@@ -201,16 +209,15 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
  * name). Uses the same edge order as coordsOf, whose edges share their joining point (index of edge k = sum of the earlier
  * edges' point counts minus one each).
  */
-function jalanSepanjang(r: { edges: number[]; nodes: number[] }, nama: Uint32Array | null, daftar: string[]): Array<[number, string]> | null {
-  if (!nama || !graph) return null;
-  const out: Array<[number, string]> = [];
-  let idx = 0, akhir = -1;
-  r.edges.forEach((e, k) => {
-    const n = nama[e] ?? 0;
-    if (n !== akhir) { out.push([idx, daftar[n] ?? '']); akhir = n; }
-    idx += graph!.edgeCoords(e, r.nodes[k]).length - 1;
-  });
-  return out;
+function jalanSepanjang(r: { edges: number[]; nodes: number[] }, mode: 'walk' | 'motor'): RuasJalan[] | null {
+  const g = graph;
+  if (!namaEdge || !g) return null;
+  // M-D23: an exit on a roundabout is a road the traveller may take: a motor never one closed to it or against a one-way;
+  // a walker any road but a footpath beside it
+  const boleh = mode === 'motor'
+    ? (e: number) => motorAllowedClass(g, e) && satuArah?.[e] !== 1
+    : (e: number) => !g.isFootway(e) && !g.isSteps(e);
+  return ruasSepanjang(r.edges, r.nodes, { off: g.off, target: g.target, titik: (e, u) => g.edgeCoords(e, u).length }, namaEdge, namaJalan, bundarEdge, boleh);
 }
 
 /** Polyline of a route: its edges' shapes, or straight lines between nodes while the shapes are not there yet. */
@@ -273,7 +280,7 @@ self.onmessage = async (ev: MessageEvent) => {
       self.postMessage({ id, ok: true, routes, ms: performance.now() - t0, run, soonPending: !!soonPlan, shapesPending });
       if (shapesPending) {
         // the routes were drawn through their nodes: their real shapes follow as another reply with the same id
-        void shapesReady.then(() => self.postMessage(g.hasShapes ? { id, type: 'shapes', ok: true, coords: raw.map((r) => coordsOf(g, r)), jalan: raw.map((r) => jalanSepanjang(r, namaEdge, namaJalan)) } : { id, type: 'shapes', ok: false }));
+        void shapesReady.then(() => self.postMessage(g.hasShapes ? { id, type: 'shapes', ok: true, coords: raw.map((r) => coordsOf(g, r)), jalan: raw.map((r) => jalanSepanjang(r, ev.data.mode === 'motor' ? 'motor' : 'walk')) } : { id, type: 'shapes', ok: false }));
       }
       if (soonPlan) {
         // second reply with the same id: the leave-later hint for the last route

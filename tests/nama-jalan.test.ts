@@ -12,7 +12,7 @@ describe('street names of the directions (M-D22)', () => {
     const f = namaJalan({ n: 4, col: ((k: string) => cols[k]) as never, str: ((_: string, k: number) => names[k] || null) as never }, 'kota_bogor');
     expect(f.nama).toEqual(['', 'Jalan Pajajaran', 'Gang Kenari']);
     expect(f.sel).toEqual({ 0: [1, 0], 1: [1, 0, 2] });
-    expect(urlNamaJalan('https://cdn.test', { name: 'kota_bogor', geometry: '2026-11' })).toBe('https://cdn.test/graphs/2026-11/kota_bogor_nama.json');
+    expect(urlNamaJalan('https://cdn.test', { name: 'kota_bogor', geometry: '2026-11' })).toBe('https://cdn.test/graphs/2026-11/kota_bogor_nama2.json');
   });
 
   it('reads the street at a point of the route from its name changes', () => {

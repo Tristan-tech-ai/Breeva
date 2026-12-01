@@ -1,5 +1,6 @@
 /** Promise API over the route worker (src/workers/route.worker.ts). */
 import { fieldBase } from '../field/source';
+import type { RuasJalan } from './namaJalan';
 
 export interface WalkRoute {
   lengthM: number; timeS: number; pm25Mean: number; no2Mean: number; coords: Array<[number, number]>; w: number;
@@ -22,7 +23,7 @@ export interface WalkRoute {
   /** Motor routes (M-F120): metres against a one-way, only when no route keeps to them (near the trip's ends first). */
   melawanArahM?: number;
   /** M-D22: where the street name changes along coords: [first index of the stretch, name] ('' = no name) */
-  jalan?: Array<[number, string]>;
+  jalan?: RuasJalan[];
 }
 
 export type SoonHours = NonNullable<WalkRoute['soon']>;
@@ -39,7 +40,7 @@ export class RouteClient {
   private readonly pending = new Map<number, { ok: (v: unknown) => void; fail: (e: Error) => void }>();
   private readonly soonWaiters = new Map<number, (soon: SoonHours) => void>();
   private readonly progress = new Map<number, (bytes: number) => void>();
-  private readonly shapeWaiters = new Map<number, (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void>();
+  private readonly shapeWaiters = new Map<number, (coords: Array<Array<[number, number]>>, jalan?: Array<RuasJalan[] | null>) => void>();
 
   constructor() {
     this.worker = new Worker(new URL('../../workers/route.worker.ts', import.meta.url), { type: 'module' });
@@ -69,7 +70,7 @@ export class RouteClient {
   }
 
   private call<T>(msg: Record<string, unknown>, onSoon?: (soon: SoonHours) => void, onProgress?: (bytes: number) => void,
-    onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void): Promise<T> {
+    onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<RuasJalan[] | null>) => void): Promise<T> {
     const id = ++this.seq;
     return new Promise<T>((ok, fail) => {
       this.pending.set(id, { ok: ok as (v: unknown) => void, fail });
@@ -91,7 +92,7 @@ export class RouteClient {
    * is active. onSoon receives the leave-later hours of the last route when they arrive after the routes (departure now).
    */
   route(from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: 'walk' | 'motor' = 'walk', departLocal?: string | null,
-    onSoon?: (soon: SoonHours) => void, onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<Array<[number, string]> | null>) => void) {
+    onSoon?: (soon: SoonHours) => void, onShapes?: (coords: Array<Array<[number, number]>>, jalan?: Array<RuasJalan[] | null>) => void) {
     return this.call<{ routes: WalkRoute[]; ms: number; run: string; soonPending?: boolean; shapesPending?: boolean }>({ type: 'route', from, to, mode, departLocal }, onSoon, undefined, onShapes);
   }
 

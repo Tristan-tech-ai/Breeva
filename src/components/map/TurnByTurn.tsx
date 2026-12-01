@@ -8,6 +8,7 @@ import {
   CornerUpRight,
   Milestone,
   Flag,
+  RotateCw,
   Navigation,
   Volume2,
   VolumeX,
@@ -32,6 +33,7 @@ function getInstructionIcon(type: number) {
     case 4: return <ArrowLeft className="w-5 h-5" />;          // Slight left
     case 5: return <ArrowRight className="w-5 h-5" />;         // Slight right
     case 6: return <ArrowUp className="w-5 h-5" />;            // Straight
+    case 7: return <RotateCw className="w-5 h-5" />;           // Roundabout (M-D23)
     case 10: return <Milestone className="w-5 h-5" />;         // Waypoint
     case 11: return <Flag className="w-5 h-5" />;              // Finish
     default: return <Navigation className="w-5 h-5" />;        // Default

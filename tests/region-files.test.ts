@@ -30,7 +30,7 @@ describe('loadRegionFiles', () => {
     const p = loadRegionFiles('/f', region, n.get);
     await tick();
     // M-D22: the street names (small) come with the core files, so the first route names its streets
-    expect(n.asked.sort()).toEqual(['/f/graphs/2026-11/r_inti2.bin', '/f/graphs/2026-11/r_nama.json', '/f/graphs/2026-11/r_schools.json', '/f/harga/2026-11/r.bin', '/f/v/r/manifest.json']);
+    expect(n.asked.sort()).toEqual(['/f/graphs/2026-11/r_inti2.bin', '/f/graphs/2026-11/r_nama2.json', '/f/graphs/2026-11/r_schools.json', '/f/harga/2026-11/r.bin', '/f/v/r/manifest.json']);
     n.release('manifest.json');
     await tick(); await tick();
     // the cells follow the manifest at once, while the graph is still on its way

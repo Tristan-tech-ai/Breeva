@@ -5,6 +5,7 @@
  */
 import type { ForecastEntry } from '../field/forecast';
 import { decodeCore } from './coreCodec';
+import { urlNamaJalan } from './namaJalan';
 
 export type GetBytes = (url: string, opts: { cacheFirst: boolean }) => Promise<Uint8Array>;
 
@@ -32,7 +33,7 @@ export async function loadRegionFiles(base: string, region: { name: string; geom
   const hargaP = get(`${base}/harga/${region.geometry}/${region.name}.bin`, { cacheFirst: true }).catch(() => null);
   const schoolsP = get(`${base}/graphs/${region.geometry}/${region.name}_schools.json`, { cacheFirst: false }).catch(() => null);
   // M-D22: street names of the directions, small; a region without the file routes as before
-  const namaP = get(`${base}/graphs/${region.geometry}/${region.name}_nama.json`, { cacheFirst: true }).catch(() => null);
+  const namaP = get(urlNamaJalan(base, region), { cacheFirst: true }).catch(() => null);
   graphP.catch(() => undefined); // awaited below; this only keeps an early manifest failure from leaving it unhandled
   const manifest = JSON.parse(new TextDecoder().decode(await get(`${base}/v/${region.name}/manifest.json`, { cacheFirst: false }))) as RegionManifest;
   onManifest?.(manifest);
