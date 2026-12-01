@@ -295,7 +295,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         {/* M-F14: up to three lines, so "Pantai Kuta, Kota Denpasar - Bali" reads whole in the narrow phone list */}
-                        <p className="text-[13px] font-semibold text-gray-900 dark:text-white line-clamp-3 break-words" data-nama-hasil>
+                        <p className="text-[13px] font-semibold text-gray-900 dark:text-white line-clamp-3 break-words" data-nama-hasil translate="no">
                           {result.name}
                         </p>
                         {result.rating != null && (
@@ -389,7 +389,7 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
                       <Clock className="w-4 h-4 text-gray-400" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-700 dark:text-gray-300 truncate">{result.name}</p>
+                      <p className="text-sm text-gray-700 dark:text-gray-300 truncate" translate="no">{result.name}</p>
                       {result.address && (
                         <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{result.address}</p>
                       )}

@@ -206,7 +206,7 @@ export default function SensorTitikPage() {
                             const t = k.titik[j];
                             return (
                               <td key={j} className="py-1 pr-2">
-                                {t ? <a className="text-sky-800 underline dark:text-sky-300" href={`https://www.openstreetmap.org/?mlat=${t.lat}&mlon=${t.lon}#map=15/${t.lat}/${t.lon}`} target="_blank" rel="noreferrer">{t.nama}</a> : '-'}
+                                {t ? <a className="text-sky-800 underline dark:text-sky-300" href={`https://www.openstreetmap.org/?mlat=${t.lat}&mlon=${t.lon}#map=15/${t.lat}/${t.lon}`} target="_blank" rel="noreferrer" translate="no">{t.nama}</a> : '-'}
                                 {t && ` (−${formatAngka(t.manfaat_pct, 1, 1)}%)`}
                               </td>
                             );

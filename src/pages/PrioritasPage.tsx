@@ -159,7 +159,7 @@ export default function PrioritasPage() {
                     <span className="w-9 shrink-0 text-right text-sm font-semibold tabular-nums text-gray-500 dark:text-gray-400">#{f.peringkat}</span>
                     <Icon className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium leading-snug">{f.nama}</p>
+                      <p className="font-medium leading-snug" translate="no">{f.nama}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
                         {JENIS[f.jenis] ?? f.jenis} · {f.d_ramai_m} m dari {JALAN[f.jalan_terdekat] ?? f.jalan_terdekat} · jam {rentangJam(f.jam)}
                       </p>
