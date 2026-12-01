@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSesudahGambar } from '../hooks/useSesudahGambar';
 import type { Coordinate } from '../types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Wind, Route, Gauge, MapPin, Crosshair, ArrowRight } from 'lucide-react';
@@ -164,6 +165,7 @@ export default function ExploreMapPage() {
     useMapStore.getState().startLocating(true); // opt-in geolocation: the user asked, so the map goes there (sets center + AQI)
   };
 
+  const lapisDua = useSesudahGambar();
   return (
     <div className="gradient-mesh-bg min-h-screen pb-16">
       <Seo
@@ -316,6 +318,8 @@ export default function ExploreMapPage() {
           )}
         </div>
 
+        {/* M-D26: everything under the map mounts one frame after the first paint (the prerendered HTML already holds it) */}
+        {lapisDua && (<>
         {/* Hero copy (real, crawlable content) */}
         <header>
           <h2 className="text-base font-extrabold text-gray-900 dark:text-white leading-snug">Asap kendaraan per ruas jalan</h2>
@@ -422,6 +426,7 @@ export default function ExploreMapPage() {
           <Link to="/eco-tips" className="inline-flex min-h-6 items-center hover:text-primary-500">Tips Udara Bersih</Link>
           <span className="inline-flex min-h-6 items-center tabular-nums" data-versi>Versi {capVersi()}</span>
         </nav>
+        </>)}
       </div>
     </div>
   );

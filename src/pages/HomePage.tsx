@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from 'react';
+import { useSesudahGambar } from '../hooks/useSesudahGambar';
 import { sheetLift } from '../lib/sheetHeights';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -182,6 +183,8 @@ export default function HomePage() {
   const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>(setelanAwal.mode);
   const [roadLayerMeta, setRoadLayerMeta] = useState<RoadLayerMeta | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // M-D26: the bottom sheet's cards and the closed panels mount one frame after the first paint (a shorter first task)
+  const lapisDua = useSesudahGambar();
   const [mapStyle, setMapStyle] = useState<'voyager' | 'osm' | 'satellite'>(setelanAwal.gaya);
   useEffect(() => {
     simpanSetelan({ overlay: showAQIOverlay, stasiun: showAQIStations, tempat: showPOIs, hijau: false, api: showTitikApi,
@@ -371,7 +374,7 @@ export default function HomePage() {
       </Suspense>
 
       {/* Sidebar */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {lapisDua && <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />}
 
       {/* ============ NON-TRACKING UI ============ */}
       {!isTracking && (
@@ -673,7 +676,7 @@ export default function HomePage() {
       )}
 
       {/* ============ BOTTOM SHEET (non-tracking) ============ */}
-      {!isTracking && (
+      {!isTracking && lapisDua && (
         <BottomSheet>
           {/* === No destination — home state === */}
           {!destination && (
@@ -971,7 +974,7 @@ export default function HomePage() {
       {!isTracking && <BottomNavigation />}
 
       {/* Place Detail Sheet */}
-      <PlaceDetailSheet
+      {lapisDua && <PlaceDetailSheet
         poi={selectedPOI}
         onClose={() => setSelectedPOI(null)}
         onNavigate={(coord, name) => {
@@ -983,7 +986,7 @@ export default function HomePage() {
         }}
         isSaved={selectedPOI ? isPlaceSaved(selectedPOI.coordinate) : false}
         userLocation={userLocation}
-      />
+      />}
 
       {/* Map Layers Sheet */}
       {CHAT_AKTIF && showChat && (
@@ -992,7 +995,7 @@ export default function HomePage() {
         </Suspense>
       )}
 
-      <MapLayersSheet
+      {lapisDua && <MapLayersSheet
         isOpen={showLayersSheet}
         onClose={() => setShowLayersSheet(false)}
         mapStyle={mapStyle}
@@ -1019,7 +1022,7 @@ export default function HomePage() {
         onRoadDisplayModeChange={setRoadDisplayMode}
         roadLayerMeta={roadLayerMeta}
         tersedia={tersedia}
-      />
+      />}
 
       {/* Walk Complete modal */}
       <AnimatePresence>
