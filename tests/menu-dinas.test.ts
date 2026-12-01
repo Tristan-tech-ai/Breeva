@@ -13,6 +13,7 @@ describe('app menu lists the pages for local government (M-F137)', () => {
     const sb = readFileSync('src/components/layout/Sidebar.tsx', 'utf8');
     expect(sb).toContain("title: 'Untuk pemerintah daerah'");
     for (let k = 0; k < MENU_DINAS.length; k++) expect(sb).toContain(`...MENU_DINAS[${k}]`);
-    expect(sb).toMatch(/to=\{isiWilayah\(item\.path, startRegionHere\(\)\.name\)\}/);
+    expect(sb).toMatch(/to=\{isiWilayah\(item\.path, wilayahMenu\(\)\)\}/);
+    expect(sb).toMatch(/fieldRegionOf\(useMapStore\.getState\(\)\.center\)\?\.name \?\? startRegionHere\(\)\.name/);
   });
 });

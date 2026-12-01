@@ -31,6 +31,8 @@ import { useI18nStore } from '../../stores/i18nStore';
 import { useIsGuest } from '../../stores/guestStore';
 import { isiWilayah, MENU_DINAS } from '../../lib/menuDinas';
 import { startRegionHere } from '../../lib/field/source';
+import { fieldRegionOf } from '../../lib/route/appRoute';
+import { useMapStore } from '../../stores/mapStore';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -89,6 +91,11 @@ const menuSections = [
     ],
   },
 ];
+
+/** M-F137: the region the map shows now (a phone in Bali looking at Bogor opens Kota Bogor), else the remembered one. */
+function wilayahMenu(): string {
+  return fieldRegionOf(useMapStore.getState().center)?.name ?? startRegionHere().name;
+}
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { profile, signOut, leaveGuest } = useAuthStore();
@@ -234,7 +241,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
                     if (isLink) {
                       return (
-                        <Link key={item.label} to={isiWilayah(item.path, startRegionHere().name)} onClick={() => handleItemClick(item.path)}>
+                        <Link key={item.label} to={isiWilayah(item.path, wilayahMenu())} onClick={() => handleItemClick(item.path)}>
                           {content}
                         </Link>
                       );
