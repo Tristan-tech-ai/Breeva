@@ -136,7 +136,8 @@ laporan.peragaan_semua = peragaan;
 let a = 20261202 >>> 0;
 const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 let trips = 0, langgar = 0, meter = 0, km = 0, gagal = 0, cadangan = 0, cadanganM = 0;
-const contoh: Array<{ meter: number; jalan: number[] }> = [];
+// the start and end of each example, to see whether the wrong-way metres sit at a trip's ends (parking lots) or mid-route
+const contoh: Array<{ meter: number; jalan: number[]; dari: [number, number]; ke: [number, number] }> = [];
 const semuaJalan = new Map<number, number>();
 while (trips < 200) {
   const s = Math.floor(rnd() * g.n), t = Math.floor(rnd() * g.n);
@@ -147,7 +148,7 @@ while (trips < 200) {
   trips++;
   km += r.km;
   if (r.cadanganM > 0) { cadangan++; cadanganM += r.cadanganM; }
-  if (r.m > 20) { langgar++; meter += r.m; if (contoh.length < 5) contoh.push({ meter: Math.round(r.m), jalan: [...r.ways].slice(0, 4) }); }
+  if (r.m > 20) { langgar++; meter += r.m; if (contoh.length < 5) contoh.push({ meter: Math.round(r.m), jalan: [...r.ways].slice(0, 4), dari: [g.nodeLat(s), g.nodeLon(s)], ke: [g.nodeLat(t), g.nodeLon(t)] }); }
   for (const w of r.ways) semuaJalan.set(w, (semuaJalan.get(w) ?? 0) + 1);
 }
 laporan.acak_200 = {
