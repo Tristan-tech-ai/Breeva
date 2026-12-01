@@ -38,8 +38,10 @@ describe('in-app map on the on-device engine (F1-18)', () => {
     expect(r.waypoints).toEqual([{ lat: -8.6705, lng: 115.2126 }, { lat: -8.672, lng: 115.215 }]);
     expect(r).toMatchObject({
       id: 'r1', user_id: 'guest', distance_meters: 1234, duration_seconds: 906, avg_aqi: 70, eco_points_earned: 15,
-      route_type: 'eco', instructions: [], start_point: { lat: -8.6705, lng: 115.2126 }, end_point: { lat: -8.672, lng: 115.215 },
+      route_type: 'eco', start_point: { lat: -8.6705, lng: 115.2126 }, end_point: { lat: -8.672, lng: 115.215 },
     });
+    // M-D16: directions in Indonesian from the line (a straight line: walk on, then arrive)
+    expect(r.instructions.map((i) => i.text)).toEqual(['Jalan lurus', 'Sampai di tujuan']);
   });
 
   it('home: road colours by traffic by default, and routing in field regions does not call the server', () => {
