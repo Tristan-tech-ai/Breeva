@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState, useRef, lazy, Suspense, type CSSProperties } from 'react';
 import { sheetLift } from '../lib/sheetHeights';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -66,7 +66,7 @@ import { parseViewLink } from '../lib/route/share';
 import { deviceRouteAsRoute, fieldRegionOf, routeModeFor, routeStartFromGps, transportFor } from '../lib/route/appRoute';
 import { meterAntara, teksJarak, teksKm } from '../lib/route/perjalanan';
 import { BATAS_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
-import { tersediaDiPeta } from '../lib/field/tersedia';
+import { bisaPolutan, tersediaDiPeta } from '../lib/field/tersedia';
 import { pm25ToAQISimple } from '../lib/api';
 import { walkEcoPoints } from '../lib/walkPoints';
 import { penandaPrakiraan, pilihanPrakiraan } from '../lib/field/prakiraanPeta';
@@ -204,12 +204,19 @@ export default function HomePage() {
   const [schoolRegionName, setSchoolRegionName] = useState<string | null>(null);
   const schoolRegion = schoolRegionName ? pickRegion(schoolRegionName) : fieldRegionOf(userLocation) ?? fieldRegionOf(center) ?? FIELD_REGIONS[0];
   // M-U08: the forecast hours offered are those of the region in view (its manifest), never a free 0-24 slider
-  const namaWilayahPandang = FIELD_STATIC ? (fieldRegionOf(center) ?? FIELD_REGIONS[0]).name : null;
+  // M-F102 (Tristan 1 Des, Kotabumi): the region in view follows the map as the user pans it (the store's centre only
+  // moves when the app moves the map), so the layer panel outside the pilot offers what is drawn there
+  const [wilayahPandang, setWilayahPandang] = useState<string | null>(() => fieldRegionOf(center)?.name ?? null);
+  const onViewChange = useCallback((c: { lat: number; lng: number }) => {
+    const n = fieldRegionOf(c)?.name ?? null;
+    setWilayahPandang((p) => (p === n ? p : n));
+  }, []);
+  const namaWilayahPandang = FIELD_STATIC ? (wilayahPandang ?? FIELD_REGIONS[0].name) : null;
   // M-U12: the layer panel offers only what the map can draw here (same rule as /peta, M-U03); a choice it cannot draw
   // shows as one it can, and comes back where it can
-  const tersedia = tersediaDiPeta(FIELD_STATIC, FIELD_STATIC && !fieldRegionOf(center));
-  const pollutant: PollutantType = tersedia.polutan.has(pollutantPilih) ? pollutantPilih : 'aqi';
+  const tersedia = tersediaDiPeta(FIELD_STATIC, FIELD_STATIC && !wilayahPandang);
   const roadDisplayMode: RoadDisplayMode = tersedia.mode.has(modePilih) ? modePilih : 'traffic';
+  const pollutant: PollutantType = bisaPolutan(tersedia, pollutantPilih, roadDisplayMode) ? pollutantPilih : 'aqi';
   useEffect(() => {
     if (!namaWilayahPandang) return;
     let batal = false;
@@ -334,6 +341,7 @@ export default function HomePage() {
           forecastHour={forecastHour}
           roadDisplayMode={roadDisplayMode}
           onRoadLayerMeta={setRoadLayerMeta}
+          onViewChange={onViewChange}
           onPlaceSelect={(poi) => setSelectedPOI(poi)}
           selectedPoiId={selectedPOI?.id ?? null}
           walkRouting={deviceRouting}

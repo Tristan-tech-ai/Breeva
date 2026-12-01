@@ -569,8 +569,9 @@ function MapController({
   useTitikSensorPeta(map, !!showTitikSensor);
   // M-U05: attribution visible at load, folded to (i) after 5 s or the first touch
   useEffect(() => lipatAtribusi(map), [map]);
-  // M-U03: outside the pilot only the exhaust exists (indicative); other modes draw no road colour there
-  useNationalExhaust(map, !!showAQIOverlay && useMvt && FIELD_STATIC && roadDisplayMode === 'traffic');
+  // M-F103: outside the pilot exhaust and Udara total are computed on the phone (indicative); the page already turned
+  // NO2 + total into ISPU, and harga hirup draws nothing there
+  useNationalExhaust(map, !!showAQIOverlay && useMvt && FIELD_STATIC, undefined, { pollutant: pollutant || 'aqi', mode: roadDisplayMode || 'total' });
   useWalkRouting(map, !!walkRouting, onWalkRouting, routeMode ?? 'walk', routeLink, routeDest, routeDepart, routeStart);
 
   // Forward road layer meta to parent

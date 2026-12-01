@@ -12,7 +12,7 @@ import AQICard from '../components/features/AQICard';
 import SearchBar from '../components/map/SearchBar';
 import { CITIES } from '../lib/cities';
 import TrafficLegend from '../components/map/TrafficLegend';
-import { tersediaDiPeta } from '../lib/field/tersedia';
+import { bisaPolutan, tersediaDiPeta } from '../lib/field/tersedia';
 import { FIELD_LAYER_SOURCE } from '../lib/field/areaReading';
 import HargaLegend from '../components/map/HargaLegend';
 import WalkRouteCards from '../components/map/WalkRouteCards';
@@ -109,8 +109,8 @@ export default function ExploreMapPage() {
   const [modePilih, setRoadDisplayMode] = useState<RoadDisplayMode>('traffic');
   const tersedia = tersediaDiPeta(FIELD_STATIC, luar);
   // a choice the map cannot draw here shows as one it can (the reason sentence stays visible); it comes back where it can
-  const pollutant: PollutantType = tersedia.polutan.has(pollutantPilih) ? pollutantPilih : 'aqi';
   const roadDisplayMode: RoadDisplayMode = tersedia.mode.has(modePilih) ? modePilih : 'traffic';
+  const pollutant: PollutantType = bisaPolutan(tersedia, pollutantPilih, roadDisplayMode) ? pollutantPilih : 'aqi';
   const [walkMode, setWalkMode] = useState(!!link || !!destParam);
   const [walkState, setWalkState] = useState<WalkRoutingState | null>(null);
   const [routeMode, setRouteMode] = useState<'walk' | 'motor'>(link?.mode ?? 'walk');

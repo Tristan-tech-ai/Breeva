@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { ispuRingkas } from '../../lib/ispu';
 import type { AirQualityData, PollutantType, RoadDisplayMode } from '../../types';
-import type { Tersedia } from '../../lib/field/tersedia';
+import { bisaPolutan, type Tersedia } from '../../lib/field/tersedia';
 import type { RoadLayerMeta } from './RoadPollutionLayer';
 import { POLLUTANT_OPTIONS, getColorStops } from './RoadPollutionLayer';
 import TrafficLegend from './TrafficLegend';
@@ -366,7 +366,7 @@ export default function MapLayersSheet({
                         <button
                           key={opt.id}
                           onClick={() => onPollutantChange?.(opt.id)}
-                          disabled={!!tersedia && !tersedia.polutan.has(opt.id)}
+                          disabled={!!tersedia && !bisaPolutan(tersedia, opt.id, roadDisplayMode)}
                           className={`
                             flex-1 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-all relative disabled:opacity-40 disabled:cursor-not-allowed
                             ${pollutant === opt.id

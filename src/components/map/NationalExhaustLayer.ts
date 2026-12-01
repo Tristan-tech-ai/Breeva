@@ -1,7 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { fieldBase } from '../../lib/field/source';
-import { opacityFor, trafficColor, weightFor } from '../../lib/roadColors';
+import { opacityFor, weightFor } from '../../lib/roadColors';
+import { warnaNasional } from '../../lib/nasional/warnaNasional';
+import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../../lib/nasional/kabkota';
+import type { LatarFile } from '../../lib/nasional/latar';
+import type { PollutantType, RoadDisplayMode } from '../../types';
 import { inPilot, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
 import { gambarAsap, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
 import { UBIN_HEMAT } from '../../lib/mapPerf';
@@ -40,7 +44,13 @@ function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: P
  * roads of the same class and zoom (lib/nasional/gambarAsap.ts), instead of one Leaflet polyline per road. A z14 tile
  * whose centre lies in a pilot region is left to the pilot's own field layer. `onState` reports what is shown.
  */
-export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?: (s: { aktif: boolean; ubin: number; ms: number[] }) => void) {
+export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?: (s: { aktif: boolean; ubin: number; ms: number[] }) => void,
+  /** M-F103: what to colour by; a change redraws from the tiles already computed (nothing is computed again) */
+  tampil: { pollutant: PollutantType; mode: RoadDisplayMode } = { pollutant: 'aqi', mode: 'traffic' }) {
+  const tampilRef = useRef(tampil);
+  tampilRef.current = tampil;
+  const layerRef = useRef<L.GridLayer | null>(null);
+  useEffect(() => { layerRef.current?.redraw(); }, [tampil.pollutant, tampil.mode]);
   useEffect(() => {
     if (!map || !enabled) return;
     const workers: Worker[] = [];
@@ -59,10 +69,34 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       const now = new Date(), c = map.getCenter();
       return { hourLocal: (now.getUTCHours() + Math.round(c.lng / 15) + 24) % 24, hourKey: now.toISOString().slice(0, 13) };
     };
+    // M-F103: the kab/kota background PM2.5 of this hour, for 'Udara total' (loaded the first time that mode draws)
+    let latarData: { l: LatarFile; kab: KabKota[] } | null = null, latarMuat = false;
+    const latarUntuk = (key: string): number | null => {
+      if (!latarData) return null;
+      const [, x, y] = key.split('@')[0].split('/').map(Number);
+      const [lat, lon] = pusatUbin(x, y);
+      const k = kabKotaDiTitik(latarData.kab, lat, lon);
+      return k ? (latarSini(latarData.l, k.slug)?.v ?? null) : null;
+    };
+    let layer: L.GridLayer | null = null;
+    const muatLatar = () => {
+      if (latarMuat) return;
+      latarMuat = true;
+      Promise.all([
+        fetch(`${fieldBase()}/v/nasional/latar.json`).then((r) => (r.ok ? (r.json() as Promise<LatarFile>) : null)).catch(() => null),
+        muatIndeksKabKota(fieldBase()).catch(() => [] as KabKota[]),
+      ]).then(([l, kab]) => {
+        if (!hidup || !l) return;
+        latarData = { l, kab };
+        for (const [k, u] of siap) u.latar = latarUntuk(k);
+        layer?.redraw();
+      });
+    };
     const terima = (ev: MessageEvent<{ id: number; tile?: AsapTile; done?: boolean }>) => {
       const t = ev.data.tile;
       if (!t || !hidup) return;
       const u = siapkanUbin(t);
+      u.latar = latarUntuk(t.key);
       siap.set(t.key, u);
       if (siap.size > SIMPAN) siap.delete(siap.keys().next().value as string);
       ms.push(Math.round(t.ms));
@@ -105,13 +139,17 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       }
       return t.janji;
     };
-    const gaya = (kelas: number, nox: number, z: number) => {
+    const gaya = (kelas: number, nox: number, z: number, latar?: number | null) => {
       const hw = KODE_KELAS[kelas] ?? 'residential';
-      return { color: trafficColor('no2', nox), weight: weightFor(hw, z), opacity: opacityFor(hw, z, 0.9) };
+      const { pollutant, mode } = tampilRef.current;
+      if (mode === 'total') muatLatar();
+      const color = warnaNasional(pollutant, mode, nox, latar);
+      return color ? { color, weight: weightFor(hw, z), opacity: opacityFor(hw, z, 0.9) } : null;
     };
 
-    const layer = lapisanAsap(minta, gaya, () => hidup);
+    layer = lapisanAsap(minta, gaya, () => hidup);
     layer.addTo(map);
+    layerRef.current = layer;
 
     const perbarui = () => {
       const c = map.getCenter();
@@ -124,7 +162,8 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
     return () => {
       hidup = false;
       map.off('moveend', perbarui);
-      layer.remove();
+      layer?.remove();
+      layerRef.current = null;
       if (labelOn) label.remove();
       workers.forEach((w) => w.terminate());
     };

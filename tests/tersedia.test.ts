@@ -1,19 +1,23 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { tersediaDiPeta } from '../src/lib/field/tersedia';
+import { bisaPolutan, tersediaDiPeta } from '../src/lib/field/tersedia';
+import { PM25_PER_NOX, warnaNasional } from '../src/lib/nasional/warnaNasional';
+import { trafficColor } from '../src/lib/roadColors';
+import { pm25Category } from '../src/lib/ispu';
 
 describe('pilihan yang benar-benar bisa digambar /peta', () => {
-  it('di luar pilot hanya asap kendaraan (ISPU dan NO2 memetakan ke NO2 knalpot), dengan alasan', () => {
+  it('di luar pilot (M-F103) asap dan udara total dihitung di HP; NO2 hanya asap; harga hirup mati (uji 1 Des gagal)', () => {
     const t = tersediaDiPeta(true, true);
-    expect([...t.mode]).toEqual(['traffic']);
-    expect([...t.polutan].sort()).toEqual(['aqi', 'no2']);
-    expect(t.alasan).toMatch(/hanya menghitung asap kendaraan/);
-  });
-  it('di luar pilot alasannya disebut: udara total butuh sensor, harga hirup butuh data penduduk (M-F101)', () => {
-    const t = tersediaDiPeta(true, true);
-    expect(t.alasan).toMatch(/butuh sensor/);
-    expect(t.alasan).toMatch(/data penduduk/);
+    expect([...t.mode].sort()).toEqual(['total', 'traffic']);
+    expect([...t.polutan].sort()).toEqual(['aqi', 'no2', 'pm25']);
+    expect(bisaPolutan(t, 'no2', 'traffic')).toBe(true);
+    expect(bisaPolutan(t, 'no2', 'total')).toBe(false);
+    expect(bisaPolutan(t, 'pm25', 'total')).toBe(true);
+    expect(bisaPolutan(t, 'o3', 'traffic')).toBe(false);
+    expect(t.alasan).toMatch(/dihitung di HP/);
+    expect(t.alasan).toMatch(/indikatif/);
+    expect(t.alasan).toMatch(/Harga hirup belum/);
     expect(t.alasan).toMatch(/O₃ dan PM₁₀ belum dihitung per jalan di wilayah mana pun/);
-    expect(t.alasan).not.toMatch(/PM₂\.₅/); // Indonesian decimal comma
   });
   it('di dalam pilot O3 dan PM10 nonaktif karena medan tidak menghitungnya', () => {
     const t = tersediaDiPeta(true, false);
@@ -21,6 +25,7 @@ describe('pilihan yang benar-benar bisa digambar /peta', () => {
     expect(t.polutan.has('pm10')).toBe(false);
     expect(t.polutan.has('pm25')).toBe(true);
     expect(t.mode.has('harga')).toBe(true);
+    expect(bisaPolutan(t, 'no2', 'total')).toBe(true);
     expect(t.alasan).toMatch(/O₃ dan PM₁₀/);
   });
   it('tanpa medan statis semua pilihan tetap', () => {
@@ -28,5 +33,30 @@ describe('pilihan yang benar-benar bisa digambar /peta', () => {
   });
   it('objek yang sama untuk masukan yang sama', () => {
     expect(tersediaDiPeta(true, true)).toBe(tersediaDiPeta(true, true));
+  });
+});
+
+describe('warna ruas di luar pilot per mode (M-F103)', () => {
+  it('asap kendaraan: NO2 = NOx, PM2,5 = PM2,5 primer knalpot', () => {
+    expect(warnaNasional('no2', 'traffic', 40)).toBe(trafficColor('no2', 40));
+    expect(warnaNasional('aqi', 'traffic', 40)).toBe(trafficColor('no2', 40));
+    expect(warnaNasional('pm25', 'traffic', 40)).toBe(trafficColor('pm25', 40 * PM25_PER_NOX));
+    expect(PM25_PER_NOX).toBeCloseTo(0.08 / 1.2, 10);
+  });
+  it('udara total = latar kab/kota + PM2,5 knalpot; tanpa latar tidak digambar', () => {
+    expect(warnaNasional('aqi', 'total', 30, 40)).toBe(pm25Category(40 + 30 * PM25_PER_NOX).color);
+    expect(warnaNasional('aqi', 'total', 30, null)).toBeNull();
+  });
+  it('harga hirup tidak digambar di luar pilot', () => {
+    expect(warnaNasional('aqi', 'harga', 30, 40)).toBeNull();
+  });
+});
+
+describe('Beranda: panel lapisan mengikuti peta yang digeser (M-F102)', () => {
+  const src = readFileSync('src/pages/HomePage.tsx', 'utf8');
+  it('pusat pandang dari onViewChange, bukan pusat toko yang tidak ikut digeser', () => {
+    expect(src).toMatch(/onViewChange=\{onViewChange\}/);
+    expect(src).toMatch(/tersediaDiPeta\(FIELD_STATIC, FIELD_STATIC && !wilayahPandang\)/);
+    expect(src).not.toMatch(/tersediaDiPeta\(FIELD_STATIC, FIELD_STATIC && !fieldRegionOf\(center\)\)/);
   });
 });

@@ -30,7 +30,11 @@ export function pusatUbin(x: number, y: number, z = UBIN_ASAP_Z): [number, numbe
 
 export interface RuasUbin { coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array }
 /** A computed tile ready to draw: its points in normalised Mercator and each road's box, worked out once. */
-export interface UbinSiap { nx: Float64Array; ny: Float64Array; kotak: Float64Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array }
+export interface UbinSiap {
+  nx: Float64Array; ny: Float64Array; kotak: Float64Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array;
+  /** M-F103: kab/kota background PM2.5 of this hour at the tile's centre (null: none; undefined: not loaded) */
+  latar?: number | null;
+}
 
 export function siapkanUbin(t: RuasUbin): UbinSiap {
   const n = t.coords.length / 2, m = t.offs.length - 1;
@@ -56,7 +60,7 @@ export interface KanvasGaris {
  * styles first so the main roads end on top (as gambarRuas). Returns how many roads were drawn.
  */
 export function gambarAsap(ctx: KanvasGaris, ubin: readonly UbinSiap[], tile: { z: number; x: number; y: number }, ukuran: number, dpr: number,
-  gaya: (kelas: number, nox: number, z: number) => GayaGaris | null): number {
+  gaya: (kelas: number, nox: number, z: number, latar?: number | null) => GayaGaris | null): number {
   const dunia = 2 ** tile.z, s = ukuran * dpr;
   const pad = 8 / ukuran / dunia; // 8 CSS px in normalised units
   const kiri = tile.x / dunia - pad, atas = tile.y / dunia - pad, kanan = (tile.x + 1) / dunia + pad, bawah = (tile.y + 1) / dunia + pad;
@@ -64,7 +68,7 @@ export function gambarAsap(ctx: KanvasGaris, ubin: readonly UbinSiap[], tile: { 
   for (const u of ubin) {
     for (let r = 0; r + 1 < u.offs.length; r++) {
       if (u.kotak[4 * r] > kanan || u.kotak[4 * r + 2] < kiri || u.kotak[4 * r + 1] > bawah || u.kotak[4 * r + 3] < atas) continue;
-      const g = gaya(u.k[r], u.nox[r], tile.z);
+      const g = gaya(u.k[r], u.nox[r], tile.z, u.latar);
       if (!g || g.weight <= 0 || g.opacity <= 0) continue;
       const key = `${g.color}|${g.weight}|${g.opacity}`;
       let grp = kelompok.get(key);
