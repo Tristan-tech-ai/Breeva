@@ -20,7 +20,8 @@ import {
 import { searchGoogleMaps } from '../lib/searchapi';
 import { relabelScoredRoutes } from '../lib/routeLabels';
 import { readFieldArea } from '../lib/field/areaClient';
-import { startRegionHere } from '../lib/field/source';
+import { FIELD_REGIONS, startRegionHere } from '../lib/field/source';
+import { cariDiWilayahLain } from '../lib/cariWilayahLain';
 import { parseViewLink } from '../lib/route/share';
 import { basemapRegion } from '../lib/basemapVector';
 import { fieldBase } from '../lib/field/source';
@@ -316,6 +317,17 @@ export const useMapStore = create<MapState>()((set, get) => ({
       } catch { /* no pack: the web search below still answers */ }
     }
     if (basi()) return;
+    // M-F105: fewer than three answers here also searches the other pilot regions' places (from Bali "Stasiun Bogor"
+    // found nothing: the region's pack has no Bogor places and the ORS geocoder is gone since 30 Nov)
+    if (FIELD_STATIC_STORE && local.length < 3) {
+      const lain = await cariDiWilayahLain(query, anchor, regionPaket, FIELD_REGIONS.map((r) => r.name),
+        async (w) => denganTambahan(await loadPoiPack(fieldBase(), w), w));
+      if (basi()) return;
+      if (lain.length) {
+        local = [...local, ...lain.map((p) => ({ name: p.name, coordinate: p.coordinate, address: p.address, category: poiCategoryLabel(p.types?.[0]), types: p.types }))];
+        setHasil({ searchResults: local });
+      }
+    }
     const withLocal = (remote: SearchResult[]): SearchResult[] => {
       const near = (a: SearchResult, b: SearchResult) => Math.abs(a.coordinate.lat - b.coordinate.lat) < 0.0005 && Math.abs(a.coordinate.lng - b.coordinate.lng) < 0.0005;
       return [...local, ...remote.filter((r) => !local.some((l) => near(l, r)))];
