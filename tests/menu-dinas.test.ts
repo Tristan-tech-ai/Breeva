@@ -16,4 +16,10 @@ describe('app menu lists the pages for local government (M-F137)', () => {
     expect(sb).toMatch(/to=\{isiWilayah\(item\.path, wilayahMenu\(\)\)\}/);
     expect(sb).toMatch(/fieldRegionOf\(useMapStore\.getState\(\)\.center\)\?\.name \?\? startRegionHere\(\)\.name/);
   });
+  // M-K45: axe color-contrast flagged the grey-400 section titles (Untuk pemerintah daerah, Kontribusi) on white
+  it('section titles of the menu are dark enough to read (WCAG AA)', () => {
+    const sb = readFileSync('src/components/layout/Sidebar.tsx', 'utf8');
+    expect(sb).toMatch(/pt-4 pb-1 text-\[10px\] font-semibold text-gray-600 dark:text-gray-300 uppercase/);
+    expect(sb).not.toMatch(/pt-4 pb-1 text-\[10px\] font-semibold text-gray-400/);
+  });
 });

@@ -218,7 +218,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               {menuSections.map((section, sIdx) => (
                 <div key={sIdx}>
                   {section.title && (
-                    <p className="px-5 pt-4 pb-1 text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                    <p className="px-5 pt-4 pb-1 text-[10px] font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
                       {section.title}
                     </p>
                   )}
