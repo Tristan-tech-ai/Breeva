@@ -21,5 +21,7 @@ describe('app menu lists the pages for local government (M-F137)', () => {
     const sb = readFileSync('src/components/layout/Sidebar.tsx', 'utf8');
     expect(sb).toMatch(/pt-4 pb-1 text-\[10px\] font-semibold text-gray-600 dark:text-gray-300 uppercase/);
     expect(sb).not.toMatch(/pt-4 pb-1 text-\[10px\] font-semibold text-gray-400/);
+    // the sign-out / leave-guest buttons: red-500 on white was 3.8:1
+    expect(sb).not.toMatch(/font-medium text-red-500/);
   });
 });

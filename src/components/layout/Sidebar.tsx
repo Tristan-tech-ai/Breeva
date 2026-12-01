@@ -263,7 +263,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="border-t border-gray-100 dark:border-gray-800/50 p-3 px-5">
               <button
                 onClick={handleSignOut}
-                className="flex items-center gap-3 w-full py-2.5 text-sm font-medium text-red-500 hover:text-red-600 transition-colors"
+                className="flex items-center gap-3 w-full py-2.5 text-sm font-medium text-red-700 dark:text-red-400 hover:text-red-800 transition-colors"
               >
                 <LogOut className="w-5 h-5" strokeWidth={1.5} />
                 {guest ? 'Keluar dari mode tamu' : 'Keluar'}
