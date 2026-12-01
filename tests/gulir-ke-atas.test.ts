@@ -30,5 +30,7 @@ describe('Kembali memulihkan posisi gulir (M-F114)', () => {
     const src = readFileSync('src/components/GulirKeAtas.tsx', 'utf8');
     expect(src).toMatch(/sessionStorage\.setItem\(kunciGulir\(key\)/);
     expect(src).toMatch(/String\(jenis\) !== 'POP'/);
+    // a late scroll event of the previous page (clamped to the new, shorter page) is not stored under the old entry
+    expect(src).toMatch(/if \(kunciAktif\.current !== key\) return;/);
   });
 });

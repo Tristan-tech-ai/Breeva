@@ -10,6 +10,10 @@ export default function GulirKeAtas() {
   const { pathname, key } = useLocation();
   const jenis = useNavigationType();
   const lalu = useRef<string | null>(null);
+  // the entry on screen now (set while rendering): a scroll event that arrives after the next page was drawn (the browser
+  // clamping the old position to the shorter new page: 2.400 -> 994 px) must not overwrite the old entry's position
+  const kunciAktif = useRef(key);
+  kunciAktif.current = key;
   useEffect(() => {
     if (perluGulirAtas(lalu.current, pathname, String(jenis))) window.scrollTo(0, 0);
     lalu.current = pathname;
@@ -22,6 +26,7 @@ export default function GulirKeAtas() {
       if (tunda) return;
       tunda = requestAnimationFrame(() => {
         tunda = 0;
+        if (kunciAktif.current !== key) return;
         try { sessionStorage.setItem(kunciGulir(key), String(Math.round(window.scrollY))); } catch { /* private mode */ }
       });
     };
