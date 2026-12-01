@@ -267,8 +267,8 @@ export function gabungStasiun<T extends { lat: number; lon: number; uid?: number
 
 /**
  * M-F121 (Tristan, 1 Des 2026: "per kota/kabupaten saat mereka klik saran juga mengarahkan ke halaman seperti ini"): the
- * first sensor sites of every kab/kota on the 1 km WorldPop grid, hosted at an OSM school or health facility
- * (D:/breeva-ml-data/titik_sensor/titik_kabkota.py, rule M-F121 in DECISIONS). Coarser than the two pilot pages.
+ * first sensor sites of every kab/kota, hosted at an OSM school or health facility (rule M-F121 in DECISIONS). M-D18 (2 Des):
+ * on a 300 m grid (WorldPop 100 m in 3 x 3 blocks; titik_kabkota_300.py), was 1 km; the pilot pages use 250 m cells.
  */
 export interface TitikKab {
   peringkat: number; nama: string; jenis: string; lat: number; lon: number;
@@ -288,7 +288,7 @@ export interface IndeksKabTitik {
 }
 
 /** Folder of the per-kab/kota files on the field CDN. */
-export const DIR_TITIK_KAB = 'v/nasional/titik_sensor';
+export const DIR_TITIK_KAB = 'v/nasional/titik_sensor_v2'; // M-D18: 300 m grid (the 1 km files stay in v/nasional/titik_sensor)
 
 /** The kab/kota the two pilot pages cover (finer: 250 m cells, OSM buildings), by kab/kota slug. */
 export const PILOT_KAB: Readonly<Record<string, 'kota_bogor' | 'badung_denpasar'>> = {
@@ -304,7 +304,10 @@ export function wilayahTitik(param: string | null | undefined): { pilot: 'kota_b
   return { pilot: 'badung_denpasar' };
 }
 
-const JENIS_KAB: Record<string, string> = { sel: 'sel penduduk 1 km' };
+/** The grid of a kab/kota file in words: 300 m, 1 km. */
+export function teksSel(selM: number): string {
+  return selM >= 1000 ? `${formatAngka(selM / 1000, 0, 1)} km` : `${Math.round(selM)} m`;
+}
 
 /** One kab/kota point in plain words. */
 export function kalimatTitikKab(t: TitikKab, namaKab: string): string {
@@ -314,15 +317,15 @@ export function kalimatTitikKab(t: TitikKab, namaKab: string): string {
   return `${bagian.join('; ')}.`;
 }
 
-export function jenisKataKab(j: string): string {
-  return JENIS_KAB[j] ?? jenisKata(j);
+export function jenisKataKab(j: string, selM = 300): string {
+  return j === 'sel' ? `sel penduduk ${teksSel(selM)}` : jenisKata(j);
 }
 
 /** The ranked points of a kab/kota as CSV. */
 export function csvTitikKab(d: DataKabTitik): string {
   const kepala = ['peringkat', 'nama', 'jenis', 'lat', 'lon', 'kebutaan_berkurang_pct', 'kumulatif_pct', 'penduduk_2km', 'titik_ukur_terdekat_km', 'kabkota', 'label'];
   const q = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const baris = d.titik.map((t) => [t.peringkat, t.nama, jenisKataKab(t.jenis), t.lat, t.lon, t.manfaat_pct, t.kumulatif_pct, t.penduduk_2km,
+  const baris = d.titik.map((t) => [t.peringkat, t.nama, jenisKataKab(t.jenis, d.sel_m), t.lat, t.lon, t.manfaat_pct, t.kumulatif_pct, t.penduduk_2km,
     t.jarak_titik_ukur_km, d.nama, d.label].map(q).join(','));
   return [kepala.join(','), ...baris].join('\n') + '\n';
 }

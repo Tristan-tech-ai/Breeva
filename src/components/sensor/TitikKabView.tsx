@@ -5,13 +5,13 @@ import Rincian from '../viz/Rincian';
 import BarChart from '../viz/BarChart';
 import { formatAngka } from '../../lib/angka';
 import { fieldBase } from '../../lib/field/source';
-import { csvTitikKab, DIR_TITIK_KAB, jenisKataKab, kalimatKeadaanKab, kalimatTitikKab, type DataKabTitik } from '../../lib/sensorTitik';
+import { csvTitikKab, DIR_TITIK_KAB, jenisKataKab, kalimatKeadaanKab, kalimatTitikKab, teksSel, type DataKabTitik } from '../../lib/sensorTitik';
 import type { PetaData } from './PetaTitik';
 
 const PetaTitik = lazy(() => import('./PetaTitik'));
 
 /**
- * M-F121: /sensor/titik for one kab/kota outside the two pilots: the blindness fog on the 1 km population grid, the
+ * M-F121: /sensor/titik for one kab/kota outside the two pilots: the blindness fog on the population grid (300 m since M-D18), the
  * measuring points that exist (citizen sensors and stations), and up to five proposed sites at schools and clinics.
  */
 export default function TitikKabView({ slug, dark }: { slug: string; dark: boolean }) {
@@ -29,7 +29,7 @@ export default function TitikKabView({ slug, dark }: { slug: string; dark: boole
   const onPilih = useCallback((n: number) => setPilih(n), []);
   const peta = useMemo<PetaData | null>(() => (data ? {
     kabutUrl: `${dir}/${data.kabut.png}`, bounds: data.kabut.bounds, sensor: data.ukur, titik: data.titik, minZoom: 5,
-    atribusi: 'Kebutaan: Breeva (penduduk WorldPop 2025 1 km, sensor OpenAQ, lokasi stasiun WAQI, sekolah dan faskes OSM)',
+    atribusi: `Kebutaan: Breeva (penduduk WorldPop 2025 ${teksSel(data.sel_m)}, sensor OpenAQ, lokasi stasiun WAQI, sekolah dan faskes OSM)`,
   } : null), [data, dir]);
   const unduh = useMemo(() => (data ? URL.createObjectURL(new Blob([csvTitikKab(data)], { type: 'text/csv;charset=utf-8' })) : ''), [data]);
   useEffect(() => () => { if (unduh) URL.revokeObjectURL(unduh); }, [unduh]);
@@ -41,7 +41,7 @@ export default function TitikKabView({ slug, dark }: { slug: string; dark: boole
   return (
     <div className="space-y-3" data-titik-kab={data.slug}>
       <p className="rounded-xl bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-900 dark:bg-amber-900/30 dark:text-amber-100" data-label-titik>
-        <b>Indikatif.</b> Grid penduduk 1 km, lebih kasar dari halaman Badung–Denpasar dan Kota Bogor. Pada 28 sensor Bali, cara memilih titik ini lebih baik dari urutan acak pada {data.uji_metode.lolos_urutan_dari_9} dari 9 uji, tetapi besar manfaat tiap titik belum teramalkan (korelasi {formatAngka(data.uji_metode.spearman, 2, 2)}).
+        <b>Indikatif.</b> Grid penduduk {teksSel(data.sel_m)}{data.sel_m > 250 ? ', sedikit lebih kasar dari halaman Badung–Denpasar dan Kota Bogor (250 m, bangunan OSM)' : ''}. Pada 28 sensor Bali, cara memilih titik ini lebih baik dari urutan acak pada {data.uji_metode.lolos_urutan_dari_9} dari 9 uji, tetapi besar manfaat tiap titik belum teramalkan (korelasi {formatAngka(data.uji_metode.spearman, 2, 2)}).
       </p>
       <p className="text-[13px] leading-snug">{kalimatKeadaanKab(data)}</p>
       <Suspense fallback={<div className="animate-pulse rounded-2xl bg-gray-200/60 dark:bg-gray-800/60" style={{ height: 'min(60svh, 520px)' }} />}>
@@ -51,7 +51,7 @@ export default function TitikKabView({ slug, dark }: { slug: string; dark: boole
       {data.titik.length === 0 && <p className="text-[13px]">Tidak ada usulan: satu titik baru mengurangi kebutaan kurang dari 0,5%.</p>}
       {titik && (
         <section className="rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900" aria-live="polite" data-kartu-titik>
-          <p className="text-sm font-bold">{titik.peringkat}. {titik.nama} <span className="font-medium text-gray-700 dark:text-gray-300">({jenisKataKab(titik.jenis)})</span></p>
+          <p className="text-sm font-bold">{titik.peringkat}. {titik.nama} <span className="font-medium text-gray-700 dark:text-gray-300">({jenisKataKab(titik.jenis, data.sel_m)})</span></p>
           <p className="mt-1 text-[13px] leading-snug">{kalimatTitikKab(titik, data.nama)}</p>
           <a className="mt-1 inline-block text-[12px] font-semibold text-sky-800 underline dark:text-sky-300" href={`https://www.openstreetmap.org/?mlat=${titik.lat}&mlon=${titik.lon}#map=17/${titik.lat}/${titik.lon}`} target="_blank" rel="noreferrer">Lihat lokasinya di OpenStreetMap</a>
         </section>
@@ -77,7 +77,7 @@ export default function TitikKabView({ slug, dark }: { slug: string; dark: boole
       )}
       <Rincian summary="Cara membaca dan cara menghitung">
         <div className="space-y-2 text-[13px] leading-snug">
-          <p>Kebutaan sebuah sel 1 km = jumlah penduduknya (WorldPop 2025) dikali galat perkiraan di sana. Galat naik dengan jarak ke titik ukur terdekat, sensor warga OpenAQ atau stasiun pemantau, di dalam maupun di luar wilayah ini (variogram yang sama dengan peta kebutaan pilot).</p>
+          <p>Kebutaan sebuah sel {teksSel(data.sel_m)} = jumlah penduduknya (WorldPop 2025) dikali galat perkiraan di sana. Galat naik dengan jarak ke titik ukur terdekat, sensor warga OpenAQ atau stasiun pemantau, di dalam maupun di luar wilayah ini (variogram yang sama dengan peta kebutaan pilot).</p>
           <p>Titik dipilih satu per satu dari sekolah, PAUD/TK, rumah sakit, klinik, dan praktik dokter di OpenStreetMap ({formatAngka(data.kandidat, 0, 0)} kandidat), masing-masing yang paling banyak mengurangi kebutaan; antar titik baru paling dekat 2 km; berhenti bila tambahan manfaat di bawah 0,5%. Sekolah dan faskes yang belum ada di OpenStreetMap tidak bisa terpilih.</p>
           <p>Ini usulan awal untuk dibahas bersama dinas dan sekolah, bukan keputusan akhir. Wilayah dengan sensor sudah cukup bisa tidak punya usulan.</p>
           <p>Sumber: WorldPop 2025 (CC BY 4.0), sekolah dan faskes OpenStreetMap (ODbL), sensor warga OpenAQ, lokasi stasiun dari WAQI (hanya titiknya). Dihitung {data.dibuat.slice(0, 10)}.</p>

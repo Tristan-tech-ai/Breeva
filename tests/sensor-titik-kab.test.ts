@@ -74,3 +74,14 @@ describe('monitoring link contrast on the sensor-site page', () => {
   });
 });
 
+
+describe('M-D18: the kab/kota files on the 300 m grid', async () => {
+  const { DIR_TITIK_KAB, jenisKataKab, teksSel } = await import('../src/lib/sensorTitik');
+  it('reads the new folder and names the grid from the file', () => {
+    expect(DIR_TITIK_KAB).toBe('v/nasional/titik_sensor_v2');
+    expect(teksSel(300)).toBe('300 m');
+    expect(teksSel(1000)).toBe('1 km');
+    expect(jenisKataKab('sel', 300)).toBe('sel penduduk 300 m');
+    expect(jenisKataKab('sel', 1000)).toBe('sel penduduk 1 km');
+  });
+});
