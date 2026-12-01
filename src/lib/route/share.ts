@@ -47,6 +47,16 @@ export function parseViewLink(search: string): ViewLink | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && zoom >= 3 && zoom <= 19 ? { lat, lng, zoom } : null;
 }
 
+/**
+ * M-F115: the address of the map page with its current view in ?pusat= (5 decimals, whole zoom), other parameters kept,
+ * so Back from another page and a copied address open the same place.
+ */
+export function searchDenganPusat(search: string, c: LatLng, zoom: number): string {
+  const q = new URLSearchParams(search);
+  q.set('pusat', `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.min(19, Math.max(3, Math.round(zoom)))}`);
+  return `?${q.toString().replace(/%2C/g, ',')}`;
+}
+
 /** Link to a route on the map page at origin + path (5 decimals, about 1 m). */
 export function routeLink(originPath: string, l: RouteLink, departLocal?: string | null): string {
   const f = (p: LatLng) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;

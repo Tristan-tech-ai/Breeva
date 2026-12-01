@@ -22,7 +22,7 @@ import type { PollutantType, RoadDisplayMode } from '../types';
 import { ISPU_CATEGORIES } from '../lib/ispu';
 import { deviceTimeZone, FIELD_REGIONS, petaStartRegion, pickRegion, rememberRegion } from '../lib/field/source';
 import FieldAgeNote from '../components/map/FieldAgeNote';
-import { parseDestLink, parseRouteLink, parseViewLink } from '../lib/route/share';
+import { parseDestLink, parseRouteLink, parseViewLink, searchDenganPusat } from '../lib/route/share';
 import { locationStart } from '../lib/route/appRoute';
 import { parseDepart } from '../lib/route/depart';
 import { totalModeNote } from '../lib/roadColors';
@@ -97,13 +97,18 @@ export default function ExploreMapPage() {
   // The value card follows the map: field reading for the centre when the area has a field, else the API.
   // M-U03: the region chips and the available modes follow the map centre (outside the pilot regions: indicative exhaust only)
   const [luar, setLuar] = useState(false);
-  const onViewChange = useCallback((c: Coordinate) => {
+  const onViewChange = useCallback((c: Coordinate, zoom?: number) => {
     void useMapStore.getState().fetchAreaReading(c);
+    // M-F115: the view goes into the address (replaceState keeps React Router's history entry), not for route links
+    if (zoom != null && !link && !destParam) {
+      const cari = searchDenganPusat(window.location.search, c, zoom);
+      if (cari !== window.location.search) window.history.replaceState(window.history.state, '', `${window.location.pathname}${cari}${window.location.hash}`);
+    }
     if (!FIELD_STATIC) return;
     const r = FIELD_REGIONS.find((x) => x.bounds[0][0] <= c.lat && c.lat <= x.bounds[1][0] && x.bounds[0][1] <= c.lng && c.lng <= x.bounds[1][1]);
     setLuar(!r);
     if (r) setRegion(r.name);
-  }, []);
+  }, [link, destParam]);
   const [located, setLocated] = useState(false);
   const [pollutantPilih, setPollutant] = useState<PollutantType>('aqi');
   // exhaust first: in the total view every road of a town has nearly the same colour (the background dominates)
