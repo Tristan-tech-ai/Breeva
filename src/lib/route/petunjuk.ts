@@ -6,6 +6,7 @@
  * codes are those of TurnByTurn.tsx (0 left, 1 right, 2/3 sharp, 4/5 slight, 6 straight, 11 arrival).
  */
 import type { Coordinate, RouteInstruction } from '../../types';
+import { jalanPada } from './namaJalan';
 
 const R = 6371008.8;
 export const BELOK_MIN = 35;
@@ -60,7 +61,7 @@ export function teksJarak(m: number): string {
  * The directions of a route: a first step ("Jalan lurus ..."), one per turn, and the arrival. `distance` of a step is the
  * distance from it to the next step; `waypoint_index` the vertex where it happens; `duration` in proportion to distance.
  */
-export function petunjukBelok(pts: Coordinate[], totalS: number): RouteInstruction[] {
+export function petunjukBelok(pts: Coordinate[], totalS: number, jalan?: ReadonlyArray<readonly [number, string]>): RouteInstruction[] {
   if (pts.length < 2) return [];
   const kum = [0];
   for (let i = 1; i < pts.length; i++) kum.push(kum[i - 1] + jarakM(pts[i - 1], pts[i]));
@@ -83,11 +84,17 @@ export function petunjukBelok(pts: Coordinate[], totalS: number): RouteInstructi
     else belok.push(c);
   }
   const titik = [0, ...belok.map((b) => b.i), pts.length - 1];
+  // M-D22: the street walked into after a turn (read 15 m past it, past the corner), named when it differs from the one before
+  const vertexPada = (m: number) => { let j = 0; while (j < kum.length - 1 && kum[j + 1] <= m) j++; return j; };
+  const namaSesudah = (i: number) => jalanPada(jalan, vertexPada(kum[i] + ARAH_M));
+  const namaSebelum = (i: number) => jalanPada(jalan, vertexPada(Math.max(0, kum[i] - ARAH_M)));
   const out: RouteInstruction[] = [];
   for (let k = 0; k < titik.length - 1; k++) {
     const i = titik[k], jarak = kum[titik[k + 1]] - kum[i];
     const step = k === 0 ? { type: 6, teks: 'Jalan lurus' } : jenisBelok(belok[k - 1].d);
-    out.push({ text: step.teks, distance: Math.round(jarak), duration: Math.round((totalS * jarak) / total), type: step.type, waypoint_index: i });
+    const nama = namaSesudah(i);
+    const teks = !nama ? step.teks : k === 0 ? `${step.teks} di ${nama}` : nama !== namaSebelum(i) ? `${step.teks} ke ${nama}` : step.teks;
+    out.push({ text: teks, distance: Math.round(jarak), duration: Math.round((totalS * jarak) / total), type: step.type, waypoint_index: i });
   }
   out.push({ text: 'Sampai di tujuan', distance: 0, duration: 0, type: 11, waypoint_index: pts.length - 1 });
   return out;

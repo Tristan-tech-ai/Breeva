@@ -30,6 +30,7 @@ describe('saving a region for offline (F2-15)', () => {
     expect(urls).toEqual([
       '/tiles/2026-11/kota_bogor.pmtiles', '/tiles/basemap/2026-11-17/kota_bogor.pmtiles', '/tiles/poi/2026-10-21.2/kota_bogor.json', '/v/kota_bogor/manifest.json', '/v/kota_bogor/2026111716/0.bin', '/v/kota_bogor/2026111716/1.bin',
       '/v/kota_bogor/2026111716/x2026111717.bin', '/harga/2026-11/kota_bogor.bin', '/graphs/2026-11/kota_bogor_inti2.bin', '/graphs/2026-11/kota_bogor_bentuk2.bin', '/graphs/2026-11/kota_bogor_schools.json',
+      '/graphs/2026-11/kota_bogor_nama.json', // M-D22: street names of the directions
       '/graphs/2026-11/kota_bogor_satu_arah_v3.bin?v=3', // M-F120 + M-F143, mask v3
     ]);
     expect(files[0]).toMatchObject({ into: [FIELD_CACHES.geometry], whole: true });
@@ -50,13 +51,13 @@ describe('saving a region for offline (F2-15)', () => {
     }) as typeof fetch;
     const progress: number[] = [];
     const r = await saveRegionOffline(BASE, R, { fetchImpl, cachesImpl: fc, onProgress: (d) => progress.push(d) });
-    expect(r).toMatchObject({ files: 12, run: '2026111716' });
-    expect(r.bytes).toBe(2 * 1000 + JSON.stringify(M).length + 9 * 10); // F1-56: graph core and shapes are two files; F1-68: two PMTiles; M-F120 one-way mask
-    expect(progress).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(r).toMatchObject({ files: 13, run: '2026111716' });
+    expect(r.bytes).toBe(2 * 1000 + JSON.stringify(M).length + 10 * 10); // F1-56: graph core and shapes are two files; F1-68: two PMTiles; M-F120 one-way mask; M-D22 street names
+    expect(progress).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(seen.filter((u) => u.endsWith('.pmtiles'))).toHaveLength(2); // road geometry and the basemap, each once
     expect(fc.store.get(FIELD_CACHES.geometry)!.has(fullKey(`${BASE}/tiles/basemap/2026-11-17/kota_bogor.pmtiles`))).toBe(true);
     expect(fc.store.get(FIELD_CACHES.geometry)!.has(fullKey(`${BASE}/tiles/2026-11/kota_bogor.pmtiles`))).toBe(true);
-    expect(fc.store.get(ROUTE_CACHE)!.size).toBe(10);
+    expect(fc.store.get(ROUTE_CACHE)!.size).toBe(11);
     expect(sizeLabel(4_123_456)).toBe('4,1 MB');
   });
 
@@ -103,7 +104,7 @@ describe('what is saved, read back from the caches (F2-16)', async () => {
     expect(await readSaved(BASE, R, fc)).toBeNull();
     const r = await saveRegionOffline(BASE, R, { fetchImpl: okFetch, cachesImpl: fc });
     const info = await readSaved(BASE, R, fc);
-    expect(info).toMatchObject({ run: '2026111716', bytes: r.bytes, files: 12 });
+    expect(info).toMatchObject({ run: '2026111716', bytes: r.bytes, files: 13 });
     expect(Number.isFinite(Date.parse(info!.at))).toBe(true);
   });
   it('a save cut short (no record) or an archive gone (record left) is not reported as saved', async () => {

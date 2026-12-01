@@ -64,7 +64,8 @@ export function deviceRouteAsRoute(r: WalkRoute, o: {
     start_point: first,
     end_point: last,
     waypoints,
-    instructions: petunjukBelok(waypoints, r.timeS),
+    // the line may start with the walker's own point (garisPerjalanan): the name indices then shift by one
+    instructions: petunjukBelok(waypoints, r.timeS, r.jalan?.map(([i, n]) => [i + (waypoints.length > r.coords.length && waypoints[0].lng !== r.coords[0]?.[0] ? 1 : 0), n] as [number, string])),
     distance_meters: Math.round(r.lengthM),
     duration_seconds: Math.round(r.timeS),
     avg_aqi: o.avgAqi,

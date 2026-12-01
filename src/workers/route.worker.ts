@@ -27,6 +27,7 @@ import { edgeExhaust, forecastPrefetchUrl, meanAlong, no2AtHour, startThenWait, 
 import { fieldMedian } from '../lib/route/fieldMedian';
 import { exhaustRef, walkExhaust, walkRoutes } from '../lib/route/walkExhaust';
 import { bacaSatuArah, urlSatuArah } from '../lib/route/satuArah';
+import { urlNamaJalan, type NamaJalanFile } from '../lib/route/namaJalan';
 
 let graph: WalkGraph | null = null;
 let index: NodeIndex | null = null;
@@ -43,6 +44,9 @@ let shapesReady: Promise<void> = Promise.resolve();
 /** M-F120: edges against one-way roads, closed to motors (null: no file for this region, as before) */
 let satuArah: Uint8Array | null = null;
 let forecasts: ForecastEntry[] = [];
+/** M-D22: street name of every edge (index into namaJalan; 0 = none), loaded after the shapes; null until then */
+let namaEdge: Uint32Array | null = null;
+let namaJalan: string[] = [];
 let runLocalHour = -1;
 const forecastEdges = new Map<string, Promise<Float64Array>>();
 /** NO2 of each forecast hour, kept with the hour's exhaust so its median is also computed once (F3-21). */
@@ -81,6 +85,14 @@ async function init(base: string, region: { name: string; geometry: string }, me
     cachedBytes(files.shapesUrl, { cacheFirst: true }).then((b) => g.attachShapes(decodeShapes(b, g)), (e) => console.warn('[route] shapes', e)),
     satuArahSiap,
   ]).then(() => undefined);
+  // M-D22: street names for the directions, after what a route needs; a route without them still has its turns
+  namaEdge = null; namaJalan = [];
+  void shapesReady.then(() => cachedBytes(urlNamaJalan(base, region), { cacheFirst: true })).then((b) => {
+    const f = JSON.parse(new TextDecoder().decode(b)) as NamaJalanFile;
+    const arr = new Uint32Array(g.m);
+    for (let e = 0; e < g.m; e++) { const r = g.road(e); if (r) arr[e] = f.sel[String(r.c)]?.[r.i] ?? 0; }
+    namaEdge = arr; namaJalan = f.nama;
+  }, () => undefined);
   graph = g; index = new NodeIndex(g); no2 = n; pm25 = p; exhaust = x; harga = hi ? h : null; run = manifest.run;
   fieldMedian(n); exhaustRef(x); // computed while loading, so the first route does not pay for it
   schoolFile = sf; schools = null;
@@ -172,13 +184,31 @@ function routeBetween(from: { lat: number; lng: number }, to: { lat: number; lng
       hDose += (hArr && Number.isFinite(hArr[e]) ? hArr[e] : 1) * tS;
     });
     coords.push(...coordsOf(g, r));
+    const jalan = jalanSepanjang(r, namaEdge, namaJalan);
     // mean concentration along the route (ug/m3), the honest number to compare routes by
     const o = { lengthM: Math.round(r.lengthM), timeS: Math.round(r.timeS), pm25Mean: pmDose / tSum, no2Mean: no2Dose / tSum, exhMean: xDose / tSum, coords, w: r.w,
-      forecastHour: field ? field.hour : null };
+      forecastHour: field ? field.hour : null, ...(jalan ? { jalan } : {}) };
     return mode === 'motor' ? { ...o, kind: r.kind, hargaMean: hDose / tSum, school: r.school, schoolCost: r.schoolCost,
       ...(r.sameAsFastest ? { sameAsFastest: true } : {}), ...(r.melawanArahM ? { melawanArahM: r.melawanArahM } : {}) } : o;
   });
   return { routes: out, raw };
+}
+
+/**
+ * M-D22: where the street name changes along a route, as [index of the first coordinate of that stretch, name] ('' = no
+ * name). Uses the same edge order as coordsOf, whose edges share their joining point (index of edge k = sum of the earlier
+ * edges' point counts minus one each).
+ */
+function jalanSepanjang(r: { edges: number[]; nodes: number[] }, nama: Uint32Array | null, daftar: string[]): Array<[number, string]> | null {
+  if (!nama || !graph) return null;
+  const out: Array<[number, string]> = [];
+  let idx = 0, akhir = -1;
+  r.edges.forEach((e, k) => {
+    const n = nama[e] ?? 0;
+    if (n !== akhir) { out.push([idx, daftar[n] ?? '']); akhir = n; }
+    idx += graph!.edgeCoords(e, r.nodes[k]).length - 1;
+  });
+  return out;
 }
 
 /** Polyline of a route: its edges' shapes, or straight lines between nodes while the shapes are not there yet. */

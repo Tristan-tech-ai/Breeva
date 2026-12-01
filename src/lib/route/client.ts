@@ -21,6 +21,8 @@ export interface WalkRoute {
   sameAsFastest?: boolean;
   /** Motor routes (M-F120): metres against a one-way, only when no route keeps to them (near the trip's ends first). */
   melawanArahM?: number;
+  /** M-D22: where the street name changes along coords: [first index of the stretch, name] ('' = no name) */
+  jalan?: Array<[number, string]>;
 }
 
 export type SoonHours = NonNullable<WalkRoute['soon']>;

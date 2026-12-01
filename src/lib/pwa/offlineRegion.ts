@@ -10,6 +10,7 @@ import { FIELD_CACHES, fullKey } from './fieldCache';
 import { ROUTE_CACHE } from '../route/assets';
 import { basemapUrl } from '../basemapVector';
 import { poiPackUrl } from '../poiPack';
+import { urlNamaJalan } from '../route/namaJalan';
 
 export interface RegionRef { name: string; geometry: string }
 interface ManifestLike { run: string; cells: number[]; forecast_runs?: Array<{ key: string }> }
@@ -32,6 +33,8 @@ export function regionFiles(base: string, r: RegionRef, m: ManifestLike): Region
     { url: `${base}/graphs/${r.geometry}/${r.name}_inti2.bin`, into: [ROUTE_CACHE] }, // F1-61: the smaller core
     { url: `${base}/graphs/${r.geometry}/${r.name}_bentuk2.bin`, into: [ROUTE_CACHE] }, // F1-62: the smaller shapes
     { url: `${base}/graphs/${r.geometry}/${r.name}_schools.json`, into: [ROUTE_CACHE] },
+    // M-D22: street names of the turn-by-turn directions
+    { url: urlNamaJalan(base, r), into: [ROUTE_CACHE] },
     // M-F120: motor edges against one-way roads, so a motor route without internet keeps to the one-way streets too
     { url: urlSatuArah(`${base}/graphs/${r.geometry}/${r.name}_bentuk2.bin`), into: [ROUTE_CACHE] },
   ];
