@@ -4,6 +4,7 @@ import type { AirQualityData } from '../../types';
 import { ispuRounded, pm25Category, sensitiveAdvice } from '../../lib/ispu';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { FIELD_LAYER_SOURCE } from '../../lib/field/areaReading';
+import { LATAR_LAYER_SOURCE } from '../../lib/nasional/bacaanLatar';
 import { staleReadingNote } from '../../lib/field/status';
 import { WAQI_NAME } from '../../lib/attribution';
 
@@ -96,14 +97,17 @@ export default function AQICard({ data, className = '', onExpandChange, indikati
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <Wind size={15} style={{ color }} strokeWidth={2.5} />
             <span className="text-[15px] font-bold leading-tight" style={{ color }}>
               {cat.name}
             </span>
             {/* T1-19: this is the median of the roads around the map centre, not the tapped road (the road card says "di ruas ini") */}
             {data.layer_source === FIELD_LAYER_SOURCE && <span className="text-[12px] font-medium text-gray-600 dark:text-gray-400">sekitar pusat peta</span>}
-            {indikatif && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">indikatif, model global</span>}
+            {/* M-D06: the national kab/kota background names its kab/kota and its level, as /pantau does */}
+            {data.layer_source === LATAR_LAYER_SOURCE && data.wilayah_nama && <span className="text-[12px] font-medium text-gray-600 dark:text-gray-400" data-latar-wilayah>{data.wilayah_nama}</span>}
+            {data.layer_source === LATAR_LAYER_SOURCE && data.tingkat_latar && <span className={data.tingkat_latar === 'terukur' ? 'rounded-full bg-emerald-100 px-1.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200' : 'rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'} data-latar-tingkat>{data.tingkat_latar}</span>}
+            {indikatif && data.layer_source !== LATAR_LAYER_SOURCE && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">indikatif, model global</span>}
           </div>
           <p className="mt-0.5 text-[13px] leading-snug text-gray-600 dark:text-gray-400">{cat.advice}</p>
           {personal && (
@@ -175,6 +179,7 @@ export default function AQICard({ data, className = '', onExpandChange, indikati
                     : data.layer_source === 2 ? 'Laporan warga'
                     : data.layer_source === 4 ? 'Prediksi ML'
                     : data.layer_source === FIELD_LAYER_SOURCE ? 'Medan Breeva: median ruas di sekitar titik tengah peta (model)'
+                    : data.layer_source === LATAR_LAYER_SOURCE ? 'Udara latar kabupaten/kota (CAMS dikoreksi sensor warga terdekat), sama dengan halaman Pemantauan; tanpa asap jalan'
                     : data.layer_source === 0 ? 'Model atmosfer global (Open-Meteo), tanpa koreksi Breeva'
                     : 'Model Breeva (latar CAMS lewat Open-Meteo, dikoreksi sensor, + lalu lintas)'}
                 </span>

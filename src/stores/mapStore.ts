@@ -20,6 +20,7 @@ import {
 import { searchGoogleMaps } from '../lib/searchapi';
 import { relabelScoredRoutes } from '../lib/routeLabels';
 import { readFieldArea } from '../lib/field/areaClient';
+import { readLatarArea } from '../lib/nasional/bacaanLatar';
 import { FIELD_REGIONS, startRegionHere } from '../lib/field/source';
 import { cariDiWilayahLain } from '../lib/cariWilayahLain';
 import { parseViewLink } from '../lib/route/share';
@@ -784,15 +785,24 @@ export const useMapStore = create<MapState>()((set, get) => ({
 
   fetchCenterReading: async (coord) => {
     const sebelum = bacaanGps;
-    const fromField = await readFieldArea(coarsePoint(coord));
-    // field only: outside the field regions the old API answers for the GPS point, not for a guessed centre
-    if (fromField && bacaanGps === sebelum && !get().currentAQI) set({ currentAQI: fromField });
+    const p = coarsePoint(coord);
+    // field, else the national kab/kota background (a static file, nothing about the user leaves the device); the old
+    // API only answers for the GPS point, not for a guessed centre
+    const bacaan = (await readFieldArea(p)) ?? (FIELD_STATIC_STORE ? await readLatarArea(p, fieldBase()) : null);
+    if (bacaan && bacaanGps === sebelum && !get().currentAQI) set({ currentAQI: bacaan });
   },
 
   fetchAreaReading: async (coord) => {
     const fromField = await readFieldArea(coord);
     if (fromField) {
       set({ currentAQI: fromField });
+      return;
+    }
+    // M-D06: outside the field regions the same kab/kota background /pantau and /udara show; the old API only when the
+    // background has no value there (outside Indonesia, file missing)
+    const fromLatar = FIELD_STATIC_STORE ? await readLatarArea(coord, fieldBase()) : null;
+    if (fromLatar) {
+      set({ currentAQI: fromLatar });
       return;
     }
     await get().fetchAirQuality(coord);

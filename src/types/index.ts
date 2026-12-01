@@ -116,6 +116,10 @@ export interface AirQualityData {
   layer_source?: number;      // 0=cache, 1=computed, 2=crowdsource, 3=sensor, 4=ML
   /** Hours from UTC to the local time of the area the reading describes (field readings: WITA 8, WIB 7). */
   utc_offset_h?: number;
+  /** Kab/kota whose background the reading is (national background readings, M-D06). */
+  wilayah_nama?: string;
+  /** 'terukur' with a citizen sensor within 25 km, else 'indikatif' (national background readings). */
+  tingkat_latar?: 'terukur' | 'indikatif';
   tile_id?: string;           // H3 hex id
 }
 
