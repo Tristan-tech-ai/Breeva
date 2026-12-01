@@ -21,7 +21,7 @@ import { mergeRuns, shortReason, type RunRecord, type RunsFile } from '../../src
 import { FIRMS_SOURCES, fireFile, firmsUrl, parseFirmsCsv, type FirePoint } from '../../src/lib/nasional/firms';
 import { CHUNK, gridPoints, windFile, windUrl } from '../../src/lib/nasional/angin';
 import { indexWilayah, tandaiWilayah, type WilayahFC, type WilayahIndex } from '../../src/lib/nasional/wilayah';
-import { camsFromBox, camsSeries, camsUrl, INDONESIA_BOX, LATAR_CHUNK, LATAR_HOURS, latarFile, sensorsNow } from '../../src/lib/nasional/latar';
+import { camsFromBox, camsSeries, camsUrl, INDONESIA_BOX, LATAR_CHUNK, LATAR_HOURS, latarFile, latarNo2File, sensorsNow } from '../../src/lib/nasional/latar';
 import { readBox } from './openmeteoS3';
 import { SC_URL, scFile } from '../../src/lib/nasional/sensorCommunity';
 import { asapFile } from '../../src/lib/nasional/asap';
@@ -243,6 +243,16 @@ export async function nasional(bucket: string, now = new Date()): Promise<Record
       if (camsRun) f.cams_run = camsRun;
       await putNational(bucket, 'v/nasional/latar.json', f);
       res.latar = { wilayah: centres.length, ...f.jumlah, sensor_indonesia: sensors.length, halaman_openaq: pages.length };
+      // M-D13: the NO2 background from the same open CAMS data, in its own file; its failure leaves latar.json as it is
+      try {
+        const bn = await readBox('cams_global', 'nitrogen_dioxide', INDONESIA_BOX, hourStart, LATAR_HOURS);
+        const fn = latarNo2File(centres, camsFromBox(bn, centres), now);
+        fn.cams_run = runIso(bn.meta.last_run_initialisation_time);
+        await putNational(bucket, 'v/nasional/latar_no2.json', fn);
+        res.latar_no2 = { wilayah: centres.length, run: fn.cams_run };
+      } catch (e) {
+        res.latar_no2_gagal = String((e as Error).message).slice(0, 120);
+      }
     } catch (e) {
       res.latar_gagal = String((e as Error).message).slice(0, 120);
     }

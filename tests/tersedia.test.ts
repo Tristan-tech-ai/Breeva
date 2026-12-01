@@ -6,12 +6,13 @@ import { trafficColor } from '../src/lib/roadColors';
 import { pm25Category } from '../src/lib/ispu';
 
 describe('pilihan yang benar-benar bisa digambar /peta', () => {
-  it('di luar pilot (M-F103) asap dan udara total dihitung di HP; NO2 hanya asap; harga hirup mati (uji 1 Des gagal)', () => {
+  it('di luar pilot (M-F103) asap dan udara total dihitung di HP; NO2 total dari latar CAMS (M-D13); harga hirup mati (uji 1 Des gagal)', () => {
     const t = tersediaDiPeta(true, true);
     expect([...t.mode].sort()).toEqual(['total', 'traffic']);
     expect([...t.polutan].sort()).toEqual(['aqi', 'no2', 'pm25']);
     expect(bisaPolutan(t, 'no2', 'traffic')).toBe(true);
-    expect(bisaPolutan(t, 'no2', 'total')).toBe(false);
+    expect(bisaPolutan(t, 'no2', 'total')).toBe(true); // M-D13: NO2 background per kab/kota from CAMS
+    expect(t.alasan).toMatch(/belum bisa divalidasi, tidak ada sensor NO₂/);
     expect(bisaPolutan(t, 'pm25', 'total')).toBe(true);
     expect(bisaPolutan(t, 'o3', 'traffic')).toBe(false);
     expect(t.alasan).toMatch(/dihitung di HP/);

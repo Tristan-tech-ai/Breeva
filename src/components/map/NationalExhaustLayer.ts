@@ -7,7 +7,7 @@ import { buatAmbilJalan, jalanNasionalUrl } from '../../lib/nasional/ambilJalan'
 import { opacityFor, weightFor } from '../../lib/roadColors';
 import { warnaNasional } from '../../lib/nasional/warnaNasional';
 import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../../lib/nasional/kabkota';
-import type { LatarFile } from '../../lib/nasional/latar';
+import { no2Sini, type LatarFile, type LatarNo2File } from '../../lib/nasional/latar';
 import type { PollutantType, RoadDisplayMode } from '../../types';
 import { inPilot, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
 import { gambarAsap, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
@@ -87,7 +87,29 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       const k = kabKotaDiTitik(latarData.kab, lat, lon);
       return k ? (latarSini(latarData.l, k.slug)?.v ?? null) : null;
     };
+    // M-D13: the kab/kota NO2 background (its own file, loaded the first time NO2 'Udara total' draws)
+    let no2Data: { f: LatarNo2File; kab: KabKota[] } | null = null, no2Muat = false;
+    const no2Untuk = (key: string): number | null => {
+      if (!no2Data) return null;
+      const [, x, y] = key.split('@')[0].split('/').map(Number);
+      const [lat, lon] = pusatUbin(x, y);
+      const k = kabKotaDiTitik(no2Data.kab, lat, lon);
+      return k ? no2Sini(no2Data.f, k.slug) : null;
+    };
     let layer: L.GridLayer | null = null;
+    const muatNo2 = () => {
+      if (no2Muat) return;
+      no2Muat = true;
+      Promise.all([
+        fetch(`${fieldBase()}/v/nasional/latar_no2.json`).then((r) => (r.ok ? (r.json() as Promise<LatarNo2File>) : null)).catch(() => null),
+        muatIndeksKabKota(fieldBase()).catch(() => [] as KabKota[]),
+      ]).then(([f, kab]) => {
+        if (!hidup || !f) { no2Muat = false; return; }
+        no2Data = { f, kab };
+        for (const [k, u] of siap) u.latarNo2 = no2Untuk(k);
+        layer?.redraw();
+      });
+    };
     const muatLatar = () => {
       if (latarMuat) return;
       latarMuat = true;
@@ -106,6 +128,7 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       if (!t || !hidup) return;
       const u = siapkanUbin(t);
       u.latar = latarUntuk(t.key);
+      u.latarNo2 = no2Untuk(t.key);
       siap.set(t.key, u);
       if (!ditandai) {
         const c = map.getCenter();
@@ -164,11 +187,11 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       }
       return t.janji;
     };
-    const gaya = (kelas: number, nox: number, z: number, latar?: number | null) => {
+    const gaya = (kelas: number, nox: number, z: number, latar?: number | null, latarNo2?: number | null) => {
       const hw = KODE_KELAS[kelas] ?? 'residential';
       const { pollutant, mode } = tampilRef.current;
-      if (mode === 'total') muatLatar();
-      const color = warnaNasional(pollutant, mode, nox, latar);
+      if (mode === 'total') { if (pollutant === 'no2') muatNo2(); else muatLatar(); }
+      const color = warnaNasional(pollutant, mode, nox, latar, latarNo2);
       return color ? { color, weight: weightFor(hw, z), opacity: opacityFor(hw, z, 0.9) } : null;
     };
 

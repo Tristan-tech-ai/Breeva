@@ -102,6 +102,39 @@ export function latarFile(centres: Centre[], cams: { hours: string[]; series: (n
 
 /** N-36: one CAMS series per kab/kota centre from a box read from s3://openmeteo (same shape as camsSeries); the
  * nearest 0.4 degree cell, as the Open-Meteo API and the regional builder use. */
+/**
+ * M-D13: NO2 background per kab/kota for the same 48 hours (CAMS global NO2 at the kab/kota centre, µg/m³), in its own file
+ * so the PM2.5 file every page reads stays as small as it was. No open NO2 sensor exists to correct or test it: always
+ * indicative, and the map says it cannot be validated yet.
+ */
+export interface LatarNo2File {
+  format: 'latar_no2_nasional';
+  updated_at: string;
+  sumber: string;
+  hours: string[];
+  /** per kab/kota slug: 48 hourly values (1 decimal; null where CAMS has none) */
+  wilayah: Record<string, (number | null)[]>;
+  cams_run?: string;
+}
+
+export function latarNo2File(centres: Centre[], cams: { hours: string[]; series: (number | null)[][] }, now: Date): LatarNo2File {
+  const wilayah: LatarNo2File['wilayah'] = {};
+  centres.forEach((c, k) => { wilayah[c.slug] = (cams.series[k] ?? []).map((x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10)); });
+  return {
+    format: 'latar_no2_nasional', updated_at: now.toISOString(), hours: cams.hours, wilayah,
+    sumber: 'CAMS global NO2 (Open-Meteo, CC BY 4.0) di titik pusat kabupaten/kota; tanpa koreksi sensor (belum ada sensor NO2 terbuka)',
+  };
+}
+
+/** The NO2 background of a kab/kota for the hour closest to `now`, or null. */
+export function no2Sini(f: LatarNo2File | null, slug: string, now = Date.now()): number | null {
+  const v = f?.wilayah[slug];
+  if (!f || !v || !f.hours.length) return null;
+  let i = 0;
+  f.hours.forEach((h, k) => { if (Math.abs(Date.parse(h) - now) < Math.abs(Date.parse(f.hours[i]) - now)) i = k; });
+  return v[i] ?? null;
+}
+
 export function camsFromBox(box: OmBox, centres: Array<{ lon: number; lat: number }>): { hours: string[]; series: (number | null)[][] } {
   return {
     hours: box.times.map((t) => new Date(t * 1000).toISOString().slice(0, 16) + 'Z'),
