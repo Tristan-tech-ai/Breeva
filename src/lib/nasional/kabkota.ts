@@ -13,10 +13,10 @@ export function bacaIndeks(f: KabKotaIndeks | null): KabKota[] {
 const lipat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Search by name or province; names that start with the query first, then the rest, at most `max`. */
-export function cariKabKota(all: KabKota[], q: string, max = 12): KabKota[] {
+export function cariKabKota<T extends Pick<KabKota, 'nama' | 'provinsi'>>(all: T[], q: string, max = 12): T[] {
   const t = lipat(q.trim());
   if (!t) return [];
-  const words = (k: KabKota) => lipat(k.nama).replace(/^(kota|kabupaten) /, '');
+  const words = (k: T) => lipat(k.nama).replace(/^(kota|kabupaten) /, '');
   const hit = all.filter((k) => lipat(k.nama).includes(t) || lipat(k.provinsi).includes(t));
   return hit.sort((a, b) => Number(!words(a).startsWith(t)) - Number(!words(b).startsWith(t)) || a.nama.localeCompare(b.nama)).slice(0, max);
 }

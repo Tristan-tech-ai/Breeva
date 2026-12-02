@@ -10,6 +10,7 @@ import { fieldBase } from '../lib/field/source';
 import { csvTitik, DIR_TITIK_KAB, jenisKata, namaDariSlug, tautanPantau, kalimatPeran, kalimatTitik, WILAYAH_TITIK, wilayahTitik, type DataTitik, type IndeksKabTitik, type KabTitik, type KotaTitik } from '../lib/sensorTitik';
 import { kembali } from '../lib/kembali';
 import type { PetaData } from '../components/sensor/PetaTitik';
+import CariKabKota from '../components/CariKabKota';
 
 const PetaTitik = lazy(() => import('../components/sensor/PetaTitik'));
 const TitikKabView = lazy(() => import('../components/sensor/TitikKabView'));
@@ -32,14 +33,8 @@ export default function SensorTitikPage() {
   useEffect(() => {
     fetch(`${fieldBase()}/${DIR_TITIK_KAB}/indeks.json`).then((r) => (r.ok ? r.json() : null)).then(setIndeksKab).catch(() => setIndeksKab(null));
   }, []);
-  const pilihanKab = useMemo(() => {
-    const per = new Map<string, Array<{ slug: string; nama: string }>>();
-    for (const [slug, k] of Object.entries(indeksKab?.kabkota ?? {})) {
-      if (k.pilot) continue;
-      const l = per.get(k.provinsi); if (l) l.push({ slug, nama: k.nama }); else per.set(k.provinsi, [{ slug, nama: k.nama }]);
-    }
-    return [...per.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([prov, l]) => [prov, l.sort((a, b) => a.nama.localeCompare(b.nama))] as const);
-  }, [indeksKab]);
+  // every kab/kota, the pilots too (their slug opens the finer pilot page, wilayahTitik)
+  const daftarKab = useMemo(() => Object.entries(indeksKab?.kabkota ?? {}).map(([slug, k]) => ({ slug, nama: k.nama, provinsi: k.provinsi })), [indeksKab]);
   const namaKab = slugKab ? indeksKab?.kabkota[slugKab]?.nama ?? namaDariSlug(slugKab) : null;
   // the answer is kept with the pilot it belongs to, so switching pilots shows nothing stale (no reset in the effect)
   const [hasil, setHasil] = useState<{ wil: string; data?: DataTitik; galat?: string } | null>(null);
@@ -93,19 +88,12 @@ export default function SensorTitikPage() {
           ))}
           {slugKab && <span aria-current="true" className="rounded-full bg-sky-700 px-3 py-1.5 text-xs font-bold text-white" data-chip-kab>{namaKab}</span>}
         </div>
-        {pilihanKab.length > 0 && (
-          <label className="flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="font-semibold">Kabupaten/kota lain</span>
-            <select value={slugKab ?? ''} onChange={(e) => { if (e.target.value) keWilayah(e.target.value); }} data-pilih-kab
-              className="min-h-11 max-w-full rounded-lg border border-gray-300 bg-white px-2 text-[13px] text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
-              <option value="">Pilih…</option>
-              {pilihanKab.map(([prov, l]) => (
-                <optgroup key={prov} label={prov}>
-                  {l.map((k) => <option key={k.slug} value={k.slug}>{k.nama}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+        {daftarKab.length > 0 && (
+          // M-D39 (Tristan 2 Des): typed search like /pantau instead of a 500-line drop-down
+          <div className="text-[13px]" data-pilih-kab>
+            <p className="mb-1 font-semibold">Kabupaten/kota lain</p>
+            <CariKabKota daftar={daftarKab} onPilih={keWilayah} label="Cari titik sensor kabupaten atau kota" />
+          </div>
         )}
         {slugKab && (
           <Suspense fallback={<div className="animate-pulse rounded-2xl bg-gray-200/60 dark:bg-gray-800/60" style={{ height: 'min(60svh, 520px)' }} />}>
