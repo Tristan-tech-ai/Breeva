@@ -414,6 +414,10 @@
 html .leaflet-container {
   background-color: #ffffff;
 }
+/* M-D111: no wind label over the turn-by-turn card while a walk is tracked (HomePage sets data-navigasi) */
+body[data-navigasi] [data-angin-label] {
+  display: none !important;
+}
 html.dark .leaflet-container {
   background-color: #1f1f1f;
 }

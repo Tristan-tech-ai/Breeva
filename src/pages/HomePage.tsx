@@ -276,6 +276,13 @@ export default function HomePage() {
     if (FIELD_STATIC && wasTrackingRef.current && !isTracking) useMapStore.setState({ routes: [], selectedRoute: null });
     wasTrackingRef.current = isTracking;
   }, [isTracking]);
+  // M-D111 (Tristan 2 Des, photo while walking): the wind label sat on the turn-by-turn card; it hides while a walk is
+  // tracked (index.css), the particles stay
+  useEffect(() => {
+    if (!isTracking) return;
+    document.body.setAttribute('data-navigasi', '');
+    return () => document.body.removeAttribute('data-navigasi');
+  }, [isTracking]);
 
   // Consume a destination handed off via router state (e.g. "Rute" from Saved Places).
   useEffect(() => {
