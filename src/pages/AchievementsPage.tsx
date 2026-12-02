@@ -44,7 +44,7 @@ function remainingLabel(r: ProgressRow): string {
     case 'co2_saved': return `${formatAngka(co2KgFromGrams(r.remaining), 1, 1)} kg CO₂ lagi`;
     case 'walks': return `${r.remaining} jalan lagi`;
     case 'streak': return `${r.remaining} hari lagi`;
-    case 'total_points': return `${r.remaining} poin lagi`;
+    case 'total_points': return `${formatAngka(r.remaining, 0, 0)} poin lagi`;
     default: return `${r.remaining} lagi`;
   }
 }

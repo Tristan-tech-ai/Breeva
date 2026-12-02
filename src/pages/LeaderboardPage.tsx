@@ -6,7 +6,7 @@ import {
   Landmark, Globe, Users, LocateFixed, Coins, Route, Sparkles, Share2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { labelPekan } from '../lib/wibWeek';
+import { labelPekan, rankThisWeek, wibWeekStart } from '../lib/wibWeek';
 import { useAuthStore } from '../stores/authStore';
 import BottomNavigation from '../components/layout/BottomNavigation';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -367,6 +367,13 @@ export default function LeaderboardPage() {
   }, []);
   const pekan = labelPekan(pekanTampil);
   const pekanIni = pekan === 'pekan ini';
+  // M-D49: Beranda shows this week's own rank ("#1 minggu ini") while the board shows an older full week; say both here
+  const [rankKini, setRankKini] = useState<number | null>(null);
+  useEffect(() => {
+    if (pekanIni || !profile?.id) return;
+    supabase.from('leaderboard_weekly').select('rank, week_start').eq('user_id', profile.id).eq('week_start', wibWeekStart()).maybeSingle()
+      .then(({ data }) => setRankKini(rankThisWeek(data as { rank?: number; week_start?: string } | null)), () => {});
+  }, [pekanIni, profile?.id]);
   const [locating, setLocating] = useState(false);
   const scopeTouched = useRef(false);
 
@@ -527,6 +534,7 @@ export default function LeaderboardPage() {
       {!pekanIni && (
         <p className="relative max-w-2xl mx-auto px-4 pt-3 text-[12px] leading-relaxed text-gray-600 dark:text-gray-300" data-pekan-tampil>
           Pekan ini pesertanya belum cukup (paling sedikit 8), jadi yang tampil {pekan}.
+          {rankKini ? ` Pekan ini kamu sementara peringkat #${rankKini}, sama dengan angka di Beranda.` : ''}
         </p>
       )}
 

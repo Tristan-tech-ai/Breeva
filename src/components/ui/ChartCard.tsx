@@ -23,7 +23,7 @@ const LazyChart = lazy(() => import('recharts').then((m) => ({
     const axis = (
       <>
         <m.XAxis dataKey={xKey} tick={{ fontSize: 10 }} stroke="#9ca3af" tickLine={false} axisLine={false} />
-        <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={28} tickLine={false} axisLine={false} />
+        <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={28} tickLine={false} axisLine={false} tickFormatter={(v: number) => (typeof v === 'number' ? v.toLocaleString('id-ID') : String(v))} />
         <m.Tooltip
           cursor={{ fill: 'rgba(16,185,129,0.06)' }}
           contentStyle={{ fontSize: 11, borderRadius: 10, border: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.12)' }}

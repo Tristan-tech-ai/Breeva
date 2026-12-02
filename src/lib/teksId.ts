@@ -57,6 +57,7 @@ const TRANSAKSI: [RegExp, string][] = [
   [/^aq report reward\b/i, 'Laporan kualitas udara'],
   [/^earned \d+ pts from walk$/i, 'Jalan kaki'],
   [/^streak bonus\b/i, 'Bonus beruntun'],
+  [/^points earned from walking$/i, 'Poin dari jalan kaki'],
 ];
 
 /** Points-transaction description in Indonesian; descriptions already in Indonesian pass through. */
@@ -64,7 +65,10 @@ export function teksTransaksi(description: string | null | undefined, type: stri
   const d = (description ?? '').trim();
   if (!d) { const t = type.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); }
   for (const [re, id] of TRANSAKSI) if (re.test(d)) return id;
-  return d;
+  // M-D49: 'Quest: Jalan kaki 1.25 km' -> 'Misi: Jalan kaki 1,25 km'
+  const misi = /^quest:\s*(.+)$/i.exec(d);
+  if (misi) return `Misi: ${desimalId(misi[1])}`;
+  return desimalId(d);
 }
 
 /** Decimal points to commas in quest text such as 'Jalan kaki 1.25 km' (the template stores a dot). */

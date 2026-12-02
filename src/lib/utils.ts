@@ -28,12 +28,12 @@ export function formatDistance(meters: number, unit: 'km' | 'miles' = 'km'): str
     const miles = meters / 1609.344;
     // Sub-tenth-mile distances read better as feet (mirrors the metric "m" branch).
     if (miles < 0.1) return `${Math.round(meters / 0.3048)} ft`;
-    return `${miles.toFixed(2)} mi`;
+    return `${miles.toFixed(2).replace('.', ',')} mi`;
   }
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
   }
-  return `${(meters / 1000).toFixed(2)} km`;
+  return `${(meters / 1000).toFixed(2).replace('.', ',')} km`; // M-D49: decimal comma ('1,60 km')
 }
 
 /**
@@ -52,13 +52,14 @@ export function formatDuration(seconds: number): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = Math.floor(seconds % 60);
 
+  // M-D49: Indonesian units (the history page read '19m 53s')
   if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return `${hours} j ${minutes} mnt`;
   }
   if (minutes > 0) {
-    return `${minutes}m ${secs}s`;
+    return `${minutes} mnt ${secs} dtk`;
   }
-  return `${secs}s`;
+  return `${secs} dtk`;
 }
 
 /**

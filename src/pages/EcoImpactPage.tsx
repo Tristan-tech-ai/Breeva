@@ -17,14 +17,14 @@ const LazyCharts = lazy(() => import('recharts').then(m => ({
       {tab === 'co2' ? (
         <m.BarChart data={data}>
           <m.XAxis dataKey="week" tick={{ fontSize: 10 }} stroke="#9ca3af" />
-          <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={30} />
+          <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={30} tickFormatter={(v: number) => (typeof v === 'number' ? v.toLocaleString('id-ID') : String(v))} />
           <m.Tooltip contentStyle={{ fontSize: 11, borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} formatter={(v) => [`${v} kg`, 'CO₂ dihemat']} />
           <m.Bar dataKey="co2" fill="#10b981" radius={[4, 4, 0, 0]} />
         </m.BarChart>
       ) : (
         <m.LineChart data={data}>
           <m.XAxis dataKey="week" tick={{ fontSize: 10 }} stroke="#9ca3af" />
-          <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={30} />
+          <m.YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" width={30} tickFormatter={(v: number) => (typeof v === 'number' ? v.toLocaleString('id-ID') : String(v))} />
           <m.Tooltip contentStyle={{ fontSize: 11, borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} formatter={(v) => [`${v} km`, 'Jarak']} />
           <m.Line type="monotone" dataKey="distance" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
         </m.LineChart>
