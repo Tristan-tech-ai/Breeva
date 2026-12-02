@@ -152,7 +152,7 @@ export default function LandingPage() {
           const on = active === n.id;
           return (
             <a key={n.id} href={`#${n.id}`} onClick={goTo(n.id)}
-              className={`relative hidden sm:block px-3 py-1.5 text-xs font-semibold rounded-full transition-colors ${on ? 'text-emerald-700' : 'text-slate-500 hover:text-emerald-700'}`}>
+              className={`relative hidden sm:block px-3 py-1.5 text-xs font-semibold rounded-full transition-colors ${on ? 'text-emerald-700' : 'text-slate-700 hover:text-emerald-700'}`}>
               {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-emerald-50" transition={{ type: 'spring', damping: 28, stiffness: 320 }} />}
               <span className="relative">{n.label}</span>
             </a>
@@ -220,7 +220,7 @@ export default function LandingPage() {
         {/* ── MASALAH ── */}
         <section id="masalah" className="min-h-screen flex items-center justify-center px-6 scroll-mt-20">
           <Panel className="max-w-2xl">
-            <Overline icon={Wind} color="text-slate-400">Masalah</Overline>
+            <Overline icon={Wind} color="text-slate-600">Masalah</Overline>
             <h2 className={H2}>Udara Buruk Hampir <span className="text-red-500">Setiap Hari</span></h2>
             <p className={LEAD}>
               Paling buruk saat jam berangkat sekolah. Tapi satu kota hanya punya satu atau dua stasiun, jadi tidak ada yang tahu
@@ -234,11 +234,11 @@ export default function LandingPage() {
               ].map(([val, label]) => (
                 <div key={label} className="text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <div className="text-2xl sm:text-3xl font-extrabold text-slate-800">{val}</div>
-                  <div className="text-[11px] text-slate-400 mt-1 leading-snug">{label}</div>
+                  <div className="text-[11px] text-slate-600 mt-1 leading-snug">{label}</div>
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-slate-400 mt-4">Sumber: 32 stasiun per jam (analisis proposal Breeva), pedoman harian WHO 15 µg/m³, OpenStreetMap.</p>
+            <p className="text-[11px] text-slate-600 mt-4">Sumber: 32 stasiun per jam (analisis proposal Breeva), pedoman harian WHO 15 µg/m³, OpenStreetMap.</p>
           </Panel>
         </section>
 
@@ -278,7 +278,7 @@ export default function LandingPage() {
                 return (
                   <div key={k.nama} className={`p-3 rounded-2xl border ${i === 0 ? 'bg-orange-50 border-orange-100' : 'bg-emerald-50 border-emerald-200'}`}>
                     <div className={`text-[11px] font-bold leading-tight min-h-[2.2em] ${i === 0 ? 'text-orange-800' : 'text-emerald-800'}`}>{k.nama}</div>
-                    <div className="text-2xl font-extrabold text-slate-800 tabular-nums leading-none mt-1">{k.menit} <span className="text-[11px] font-semibold text-slate-500">mnt</span></div>
+                    <div className="text-2xl font-extrabold text-slate-800 tabular-nums leading-none mt-1">{k.menit} <span className="text-[11px] font-semibold text-slate-600">mnt</span></div>
                     <div className="text-[11px] text-slate-600 mt-1 tabular-nums">{k.km} km</div>
                     <div className="text-[11px] font-semibold text-slate-700 tabular-nums">{i === 0 ? 'patokan' : tambahMenit(patokan, k.menit)}</div>
                     <div className={`mt-2 h-2 rounded-full ${i === 0 ? 'bg-orange-500' : 'bg-emerald-600'}`} style={{ width: `${sisa}%` }} aria-hidden="true" />
@@ -317,7 +317,7 @@ export default function LandingPage() {
         {/* ── UNTUK SIAPA ── */}
         <section id="untuk" className="min-h-screen flex items-center justify-center px-6 scroll-mt-20">
           <Panel className="max-w-2xl">
-            <Overline icon={MapPin} color="text-green-600">Untuk siapa</Overline>
+            <Overline icon={MapPin} color="text-green-700">Untuk siapa</Overline>
             <h2 className={H2}>Satu Peta, <span className="text-green-600">Tiga Pengguna</span></h2>
             <p className={LEAD}>Warga memilih jalan, sekolah melindungi muridnya, pemerintah daerah tahu harus mulai dari mana.</p>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -336,7 +336,7 @@ export default function LandingPage() {
         {/* ── SAINS ── */}
         <section id="sains" className="min-h-screen flex items-center justify-center px-6 scroll-mt-20">
           <Panel className="max-w-2xl">
-            <Overline icon={Radio} color="text-cyan-600">Sains</Overline>
+            <Overline icon={Radio} color="text-cyan-700">Sains</Overline>
             <h2 className={H2}>Dibangun di Atas <span className="text-cyan-600">Sains Nyata</span></h2>
             <p className={LEAD}>
               Udara latar dari sensor warga dan jarak pandang bandara, asap kendaraan dari rumus sebaran panduan EPA. Setiap
@@ -358,7 +358,7 @@ export default function LandingPage() {
               ))}
             </div>
             <div className="mt-6 pt-5 border-t border-slate-100">
-              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 mb-2.5">Cakupan</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600 mb-2.5">Cakupan</div>
               <div className="flex flex-wrap gap-2">
                 {([['/pantau/badung-denpasar', 'Badung–Denpasar · per ruas'], ['/pantau/kota-bogor', 'Kota Bogor · per ruas'], ['/pantau', 'Indonesia · asap indikatif, titik api, angin'], ['/validasi', 'Seberapa akurat?']] as [string, string][]).map(([to, label]) => (
                   <Link key={to} to={to}
