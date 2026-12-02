@@ -4,13 +4,14 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight, Wind, Shield, Cpu, MapPin, Radio, Flame,
   Satellite, Radar, BrainCircuit, Leaf, Heart, Github,
-  Route, CloudSun, MapPinned, School, Landmark, Footprints, Timer, Map as MapIcon,
+  Route, CloudSun, MapPinned, School, Landmark, Footprints, Timer, Map as MapIcon, Crosshair,
   type LucideIcon,
 } from 'lucide-react';
 
 import { Seo } from '../components/Seo';
 import { FIELD_REGIONS, fieldBase } from '../lib/field/source';
 import { berandaAngka, type BerandaAngka } from '../lib/beranda';
+import { CONTOH_JALAN, CONTOH_MOTOR, tambahMenit, teksUmur } from '../lib/landingContoh';
 
 // Lazy three.js particle canvas — kept off the landing critical path (vendor-three chunk; skipped under reduced-motion).
 const ParticleHero = lazy(() => import('./landing/ParticleHero'));
@@ -67,7 +68,7 @@ function Panel({ children, className = '', center = false }: { children: ReactNo
   );
 }
 
-function FeatureCard({ icon: Icon, title, desc, tint, i = 0 }: { icon: LucideIcon; title: string; desc: string; tint: string; i?: number }) {
+function FeatureCard({ icon: Icon, title, desc, tint, i = 0, cta }: { icon: LucideIcon; title: string; desc: string; tint: string; i?: number; cta?: string }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
@@ -79,6 +80,7 @@ function FeatureCard({ icon: Icon, title, desc, tint, i = 0 }: { icon: LucideIco
       </div>
       <div className="text-sm font-bold text-slate-800">{title}</div>
       <div className="text-xs text-slate-500 leading-relaxed mt-1">{desc}</div>
+      {cta && <div className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-700">{cta} <ArrowRight className="w-3.5 h-3.5" /></div>}
     </motion.div>
   );
 }
@@ -106,6 +108,10 @@ export default function LandingPage() {
     return () => { alive = false; };
   }, []);
   const num = (v: number | null) => (v == null ? '…' : v.toLocaleString('id-ID'));
+  const now = new Date();
+  const umurPeta = teksUmur(angka.petaDiperbarui, now);
+  const umurApi = teksUmur(angka.apiDiperbarui, now);
+  const patokan = CONTOH_JALAN.kartu[0].menit;
 
   useEffect(() => {
     const onScroll = () => {
@@ -182,17 +188,22 @@ export default function LandingPage() {
               </div>
               <div className="mt-6 grid grid-cols-3 gap-2" aria-live="polite">
                 {([
-                  [Radio, num(angka.sensor), 'sensor warga aktif'],
-                  [Flame, num(angka.titikApi), 'titik api, 24 jam'],
-                  [Timer, angka.jamTerbit == null ? '…' : `${angka.jamTerbit}/24`, 'jam peta terbit'],
-                ] as [LucideIcon, string, string][]).map(([Icon, v, label]) => (
-                  <div key={label} className="rounded-2xl bg-slate-50 border border-slate-100 p-3 text-center">
+                  [Radio, num(angka.sensor), 'sensor warga aktif', '/validasi'],
+                  [Flame, num(angka.titikApi), 'titik api, 24 jam', '/pantau'],
+                  [Timer, angka.jamTerbit == null ? '…' : `${angka.jamTerbit}/24`, 'jam peta terbit', '/status'],
+                ] as [LucideIcon, string, string, string][]).map(([Icon, v, label, to]) => (
+                  <Link key={label} to={to} className="rounded-2xl bg-slate-50 border border-slate-100 p-3 text-center hover:border-emerald-300 hover:bg-emerald-50 transition-colors">
                     <Icon className="w-4 h-4 mx-auto text-emerald-700" />
                     <div className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">{v}</div>
-                    <div className="text-[10px] leading-tight text-slate-500">{label}</div>
-                  </div>
+                    <div className="text-[10px] leading-tight text-slate-600">{label}</div>
+                  </Link>
                 ))}
               </div>
+              {/* M-D45: where each number comes from and how old it is */}
+              <p className="mt-3 text-[11px] leading-snug text-slate-500" data-sumber-angka>
+                Sumber: sensor warga OpenAQ yang dipakai peta jam ini (Badung–Denpasar dan Kota Bogor), titik api NASA FIRMS VIIRS,
+                catatan pembangun peta di AWS.{umurPeta ? ` Peta ${umurPeta}` : ''}{umurApi ? `; titik api ${umurApi}` : ''}{umurPeta || umurApi ? '.' : ''}
+              </p>
             </motion.div>
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }}
@@ -258,34 +269,44 @@ export default function LandingPage() {
             <p className={LEAD}>
               Setiap rute membawa dua angka: asap yang kamu hirup, dan asap yang kamu timbulkan untuk orang di sekitar jalan.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1 p-5 rounded-2xl bg-orange-50 border border-orange-100">
-                <div className="text-sm font-bold text-orange-700 mb-2">Rute tercepat</div>
-                <div className="text-3xl font-extrabold text-slate-800 tabular-nums">36 <span className="text-sm font-semibold text-slate-500">menit</span></div>
-                <div className="mt-2 h-2.5 rounded-full bg-orange-500" aria-hidden="true" />
-                <div className="text-xs text-slate-500 mt-1">asap kendaraan dihirup (patokan)</div>
-              </div>
-              <div className="flex-1 p-5 rounded-2xl bg-emerald-50 border border-emerald-200 ring-2 ring-emerald-300">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-emerald-700">Rute seimbang</span>
-                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">−66% asap</span>
-                </div>
-                <div className="text-3xl font-extrabold text-slate-800 tabular-nums">36 <span className="text-sm font-semibold text-slate-500">menit · kurang dari 1 menit lebih lama</span></div>
-                <div className="mt-2 h-2.5 w-1/3 rounded-full bg-emerald-600" aria-hidden="true" />
-                <div className="text-xs text-slate-500 mt-1">asap kendaraan dihirup</div>
-              </div>
+            {/* M-D45: the cards of a real Bogor trip; extra minutes from the minutes shown, never "longer" at equal minutes */}
+            <div className="grid grid-cols-3 gap-2" data-contoh-rute>
+              {CONTOH_JALAN.kartu.map((k, i) => {
+                const sisa = k.asap == null ? 100 : Math.max(4, 100 + k.asap);
+                return (
+                  <div key={k.nama} className={`p-3 rounded-2xl border ${i === 0 ? 'bg-orange-50 border-orange-100' : 'bg-emerald-50 border-emerald-200'}`}>
+                    <div className={`text-[11px] font-bold leading-tight min-h-[2.2em] ${i === 0 ? 'text-orange-800' : 'text-emerald-800'}`}>{k.nama}</div>
+                    <div className="text-2xl font-extrabold text-slate-800 tabular-nums leading-none mt-1">{k.menit} <span className="text-[11px] font-semibold text-slate-500">mnt</span></div>
+                    <div className="text-[11px] text-slate-600 mt-1 tabular-nums">{k.km} km</div>
+                    <div className="text-[11px] font-semibold text-slate-700 tabular-nums">{i === 0 ? 'patokan' : tambahMenit(patokan, k.menit)}</div>
+                    <div className={`mt-2 h-2 rounded-full ${i === 0 ? 'bg-orange-500' : 'bg-emerald-600'}`} style={{ width: `${sisa}%` }} aria-hidden="true" />
+                    <div className={`text-[11px] font-extrabold mt-1 ${i === 0 ? 'text-orange-800' : 'text-emerald-800'}`}>{k.asap == null ? 'asap patokan' : `−${Math.abs(k.asap)}% asap`}</div>
+                  </div>
+                );
+              })}
             </div>
-            <p className="text-[11px] text-slate-400 mt-2">Contoh nyata: jalan kaki di Denpasar, breeva.site 27 Nov 2026 pukul 08.10 WITA. Rute paling sedikit asap pada contoh yang sama: −71% asap, 46 menit.</p>
-            <div className="mt-3 rounded-2xl p-4 flex items-start gap-3 text-white shadow-md" style={{ background: 'linear-gradient(135deg,#10b981,#0d9488,#06b6d4)' }}>
+            <p className="text-[11px] text-slate-500 mt-2">
+              Contoh nyata: jalan kaki {CONTOH_JALAN.dari} → {CONTOH_JALAN.ke}, Kota Bogor, aplikasi Breeva {CONTOH_JALAN.kapan}. Garis = asap kendaraan yang dihirup sepanjang rute.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Link to={CONTOH_JALAN.tautan} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors">
+                <Route className="w-4 h-4" /> Coba rute ini sekarang <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <span className="text-[11px] text-slate-500">angkanya mengikuti jam saat dibuka</span>
+            </div>
+            <div className="mt-4 rounded-2xl p-4 flex items-start gap-3 text-white shadow-md" style={{ background: 'linear-gradient(135deg,#047857,#0f766e,#0e7490)' }}>
               <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
                 <School className="w-5 h-5" />
               </div>
               <div>
                 <div className="text-sm font-bold">Motor dan zona sekolah</div>
-                <div className="text-xs text-white/90 mt-1 leading-relaxed">
-                  Pada jam masuk sekolah, rute motor tidak lewat jalan kecil di depan sekolah, dan kartunya jujur menyebut harganya:
-                  di Kota Bogor pukul 06.45, tambah 5 menit.
+                <div className="text-xs text-white mt-1 leading-relaxed">
+                  Pada jam masuk sekolah, rute motor tidak lewat jalan kecil di depan sekolah, dan kartunya menyebut harganya.
+                  Contoh {CONTOH_MOTOR.dari} → {CONTOH_MOTOR.ke} pukul {CONTOH_MOTOR.jam}: tambah {CONTOH_MOTOR.zonaMenit} menit dan {CONTOH_MOTOR.zonaM} m ({CONTOH_MOTOR.kapan}).
                 </div>
+                <Link to={CONTOH_MOTOR.tautan} className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white/20 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-white/30 transition-colors">
+                  Coba rute motor ini <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </div>
           </Panel>
@@ -297,13 +318,14 @@ export default function LandingPage() {
             <Overline icon={MapPin} color="text-green-600">Untuk siapa</Overline>
             <h2 className={H2}>Satu Peta, <span className="text-green-600">Tiga Pengguna</span></h2>
             <p className={LEAD}>Warga memilih jalan, sekolah melindungi muridnya, pemerintah daerah tahu harus mulai dari mana.</p>
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3">
               {([
-                [Footprints, 'Warga', 'Rute jalan kaki dan motor dengan asap paling sedikit, juga tanpa internet.', 'bg-emerald-100 text-emerald-700', '/peta'],
-                [School, 'Sekolah dan orang tua', 'Sekolah dan puskesmas yang paling terpapar asap kendaraan pada jam kegiatannya.', 'bg-violet-100 text-violet-600', '/prioritas'],
-                [Landmark, 'Pemerintah daerah', 'Titik api, arah angin, laporan warga, grafik, dan unduhan data per wilayah.', 'bg-sky-100 text-sky-600', '/pemerintah'],
-              ] as [LucideIcon, string, string, string, string][]).map(([Icon, title, desc, tint, to], i) => (
-                <Link key={title} to={to} className="block"><FeatureCard icon={Icon} title={title} desc={desc} tint={tint} i={i} /></Link>
+                [Footprints, 'Warga', 'Rute jalan kaki dan motor dengan asap paling sedikit, juga tanpa internet.', 'bg-emerald-100 text-emerald-700', '/peta', 'Buka peta'],
+                [School, 'Sekolah dan orang tua', 'Sekolah dan puskesmas yang paling terpapar asap kendaraan pada jam kegiatannya, dengan unduhan CSV.', 'bg-violet-100 text-violet-600', '/prioritas', 'Lihat daftar prioritas'],
+                [Landmark, 'Pemerintah daerah', 'Titik api, arah angin, laporan warga, grafik, dan unduhan data per wilayah.', 'bg-sky-100 text-sky-600', '/pemerintah', 'Buka halaman dinas'],
+                [Crosshair, 'Pemda: titik sensor berikutnya', 'Di mana satu sensor baru paling mengurangi area buta peta, per kabupaten/kota; berlabel indikatif.', 'bg-amber-100 text-amber-700', '/sensor/titik', 'Lihat titik sensor'],
+              ] as [LucideIcon, string, string, string, string, string][]).map(([Icon, title, desc, tint, to, cta], i) => (
+                <Link key={title} to={to} className="block"><FeatureCard icon={Icon} title={title} desc={desc} tint={tint} i={i} cta={cta} /></Link>
               ))}
             </div>
           </Panel>
@@ -336,7 +358,7 @@ export default function LandingPage() {
             <div className="mt-6 pt-5 border-t border-slate-100">
               <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 mb-2.5">Cakupan</div>
               <div className="flex flex-wrap gap-2">
-                {([['/pantau/badung-denpasar', 'Badung–Denpasar · per ruas'], ['/pantau/kota-bogor', 'Kota Bogor · per ruas'], ['/pantau', 'Indonesia · titik api dan angin'], ['/validasi', 'Seberapa akurat?']] as [string, string][]).map(([to, label]) => (
+                {([['/pantau/badung-denpasar', 'Badung–Denpasar · per ruas'], ['/pantau/kota-bogor', 'Kota Bogor · per ruas'], ['/pantau', 'Indonesia · asap indikatif, titik api, angin'], ['/validasi', 'Seberapa akurat?']] as [string, string][]).map(([to, label]) => (
                   <Link key={to} to={to}
                     className="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-50 text-slate-600 border border-slate-100 hover:border-cyan-300 hover:text-cyan-700 hover:bg-cyan-50 transition-colors">
                     {label}
@@ -350,22 +372,27 @@ export default function LandingPage() {
         {/* ── CTA (mulai) ── */}
         <section id="mulai" className="min-h-screen flex items-center justify-center px-6 scroll-mt-20">
           <Panel center className="max-w-lg">
-            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-orange-500 mb-3">
-              <Flame className="w-3.5 h-3.5" /> Gabung
+            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 mb-3">
+              <Leaf className="w-3.5 h-3.5" /> Mulai
             </div>
-            <h2 className={H2}>Gabung Gerakan <span className="text-orange-500">Udara Bersih</span></h2>
+            <h2 className={H2}>Coba Sendiri, <span className="text-emerald-700">Tanpa Akun</span></h2>
             <p className={LEAD + ' mx-auto'}>
-              Tiap langkah berarti. Tiap napas berharga. Mulai perjalananmu menuju udara yang lebih bersih hari ini.
+              Pilih tujuan dan bandingkan rute, lihat sekolah yang paling terpapar, atau buka data untuk dinas.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/login" className="inline-flex items-center justify-center gap-2 bg-emerald-700 text-white font-bold py-3.5 px-9 rounded-xl hover:bg-emerald-800 shadow-lg shadow-emerald-600/20 transition-all">
-                Masuk <ArrowRight className="w-5 h-5" />
+            <div className="flex flex-col gap-3">
+              <Link to="/peta" className="inline-flex items-center justify-center gap-2 bg-emerald-700 text-white font-bold py-3.5 px-7 rounded-xl hover:bg-emerald-800 shadow-lg shadow-emerald-600/20 transition-all">
+                <MapIcon className="w-4 h-4" /> Cari rute bersih <ArrowRight className="w-5 h-5" />
               </Link>
-              <Link to="/peta" className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3.5 px-7 rounded-xl hover:bg-slate-200 transition-all">
-                <MapIcon className="w-4 h-4" /> Coba Peta Udara
-              </Link>
+              <div className="grid grid-cols-2 gap-3">
+                <Link to="/prioritas" className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3 px-3 rounded-xl hover:bg-slate-200 transition-all text-sm">
+                  <School className="w-4 h-4" /> Sekolah prioritas
+                </Link>
+                <Link to="/pemerintah" className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3 px-3 rounded-xl hover:bg-slate-200 transition-all text-sm">
+                  <Landmark className="w-4 h-4" /> Untuk dinas
+                </Link>
+              </div>
             </div>
-            <p className="mt-4 text-xs text-slate-400">Peta, rute, dan pemantauan bisa dipakai tanpa akun.</p>
+            <p className="mt-4 text-xs text-slate-500">Peta, rute, dan pemantauan bisa dipakai tanpa akun. Punya akun? <Link to="/login" className="font-bold text-emerald-700 underline">Masuk</Link></p>
           </Panel>
         </section>
 

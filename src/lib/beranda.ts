@@ -6,11 +6,15 @@ export interface BerandaAngka {
   titikApi: number | null;
   /** hours published in the last 24 per region: the lowest of the regions */
   jamTerbit: number | null;
+  /** M-D45: newest map run of the regions (manifest computed_at, ISO) */
+  petaDiperbarui?: string | null;
+  /** M-D45: when the fire file was written (ISO) */
+  apiDiperbarui?: string | null;
 }
 
-interface ManifestLite { sensors_used?: number }
+interface ManifestLite { sensors_used?: number; computed_at?: string }
 interface RunsLite { runs?: Array<{ run: string; ok: boolean }> }
-interface FireLite { n?: number }
+interface FireLite { n?: number; updated_at?: string }
 
 /** Runs of the last 24 hours that published (run ids are YYYYMMDDHH in UTC). */
 export function publishedLast24(runs: RunsLite | null, now: Date): number | null {
@@ -28,5 +32,13 @@ export function berandaAngka(manifests: (ManifestLite | null)[], runs: (RunsLite
     sensor: s.length ? s.reduce((a, b) => a + b, 0) : null,
     titikApi: typeof fire?.n === 'number' ? fire.n : null,
     jamTerbit: jam.length ? Math.min(...jam) : null,
+    petaDiperbarui: terbaru(manifests.map((m) => m?.computed_at)),
+    apiDiperbarui: typeof fire?.updated_at === 'string' ? fire.updated_at : null,
   };
+}
+
+/** The newest of a few ISO times (ignoring missing or unparsable ones). */
+function terbaru(isos: (string | undefined)[]): string | null {
+  const t = isos.map((x) => Date.parse(x ?? '')).filter((v) => Number.isFinite(v));
+  return t.length ? new Date(Math.max(...t)).toISOString() : null;
 }
