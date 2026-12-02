@@ -60,7 +60,8 @@ describe('titik sensor setiap kab/kota (M-F121)', () => {
     expect(readFileSync('src/components/map/LapisanAplikasi.ts', 'utf8')).toMatch(/usulanNasional\(k, nas\.urutan\.get\(k\.slug\), nas\.titikKab\?\.kabkota\[k\.slug\]\?\.t1\)/);
     expect(readFileSync('src/components/pantau/KabKotaView.tsx', 'utf8')).toMatch(/\/sensor\/titik\?wilayah=\$\{k\.slug\}/);
     const page = readFileSync('src/pages/SensorTitikPage.tsx', 'utf8');
-    expect(page).toMatch(/wilayahTitik\(new URLSearchParams\(search\)\.get\('wilayah'\)\)/);
+    // ?wilayah first; without it the pilot of the visitor's clock (M-D59)
+    expect(page).toMatch(/wilayahTitik\(new URLSearchParams\(search\)\.get\('wilayah'\) \?\? petaStartRegion\(null, deviceTimeZone\(\)\)\.name\)/);
     expect(page).toMatch(/kembali\(navigate, '\/pantau'\)/);
   });
 });
