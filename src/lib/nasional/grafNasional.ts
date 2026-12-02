@@ -13,7 +13,9 @@
  *  - leaves out motorways (no walking).
  */
 
-export interface UbinRuas { coords: ArrayLike<number>; offs: ArrayLike<number>; nox: ArrayLike<number>; k: ArrayLike<number>; o?: ArrayLike<number> }
+export interface UbinRuas { coords: ArrayLike<number>; offs: ArrayLike<number>; nox: ArrayLike<number>; k: ArrayLike<number>; o?: ArrayLike<number>;
+  /** M-D35: OSM name of each road line ('' none) */
+  n?: ArrayLike<string> }
 
 export interface GrafNasional {
   n: number; m: number;
@@ -22,6 +24,8 @@ export interface GrafNasional {
   nox: Float64Array; kelas: Uint8Array;
   /** M-D20: 1 when a motorcycle may use the directed edge (OSM one-way; walking ignores it) */
   searah: Uint8Array;
+  /** M-D35: index into nama of each directed edge's street name (0 = none) */
+  namaE: Uint32Array; nama: string[];
   lat: Float64Array; lon: Float64Array;
   /** connected component of each node and the size of each component */
   komponen: Int32Array; ukuranKomponen: number[];
@@ -76,6 +80,10 @@ export function bangunGraf(ubin: readonly UbinRuas[], o: OpsiGraf = {}): GrafNas
   const sa: number[] = [], sb: number[] = [], sk: number[] = [], sx: number[] = [], sg: number[] = [];
   /** M-D20: one-way of each segment as drawn from sa to sb (1 only sa->sb, -1 only sb->sa, 0 both) */
   const so: number[] = [];
+  /** M-D35: street name index of each segment */
+  const snm: number[] = [];
+  const nama: string[] = [''], namaIdx = new Map<string, number>();
+  const idxNama = (x: string) => { if (!x) return 0; let i = namaIdx.get(x); if (i == null) { i = nama.length; nama.push(x); namaIdx.set(x, i); } return i; };
   const ujung: Array<[number, number]> = []; // [node, road]
   let garis = 0;
   for (const t of ubin) {
@@ -83,12 +91,13 @@ export function bangunGraf(ubin: readonly UbinRuas[], o: OpsiGraf = {}): GrafNas
       const kelas = Number(t.k[r]);
       if (kecuali.has(kelas)) continue;
       const arah = t.o ? Number(t.o[r]) : 0;
+      const nmi = t.n ? idxNama(String(t.n[r] ?? '')) : 0;
       const a0 = Number(t.offs[r]), b0 = Number(t.offs[r + 1]);
       if (b0 - a0 < 2) continue;
       let prev = -1;
       for (let v = a0; v < b0; v++) {
         const u = simpul(Number(t.coords[2 * v + 1]), Number(t.coords[2 * v]));
-        if (prev >= 0 && u !== prev) { sa.push(prev); sb.push(u); sk.push(kelas); sx.push(Number(t.nox[r])); sg.push(garis); so.push(arah === 1 || arah === -1 ? arah : 0); }
+        if (prev >= 0 && u !== prev) { sa.push(prev); sb.push(u); sk.push(kelas); sx.push(Number(t.nox[r])); sg.push(garis); so.push(arah === 1 || arah === -1 ? arah : 0); snm.push(nmi); }
         if (v === a0) ujung.push([u, garis]);
         prev = u;
       }
@@ -171,19 +180,19 @@ export function bangunGraf(ubin: readonly UbinRuas[], o: OpsiGraf = {}): GrafNas
   }
 
   // segments after the splits, one copy each
-  const tepi = new Map<string, [number, number, number, number, number]>();
-  const tambahTepi = (a: number, b: number, k: number, x: number, arah = 0) => {
+  const tepi = new Map<string, [number, number, number, number, number, number]>();
+  const tambahTepi = (a: number, b: number, k: number, x: number, arah = 0, nm = 0) => {
     if (a === b) return;
     const key = a < b ? `${a},${b}` : `${b},${a}`;
-    if (!tepi.has(key)) tepi.set(key, [a, b, k, x, arah]);
+    if (!tepi.has(key)) tepi.set(key, [a, b, k, x, arah, nm]);
   };
   for (let s = 0; s < nSeg; s++) {
     const l = potong.get(s);
-    if (!l) { tambahTepi(sa[s], sb[s], sk[s], sx[s], so[s]); continue; }
+    if (!l) { tambahTepi(sa[s], sb[s], sk[s], sx[s], so[s], snm[s]); continue; }
     l.sort((p, q) => p[0] - q[0]);
     let prev = sa[s];
-    for (const [, u] of l) { tambahTepi(prev, u, sk[s], sx[s], so[s]); prev = u; }
-    tambahTepi(prev, sb[s], sk[s], sx[s], so[s]);
+    for (const [, u] of l) { tambahTepi(prev, u, sk[s], sx[s], so[s], snm[s]); prev = u; }
+    tambahTepi(prev, sb[s], sk[s], sx[s], so[s], snm[s]);
   }
   for (const [a, b, k, x] of sambungan) tambahTepi(a, b, k, x);
 
@@ -193,14 +202,15 @@ export function bangunGraf(ubin: readonly UbinRuas[], o: OpsiGraf = {}): GrafNas
   for (const [a, b] of tepi.values()) { deg[a + 1]++; deg[b + 1]++; }
   for (let u = 0; u < n; u++) deg[u + 1] += deg[u];
   const m = deg[n];
-  const target = new Uint32Array(m), lenDm = new Uint16Array(m), nox = new Float64Array(m), kelas = new Uint8Array(m), searah = new Uint8Array(m);
+  const target = new Uint32Array(m), lenDm = new Uint16Array(m), nox = new Float64Array(m), kelas = new Uint8Array(m), searah = new Uint8Array(m), namaE = new Uint32Array(m);
   const isi = deg.slice(0, n);
-  for (const [a, b, k, x, arah] of tepi.values()) {
+  for (const [a, b, k, x, arah, nm] of tepi.values()) {
     const d = Math.max(1, Math.min(65535, Math.round(meter(lat[a], lon[a], lat[b], lon[b]) * 10)));
     for (const [u, v] of [[a, b], [b, a]] as const) {
       const e = isi[u]++;
       target[e] = v; lenDm[e] = d; nox[e] = x; kelas[e] = k;
       searah[e] = arah === 0 || (arah === 1) === (u === a) ? 1 : 0;
+      namaE[e] = nm;
     }
   }
 
@@ -217,7 +227,7 @@ export function bangunGraf(ubin: readonly UbinRuas[], o: OpsiGraf = {}): GrafNas
   }
   const latA = Float64Array.from(lat), lonA = Float64Array.from(lon);
   return {
-    n, m, off: deg, target, lenDm, nox, kelas, searah, lat: latA, lon: lonA, komponen, ukuranKomponen,
+    n, m, off: deg, target, lenDm, nox, kelas, searah, namaE, nama, lat: latA, lon: lonA, komponen, ukuranKomponen,
     nodeLat: (u: number) => latA[u], nodeLon: (u: number) => lonA[u],
   };
 }

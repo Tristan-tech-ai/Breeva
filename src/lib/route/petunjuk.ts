@@ -116,7 +116,8 @@ export function petunjukBelok(pts: Coordinate[], totalS: number, jalan?: Readonl
       const step = l.belok === undefined ? { type: 6, teks: 'Jalan lurus' } : jenisBelok(l.belok);
       const nama = namaSesudah(i);
       type = step.type;
-      teks = !nama ? step.teks : l.belok === undefined ? `${step.teks} di ${nama}` : nama !== namaSebelum(i) ? `${step.teks} ke ${nama}` : step.teks;
+      // M-D35: a turn that keeps to the same street says so, as Valhalla does ("Turn right to stay on ...")
+      teks = !nama ? step.teks : l.belok === undefined ? `${step.teks} di ${nama}` : nama !== namaSebelum(i) ? `${step.teks} ke ${nama}` : `${step.teks} untuk tetap di ${nama}`;
     }
     out.push({ text: teks, distance: Math.round(jarak), duration: Math.round((totalS * jarak) / total), type, waypoint_index: i });
   });

@@ -53,3 +53,19 @@ describe('one-way roads in the national motor graph (M-D20)', () => {
     expect(s.arah).toEqual([1, -1, 0]);
   });
 });
+
+describe('street names in the national graph (M-D35)', async () => {
+  const { ruasSepanjang } = await import('../src/lib/route/namaJalan');
+  it('the exhaust tile keeps each line\'s OSM name, the graph each edge\'s, and a route its stretches', () => {
+    const s = sumberNasional([{ props: { k: 5, n: 'Jalan Pajajaran' }, lines: [[[L0, B0], [L0 + D, B0]]] }, { props: { k: 7 }, lines: [[[L0, B0], [L0, B0 + D]]] }], 8);
+    expect(s.nama).toEqual(['Jalan Pajajaran', '']);
+    const t = ubin([5, 0, 1, [L0, B0], [L0 + D, B0], [L0 + 2 * D, B0]], [7, 0, 1, [L0 + 2 * D, B0], [L0 + 2 * D, B0 + D]]);
+    const g = bangunGraf([{ ...t, n: ['Jalan Pajajaran', 'Gang Mawar'] }]);
+    const a = simpulTerdekat(g, B0, L0), b = simpulTerdekat(g, B0 + D, L0 + 2 * D);
+    const r = ruteMotorNasional(g, a, b).routes[0];
+    const jalan = ruasSepanjang(r.edges, r.nodes, { off: g.off, target: g.target, titik: () => 2 }, g.namaE, g.nama, null);
+    expect(jalan.map(([, n]) => n)).toEqual(['Jalan Pajajaran', 'Gang Mawar']);
+    // tiles kept before M-D35 have no names: every edge is nameless, nothing breaks
+    expect(Array.from(bangunGraf([t]).namaE).every((x) => x === 0)).toBe(true);
+  });
+});

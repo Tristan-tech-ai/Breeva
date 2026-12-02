@@ -63,3 +63,15 @@ describe('spoken directions (M-D16)', () => {
     expect(teksLisan({ text: 'Sampai di tujuan', distance: 0, duration: 0, type: 11, waypoint_index: 9 })).toBe('Sampai di tujuan');
   });
 });
+
+describe('a turn that keeps to the same street (M-D35)', async () => {
+  const { petunjukBelok: pb } = await import('../src/lib/route/petunjuk');
+  it('says "untuk tetap di <jalan>", as Valhalla says "to stay on"', () => {
+    const LAT = -6.6, LNG = 106.8, k = 111320 * Math.cos((LAT * Math.PI) / 180);
+    const pts = [];
+    for (let y = 0; y <= 200; y += 20) pts.push({ lat: LAT + y / 110574, lng: LNG });
+    for (let x = 20; x <= 200; x += 20) pts.push({ lat: LAT + 200 / 110574, lng: LNG + x / k });
+    const ins = pb(pts, 300, [[0, 'Jalan Raya Bogor']]);
+    expect(ins.map((i) => i.text)).toEqual(['Jalan lurus di Jalan Raya Bogor', 'Belok kanan untuk tetap di Jalan Raya Bogor', 'Sampai di tujuan']);
+  });
+});
