@@ -47,7 +47,7 @@ describe('landing at / (N-02)', () => {
   it('M-D45: the landing shows the Bogor example, sources with age, and links straight into the demo', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(LandingPage)));
     for (const t of ['Tegallega', 'Tugu Kujang', '+3 menit', '+5 menit', '−77% asap', 'Sindang Barang', '340 m', 'Sumber: sensor warga OpenAQ', 'Pemda: titik sensor berikutnya', 'Coba Sendiri']) expect(html).toContain(t);
-    for (const href of ['href="/sensor/titik"', 'href="/status"', 'href="/validasi"', `href="${CONTOH_JALAN.tautan}"`, 'moda=motor&amp;berangkat=06:45']) expect(html).toContain(href);
+    for (const href of ['href="/sensor/titik?wilayah=', 'href="/prioritas?wilayah=', 'href="/status"', 'href="/validasi"', `href="${CONTOH_JALAN.tautan}"`, 'moda=motor&amp;berangkat=06:45']) expect(html).toContain(href);
     for (const gone of ['kurang dari 1 menit lebih lama', 'Denpasar, breeva.site 27 Nov', 'tambah 5 menit', 'Tiap langkah berarti', 'titik api dan angin<']) expect(html).not.toContain(gone);
   });
 });

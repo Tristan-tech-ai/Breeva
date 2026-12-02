@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 import { Seo } from '../components/Seo';
-import { FIELD_REGIONS, fieldBase } from '../lib/field/source';
+import { FIELD_REGIONS, deviceTimeZone, fieldBase, petaStartRegion } from '../lib/field/source';
 import { berandaAngka, type BerandaAngka } from '../lib/beranda';
 import { CONTOH_JALAN, CONTOH_MOTOR, tambahMenit, teksUmur } from '../lib/landingContoh';
 
@@ -112,6 +112,8 @@ export default function LandingPage() {
   const umurPeta = teksUmur(angka.petaDiperbarui, now);
   const umurApi = teksUmur(angka.apiDiperbarui, now);
   const patokan = CONTOH_JALAN.kartu[0].menit;
+  // M-D45: the school list and sensor sites open in the pilot region of the visitor's clock (Kota Bogor in WIB), as /peta does
+  const [wil] = useState(() => petaStartRegion(null, deviceTimeZone()).name);
 
   useEffect(() => {
     const onScroll = () => {
@@ -321,9 +323,9 @@ export default function LandingPage() {
             <div className="grid sm:grid-cols-2 gap-3">
               {([
                 [Footprints, 'Warga', 'Rute jalan kaki dan motor dengan asap paling sedikit, juga tanpa internet.', 'bg-emerald-100 text-emerald-700', '/peta', 'Buka peta'],
-                [School, 'Sekolah dan orang tua', 'Sekolah dan puskesmas yang paling terpapar asap kendaraan pada jam kegiatannya, dengan unduhan CSV.', 'bg-violet-100 text-violet-600', '/prioritas', 'Lihat daftar prioritas'],
+                [School, 'Sekolah dan orang tua', 'Sekolah dan puskesmas yang paling terpapar asap kendaraan pada jam kegiatannya, dengan unduhan CSV.', 'bg-violet-100 text-violet-600', `/prioritas?wilayah=${wil}`, 'Lihat daftar prioritas'],
                 [Landmark, 'Pemerintah daerah', 'Titik api, arah angin, laporan warga, grafik, dan unduhan data per wilayah.', 'bg-sky-100 text-sky-600', '/pemerintah', 'Buka halaman dinas'],
-                [Crosshair, 'Pemda: titik sensor berikutnya', 'Di mana satu sensor baru paling mengurangi area buta peta, per kabupaten/kota; berlabel indikatif.', 'bg-amber-100 text-amber-700', '/sensor/titik', 'Lihat titik sensor'],
+                [Crosshair, 'Pemda: titik sensor berikutnya', 'Di mana satu sensor baru paling mengurangi area buta peta, per kabupaten/kota; berlabel indikatif.', 'bg-amber-100 text-amber-700', `/sensor/titik?wilayah=${wil}`, 'Lihat titik sensor'],
               ] as [LucideIcon, string, string, string, string, string][]).map(([Icon, title, desc, tint, to, cta], i) => (
                 <Link key={title} to={to} className="block"><FeatureCard icon={Icon} title={title} desc={desc} tint={tint} i={i} cta={cta} /></Link>
               ))}
@@ -384,7 +386,7 @@ export default function LandingPage() {
                 <MapIcon className="w-4 h-4" /> Cari rute bersih <ArrowRight className="w-5 h-5" />
               </Link>
               <div className="grid grid-cols-2 gap-3">
-                <Link to="/prioritas" className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3 px-3 rounded-xl hover:bg-slate-200 transition-all text-sm">
+                <Link to={`/prioritas?wilayah=${wil}`} className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3 px-3 rounded-xl hover:bg-slate-200 transition-all text-sm">
                   <School className="w-4 h-4" /> Sekolah prioritas
                 </Link>
                 <Link to="/pemerintah" className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 font-semibold py-3 px-3 rounded-xl hover:bg-slate-200 transition-all text-sm">
