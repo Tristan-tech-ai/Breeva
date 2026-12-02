@@ -28,6 +28,7 @@ function HourStrip({ f }: { f: RunsFile | null }) {
 }
 import { FRESH_MINUTES, manifestStatus, statusText, type FieldStatus } from '../lib/field/status';
 import { estimateDownload, estimateText, readSaved, saveRegionOffline, savedText } from '../lib/pwa/offlineRegion';
+import { keadaanSw, pesanSiapLuring } from '../lib/pwa/siapLuring';
 import { capVersi } from '../lib/versi';
 
 type Saving = { state: 'saving'; done: number; total: number } | { state: 'done'; bytes: number; files: number; run: string; at: string } | { state: 'error'; error: string };
@@ -40,6 +41,17 @@ export default function StatusPage() {
   const [runs, setRuns] = useState<Record<string, RunsFile | null>>({});
   // saving a region for the offline demo (F2-15): pressed by the user, never automatic
   const [saving, setSaving] = useState<Record<string, Saving>>({});
+  // M-D33: the saved region works offline only once the service worker controls this page
+  const [sw, setSw] = useState(() => keadaanSw());
+  useEffect(() => {
+    const c = navigator.serviceWorker;
+    if (!c) return;
+    const segar = () => setSw(keadaanSw());
+    c.addEventListener('controllerchange', segar);
+    void c.ready.then(segar).catch(() => undefined);
+    return () => c.removeEventListener('controllerchange', segar);
+  }, []);
+  const pesanSw = pesanSiapLuring(sw);
   const save = (r: (typeof FIELD_REGIONS)[number]) => {
     setSaving((p) => ({ ...p, [r.name]: { state: 'saving', done: 0, total: 0 } }));
     saveRegionOffline(fieldBase(), { name: r.name, geometry: r.geometry }, {
@@ -155,8 +167,14 @@ export default function StatusPage() {
                   if (sv?.state === 'done') return (
                     <div className="mt-2" aria-live="polite">
                       <p className="text-[12px] text-teal-800 dark:text-teal-300">
-                        {savedText(sv, new Date(sv.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))} Peta, peta dasar, tempat, dan rute {r.label} jalan tanpa internet dengan angka jam itu.
+                        {savedText(sv, new Date(sv.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))} {pesanSw ? '' : `Peta, peta dasar, tempat, dan rute ${r.label} jalan tanpa internet dengan angka jam itu.`}
                       </p>
+                      {pesanSw && (
+                        <p className="mt-1 text-[12px] font-semibold text-amber-800 dark:text-amber-300" data-belum-siap-luring>
+                          {pesanSw}{' '}
+                          {sw.adaSw && <button onClick={() => window.location.reload()} className="min-h-8 rounded-full px-2 underline underline-offset-2">Muat ulang</button>}
+                        </p>
+                      )}
                       <button onClick={() => save(r)} className="mt-1 min-h-8 rounded-full px-2 text-[12px] font-semibold text-teal-800 dark:text-teal-200 underline underline-offset-2">Simpan ulang (angka jam terbaru)</button>
                     </div>
                   );
