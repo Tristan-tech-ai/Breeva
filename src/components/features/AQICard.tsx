@@ -7,6 +7,7 @@ import { FIELD_LAYER_SOURCE } from '../../lib/field/areaReading';
 import { LATAR_LAYER_SOURCE } from '../../lib/nasional/bacaanLatar';
 import { staleReadingNote } from '../../lib/field/status';
 import { WAQI_NAME } from '../../lib/attribution';
+import { barisSumber } from '../../lib/sumberKartu';
 
 interface AQICardProps {
   data: AirQualityData;
@@ -113,8 +114,11 @@ export default function AQICard({ data, className = '', onExpandChange, indikati
           {personal && (
             <p className="mt-1 text-[12px] font-medium leading-snug text-amber-700 dark:text-amber-400">{personal}</p>
           )}
-          {stale && (
+          {stale ? (
             <p className="mt-1 text-[12px] font-semibold leading-snug text-amber-700 dark:text-amber-300">{stale}</p>
+          ) : (
+            // M-D55: source and data time without opening the card
+            <p className="mt-1 text-[11px] leading-snug text-gray-600 dark:text-gray-400" data-sumber-kartu>{barisSumber(data.layer_source, data.timestamp, data.utc_offset_h)}</p>
           )}
         </div>
 
