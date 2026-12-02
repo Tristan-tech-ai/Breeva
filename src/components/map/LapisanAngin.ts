@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
 import { fieldBase } from '../../lib/field/source';
-import { arahMataAngin, gerakPartikel, jamTerdekat, jumlahPartikel, medanLayar, windAt, type MedanLayar, type Partikel, type WindFile } from '../../lib/nasional/angin';
+import { arahMataAngin, gayaGaris, gerakPartikel, jamTerdekat, jumlahPartikel, medanLayar, pitaLangkah, PITA_KMJ, warnaPita, windAt, type MedanLayar, type Partikel, type WindFile } from '../../lib/nasional/angin';
 
 /** Screen spacing of the wind grid the particles read, px. */
 export const SEL_MEDAN = 24;
@@ -19,6 +19,7 @@ const FPS = 20;
 class LapisanAnginPartikel extends L.Layer {
   private canvas: HTMLCanvasElement | null = null;
   private label: HTMLDivElement | null = null;
+  private teks: HTMLDivElement | null = null;
   private wind: WindFile | null = null;
   private jam = 0;
   private medan: MedanLayar | null = null;
@@ -26,10 +27,13 @@ class LapisanAnginPartikel extends L.Layer {
   private raf = 0;
   private terakhir = 0;
   private gelap: boolean;
+  /** M-D74: over satellite imagery or in dark mode the bright palette */
+  private terang: boolean;
   private diam: boolean;
-  constructor(gelap: boolean) {
+  constructor(gelap: boolean, satelit = false) {
     super();
     this.gelap = gelap;
+    this.terang = gelap || satelit;
     this.diam = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   onAdd(map: L.Map) {
@@ -43,6 +47,19 @@ class LapisanAnginPartikel extends L.Layer {
       padding: '4px 10px', borderRadius: '999px', fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap', display: 'none',
       background: this.gelap ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)', color: this.gelap ? '#bae6fd' : '#075985', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' });
     map.getContainer().appendChild(this.label);
+    this.teks = L.DomUtil.create('div', '', this.label);
+    // M-D74: a one-line key of the particle colours (calm to strong, km/h)
+    const kunci = L.DomUtil.create('div', '', this.label);
+    kunci.setAttribute('data-angin-kunci', '');
+    Object.assign(kunci.style, { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px', marginTop: '2px', fontSize: '10px', fontWeight: '500' });
+    const warna = warnaPita(this.terang);
+    const lbl = ['<5', '', '', '', `${PITA_KMJ[PITA_KMJ.length - 1]}+ km/jam`];
+    warna.forEach((w, i) => {
+      if (i === 0) L.DomUtil.create('span', '', kunci).textContent = lbl[0];
+      const b = L.DomUtil.create('span', '', kunci);
+      Object.assign(b.style, { width: '14px', height: '4px', borderRadius: '2px', background: w, outline: this.gelap ? 'none' : '0.5px solid rgba(15,23,42,0.25)' });
+      if (i === warna.length - 1) L.DomUtil.create('span', '', kunci).textContent = lbl[i];
+    });
     map.on('movestart zoomstart', this.henti, this);
     map.on('moveend zoomend resize viewreset', this.mulai, this);
     document.addEventListener('visibilitychange', this.mulaiAtauHenti);
@@ -82,14 +99,13 @@ class LapisanAnginPartikel extends L.Layer {
     const a = this.wind ? windAt(this.wind, ctr.lng, ctr.lat, this.jam) : null;
     if (this.label) {
       this.label.style.display = a ? '' : 'none';
-      if (a) this.label.textContent = `Angin dari ${arahMataAngin(a.from)} · ${(a.speed * 3.6).toLocaleString('id-ID', { maximumFractionDigits: 0 })} km/jam (prakiraan)`;
+      if (a && this.teks) this.teks.textContent = `Angin dari ${arahMataAngin(a.from)} · ${(a.speed * 3.6).toLocaleString('id-ID', { maximumFractionDigits: 0 })} km/jam (prakiraan)`;
     }
     if (!this.wind || document.hidden) return;
     this.medan = medanLayar(this.wind, this.jam, size.x, size.y, SEL_MEDAN, (x, y) => { const ll = map.containerPointToLatLng([x, y]); return [ll.lng, ll.lat]; });
     const n = jumlahPartikel(size.x, size.y);
     this.partikel = Array.from({ length: n }, () => ({ x: Math.random() * size.x, y: Math.random() * size.y, umur: Math.floor(Math.random() * 100) }));
     g.lineCap = 'round';
-    g.strokeStyle = this.gelap ? '#7dd3fc' : '#0369a1';
     if (this.diam) { this.goresDiam(g, size.x, size.y); return; }
     this.terakhir = 0;
     const bingkai = (t: number) => {
@@ -108,43 +124,46 @@ class LapisanAnginPartikel extends L.Layer {
     g.fillStyle = 'rgba(0,0,0,0.93)'; // trails fade over about 15 frames
     g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 0.55;
-    g.lineWidth = 1.1;
-    g.beginPath();
+    // M-D74: one path per speed band, each stroked in its colour (5 strokes a frame)
+    const jalur = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const p of this.partikel) {
       const s = gerakPartikel(p, m, w, h, Math.random);
-      if (s) { g.moveTo(s[0], s[1]); g.lineTo(s[2], s[3]); }
+      if (s) { const j = jalur[pitaLangkah(s[2] - s[0], s[3] - s[1])]; j.moveTo(s[0], s[1]); j.lineTo(s[2], s[3]); }
     }
-    g.stroke();
+    this.gores(g, jalur);
+  }
+  private gores(g: CanvasRenderingContext2D, jalur: Path2D[]) {
+    const { alpha, lebar } = gayaGaris(this.terang);
+    const warna = warnaPita(this.terang);
+    g.globalAlpha = alpha;
+    g.lineWidth = lebar;
+    jalur.forEach((j, i) => { g.strokeStyle = warna[i]; g.stroke(j); });
     g.globalAlpha = 1;
   }
   /** prefers-reduced-motion: each particle drawn once as a short still streak along the wind (no animation). */
   private goresDiam(g: CanvasRenderingContext2D, w: number, h: number) {
     const m = this.medan;
     if (!m) return;
-    g.globalAlpha = 0.6;
-    g.lineWidth = 1.2;
-    g.beginPath();
+    const jalur = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const p of this.partikel.slice(0, Math.round(this.partikel.length / 3))) {
       p.umur = 0;
       const x0 = p.x, y0 = p.y;
-      let ok = false;
-      for (let k = 0; k < 8; k++) { const s = gerakPartikel(p, m, w, h, Math.random); if (!s) break; ok = true; }
-      if (ok) { g.moveTo(x0, y0); g.lineTo(p.x, p.y); }
+      let ok = false, pita = 0;
+      for (let k = 0; k < 8; k++) { const s = gerakPartikel(p, m, w, h, Math.random); if (!s) break; ok = true; pita = pitaLangkah(s[2] - s[0], s[3] - s[1]); }
+      if (ok) { jalur[pita].moveTo(x0, y0); jalur[pita].lineTo(p.x, p.y); }
     }
-    g.stroke();
-    g.globalAlpha = 1;
+    this.gores(g, jalur);
   }
 }
 
-export function useAnginPeta(map: L.Map | null, enabled: boolean, gelap: boolean) {
+export function useAnginPeta(map: L.Map | null, enabled: boolean, gelap: boolean, satelit = false) {
   useEffect(() => {
     if (!map || !enabled) return;
     let batal = false;
-    const l = new LapisanAnginPartikel(gelap).addTo(map);
+    const l = new LapisanAnginPartikel(gelap, satelit).addTo(map);
     fetch(`${fieldBase()}/v/nasional/angin.json`).then((r) => (r.ok ? r.json() : null)).then((w: WindFile | null) => {
       if (!batal && w) l.setWind(w);
     }).catch(() => { /* offline: no wind */ });
     return () => { batal = true; l.remove(); };
-  }, [map, enabled, gelap]);
+  }, [map, enabled, gelap, satelit]);
 }

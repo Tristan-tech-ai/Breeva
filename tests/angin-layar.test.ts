@@ -55,7 +55,7 @@ describe('wind arrows on the in-app map (M-F138)', () => {
     expect(sheet).not.toContain('Ruang Hijau');
     const home = readFileSync('src/pages/HomePage.tsx', 'utf8');
     expect(home).toMatch(/showAngin=\{showAngin\}/);
-    expect(readFileSync('src/components/map/LeafletMap.tsx', 'utf8')).toMatch(/useAnginPeta\(map, !!showAngin, !!isDarkMode\)/);
+    expect(readFileSync('src/components/map/LeafletMap.tsx', 'utf8')).toMatch(/useAnginPeta\(map, !!showAngin, !!isDarkMode, mapStyle === 'satellite'\)/); // M-D74
     const lap = readFileSync('src/components/map/LapisanAngin.ts', 'utf8');
     expect(lap).toMatch(/map\.on\('movestart zoomstart', this\.henti, this\)/); // still during gestures
     expect(lap).toMatch(/prefers-reduced-motion: reduce/);

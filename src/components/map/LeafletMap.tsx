@@ -195,6 +195,7 @@ function MapController({
   showTitikApi,
   showTitikSensor,
   showAngin,
+  mapStyle,
   showPOIs,
   showMerchants,
   highlightGreen,
@@ -213,7 +214,7 @@ function MapController({
   routeDepart,
   routeStart,
   initialCenter,
-}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showAngin' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
+}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showAngin' | 'mapStyle' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
   const map = useMap();
   const {
     center,
@@ -580,7 +581,7 @@ function MapController({
   // M-U07: optional layers of the in-app map
   useTitikApiPeta(map, !!showTitikApi);
   useTitikSensorPeta(map, !!showTitikSensor);
-  useAnginPeta(map, !!showAngin, !!isDarkMode);
+  useAnginPeta(map, !!showAngin, !!isDarkMode, mapStyle === 'satellite');
   // M-U05: attribution visible at load, folded to (i) after 5 s or the first touch
   useEffect(() => lipatAtribusi(map), [map]);
   // M-F103: outside the pilot exhaust and Udara total are computed on the phone (indicative); the page already turned
@@ -740,6 +741,7 @@ export default function LeafletMap({
           showAQIStations={showAQIStations}
           showTitikApi={showTitikApi}
           showAngin={showAngin}
+          mapStyle={mapStyle}
           showTitikSensor={showTitikSensor}
           showPOIs={showPOIs}
           showMerchants={showMerchants}

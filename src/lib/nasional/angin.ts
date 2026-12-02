@@ -182,3 +182,34 @@ export function gerakPartikel(p: Partikel, m: MedanLayar, lebar: number, tinggi:
   p.x += v[0]; p.y += v[1]; p.umur++;
   return [x0, y0, p.x, p.y];
 }
+
+/**
+ * M-D74 (Tristan 2 Dec: on the satellite map the particles were "saru dan ga keliatan"): each particle is coloured by the
+ * wind speed where it is. Its step per frame is pxPerBingkai(speed), so the band comes from the step length with no extra
+ * lookup, and a frame draws one stroke per band (5) instead of one. Bands in km/h, as the label speaks.
+ */
+export const PITA_KMJ = [5, 10, 20, 30] as const;
+const BATAS_LANGKAH = PITA_KMJ.map((k) => pxPerBingkai(k / 3.6));
+
+/** Band 0..4 of a particle step (dx, dy in px per frame): <5, 5-10, 10-20, 20-30, >=30 km/h. */
+export function pitaLangkah(dx: number, dy: number): number {
+  const l = Math.hypot(dx, dy);
+  let i = 0;
+  while (i < BATAS_LANGKAH.length && l >= BATAS_LANGKAH[i]) i++;
+  return i;
+}
+
+/**
+ * Colours of the 5 bands, calm to strong (blue, cyan, green, yellow, red, as Windy and earth.nullschool). terang = drawn
+ * over a dark base (satellite imagery or dark mode): light, saturated tones; otherwise darker tones for the light map.
+ */
+export function warnaPita(terang: boolean): readonly string[] {
+  return terang
+    ? ['#e0f2fe', '#67e8f9', '#86efac', '#fde047', '#fb7185']
+    : ['#0284c7', '#0e7490', '#15803d', '#b45309', '#be123c'];
+}
+
+/** Stroke settings per base: over imagery the lines are a little wider and more opaque so they stand out. */
+export function gayaGaris(terang: boolean): { alpha: number; lebar: number } {
+  return terang ? { alpha: 0.9, lebar: 1.6 } : { alpha: 0.7, lebar: 1.2 };
+}
