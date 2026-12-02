@@ -147,7 +147,9 @@ export function routeCards(semua: WalkRoute[]): RouteCard[] {
       no2: Math.round(r.no2Mean * 10) / 10, pm25: Math.round(r.pm25Mean * 10) / 10,
       vsFastest: k === 0 ? null : {
         extraTimePct: Math.round((r.timeS / f.timeS - 1) * 100),
-        extraMin: Math.round((r.timeS - f.timeS) / 60),
+        // M-D46 (Tristan 2 Des: "sama-sama 36 menit tapi dibilang lebih lama"): the difference of the minutes the cards
+        // show, so two cards that both read 36 menit never say +1 mnt
+        extraMin: Math.max(1, Math.round(r.timeS / 60)) - Math.max(1, Math.round(f.timeS / 60)),
         no2Pct: Math.round((r.no2Mean / f.no2Mean - 1) * 100),
         exhDosePct,
       },

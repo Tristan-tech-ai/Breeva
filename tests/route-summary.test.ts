@@ -64,3 +64,19 @@ describe('motor route cards', () => {
     expect(routeCards([r(500, 385, 8, 20)])[0].harga).toBeNull();
   });
 });
+
+describe('extra minutes follow the minutes the cards show (M-D46)', async () => {
+  const { timeChip } = await import('../src/lib/route/visual');
+  it('two cards that both read 36 menit say no extra time', () => {
+    // 35 min 50 s and 36 min 20 s: both cards show 36 menit; the old sum said +1 mnt
+    const cards = routeCards([r(2700, 2150, 12, 26), r(2760, 2180, 10, 25)]);
+    expect(cards.map((c) => c.minutes)).toEqual([36, 36]);
+    expect(cards[1].vsFastest?.extraMin).toBe(0);
+    expect(timeChip(cards[1])).toBeNull();
+  });
+  it('a card that reads one minute more says +1 mnt', () => {
+    const cards = routeCards([r(2700, 2150, 12, 26), r(2800, 2200, 10, 25)]);
+    expect(cards.map((c) => c.minutes)).toEqual([36, 37]);
+    expect(timeChip(cards[1])).toBe('+1 mnt');
+  });
+});
