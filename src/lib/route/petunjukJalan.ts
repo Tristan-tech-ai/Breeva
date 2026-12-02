@@ -46,10 +46,26 @@ export function langkahNavigasi(instructions: RouteInstruction[], waypoints: Coo
       if (d < min) { min = d; dekat = i; }
     }
   }
+  // the position along the line: projected on the segment beside the closest vertex. A long straight road has few
+  // vertices, so the closest vertex alone froze the countdown while walking it (moving-GPS test, walking 96 m).
+  let sini = kum[dekat] ?? 0;
+  let lewat = dekat;
+  if (pos && waypoints.length > 1) {
+    const cos = Math.cos(pos.lat * rad);
+    const xy = (p: Coordinate) => [(p.lng - pos.lng) * cos, p.lat - pos.lat];
+    let best = Infinity;
+    for (const a of [dekat - 1, dekat]) {
+      if (a < 0 || a + 1 >= waypoints.length) continue;
+      const [ax, ay] = xy(waypoints[a]), [bx, by] = xy(waypoints[a + 1]);
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      const t = L2 > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / L2)) : 0;
+      const px = ax + t * dx, py = ay + t * dy, d2 = px * px + py * py;
+      if (d2 < best) { best = d2; sini = kum[a] + t * (kum[a + 1] - kum[a]); lewat = t >= 0.999 ? a + 1 : a; }
+    }
+  }
   let indeks = 0;
-  for (let i = instructions.length - 1; i >= 0; i--) if (dekat >= instructions[i].waypoint_index) { indeks = i; break; }
+  for (let i = instructions.length - 1; i >= 0; i--) if (lewat >= instructions[i].waypoint_index) { indeks = i; break; }
   const di = (i: RouteInstruction) => kum[Math.min(Math.max(0, i.waypoint_index), kum.length - 1)] ?? 0;
-  const sini = kum[dekat] ?? 0;
   const berikut = instructions[indeks + 1] ?? null;
   const lalu = instructions[indeks + 2] ?? null;
   return {

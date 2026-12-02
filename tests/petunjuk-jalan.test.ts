@@ -26,10 +26,20 @@ describe('turn card counts down to the next turn (M-D118)', () => {
 
   it('the distance falls as the traveller moves towards the turn', () => {
     const a = langkahNavigasi(petunjuk, wp, wp[1])!.sisaM;
-    const b = langkahNavigasi(petunjuk, wp, { lat: -6.6, lng: wp[2].lng + 0.00001 })!.sisaM;
+    const p = { lat: -6.6, lng: wp[2].lng + 0.00001 };
+    const b = langkahNavigasi(petunjuk, wp, p)!.sisaM;
     expect(a).toBeCloseTo(2 * seg, 0);
     expect(b).toBeLessThan(a);
-    expect(b).toBeCloseTo(seg, 0);
+    expect(Math.abs(b - (seg - meterKumulatif([wp[2], p])[1]))).toBeLessThan(0.3);
+  });
+
+  it('between two far vertices the distance still counts down (projection on the segment, not the nearest vertex)', () => {
+    // one straight 600 m segment, then the turn: walking 6 m at a time must lower the distance every step
+    const jauh = [{ lat: -6.6, lng: 106.8 }, { lat: -6.6, lng: 106.8 + 600 / 110500 }, { lat: -6.6 + 0.001, lng: 106.8 + 600 / 110500 }];
+    const pj = [ins('Jalan lurus', 0, 600, 6), ins('Belok kiri', 1, 111, 0), ins('Sampai di tujuan', 2, 0, 11)];
+    const d = [0, 6, 12, 18, 24].map((m) => langkahNavigasi(pj, jauh, { lat: -6.6, lng: 106.8 + m / 110500 })!.sisaM);
+    for (let i = 1; i < d.length; i++) expect(d[i]).toBeLessThan(d[i - 1] - 4);
+    expect(langkahNavigasi(pj, jauh, { lat: -6.6, lng: 106.8 + 300 / 110500 })!.berikut?.text).toBe('Belok kiri');
   });
 
   it('past a turn the card moves on to the next one; on the last leg it is the arrival; at the end nothing is ahead', () => {
