@@ -30,4 +30,9 @@ describe('M-D49 account pages in Indonesian', () => {
     const lb = readFileSync('src/pages/LeaderboardPage.tsx', 'utf8');
     expect(lb).toContain('Pekan ini kamu sementara peringkat #');
   });
+  it('M-D47: the offline-ready notice never fades (axe read the fading text at partial opacity)', () => {
+    const t = readFileSync('src/components/ui/PWAStatusToast.tsx', 'utf8');
+    expect(t).not.toMatch(/exit=\{\{ opacity/);
+    expect(t).not.toMatch(/initial=\{\{ opacity/);
+  });
 });

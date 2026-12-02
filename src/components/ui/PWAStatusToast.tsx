@@ -53,7 +53,8 @@ export default function PWAStatusToast() {
           // slide only: a fading toast is read at partial opacity (axe dark-mode pass, N-58) and is harder to read
           initial={{ y: 16 }}
           animate={{ y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
+          // M-D47: leave by sliding off screen, not fading: axe read the fading text at partial opacity (2 contrast failures)
+          exit={{ y: 240 }}
           transition={{ duration: 0.2 }}
           className="fixed left-4 right-4 bottom-36 z-[120] mx-auto max-w-md"
         >
