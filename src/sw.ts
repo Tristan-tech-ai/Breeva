@@ -5,7 +5,7 @@ import { clientsClaim } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { precacheAndRoute, cleanupOutdatedCaches, matchPrecache } from 'workbox-precaching';
 import { offlineDocument } from './lib/pwa/offlineDocument';
-import { cachedRange, fieldKind, FIELD_CACHES } from './lib/pwa/fieldCache';
+import { cachedRange, fieldKind, FIELD_CACHES, MAX_RANGES_JALAN } from './lib/pwa/fieldCache';
 import { registerRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
@@ -131,6 +131,11 @@ registerRoute(
 registerRoute(
   ({ url }: RouteCallbackOptions) => fieldKind(url, self.location.origin) === 'manifest',
   new NetworkFirst({ cacheName: FIELD_CACHES.manifest, networkTimeoutSeconds: 4, plugins: [new ExpirationPlugin({ maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 3 })] })
+);
+// M-D38: national road tiles (exhaust outside the pilots, routes anywhere), per range, capped
+registerRoute(
+  ({ url }: RouteCallbackOptions) => fieldKind(url, self.location.origin) === 'jalan',
+  async ({ request }: RouteCallbackOptions) => cachedRange(request, await caches.open(FIELD_CACHES.jalan), (r) => fetch(r), MAX_RANGES_JALAN)
 );
 registerRoute(
   ({ url }: RouteCallbackOptions) => fieldKind(url, self.location.origin) === 'harga',

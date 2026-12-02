@@ -7,12 +7,16 @@
  * which takes the cache and fetch it uses, so it is tested with fakes.
  */
 
-export type FieldKind = 'geometry' | 'manifest' | 'cells' | 'harga';
+export type FieldKind = 'geometry' | 'manifest' | 'cells' | 'harga' | 'jalan';
 
 /** The field file a URL names, or null. Only other origins (the CloudFront field bucket), never the app's own. */
 export function fieldKind(url: URL, ownOrigin: string): FieldKind | null {
   if (url.origin === ownOrigin) return null;
   const p = url.pathname;
+  // M-D38: the national road tiles read for the exhaust layer and the routes outside the pilots are kept, per range and
+  // capped (MAX_RANGES_JALAN): the exhaust records are per hour, so a route opened again an hour later recomputes its tiles,
+  // and without these ranges a weak 3G link fetched them again (Cibinong - FT Unpak: 59.5 s against 1.1 s in the same hour)
+  if (/^\/tiles\/jalan\/[\w.-]+\/indonesia_jalan\.pmtiles$/.test(p)) return 'jalan';
   // the national basemap (M-U16) is not kept: a range per tile of a whole country would fill the phone's storage
   if (/^\/tiles\/basemap\/[\w-]+\/indonesia\.pmtiles$/.test(p)) return null;
   // road geometry (tiles/<run>/<region>.pmtiles) and Breeva's basemap (tiles/basemap/<build>/<region>.pmtiles, F1-68)
@@ -34,7 +38,11 @@ export function parseRange(h: string | null): [number, number] | null {
 /** Cache names shared by the service worker and the page (the page fills them when a region is saved for offline). */
 export const FIELD_CACHES = {
   geometry: 'breeva-pwa-field-geometry', cells: 'breeva-pwa-field-cells', manifest: 'breeva-pwa-field-manifest', harga: 'breeva-pwa-field-harga',
+  jalan: 'breeva-pwa-jalan-nasional',
 } as const;
+
+/** M-D38: most national road ranges kept (a z14 tile is about 30-60 KB, so at most about 30 MB; the oldest go first). */
+export const MAX_RANGES_JALAN = 600;
 
 /** Cache key of a whole archive saved on purpose (task F2-15): any range of it can then be served offline. */
 export function fullKey(url: string): string {
