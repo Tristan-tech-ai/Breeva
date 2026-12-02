@@ -44,3 +44,18 @@ describe('priority list regions', () => {
     expect(d.fasilitas.every((f: { lat: number }) => f.lat < -6.5 && f.lat > -6.7)).toBe(true);
   });
 });
+
+// M-D59: the poster and link card print /prioritas and /sensor/titik without ?wilayah; a phone in WIB lands on Kota Bogor
+describe('default region by the visitor clock (M-D59)', () => {
+  it('a WIB phone opens Kota Bogor, a WITA phone Badung-Denpasar, ?wilayah still wins', () => {
+    expect(pickPrioritasRegion('', 'Asia/Jakarta').name).toBe('kota_bogor');
+    expect(pickPrioritasRegion('', 'Asia/Makassar').name).toBe('badung_denpasar');
+    expect(pickPrioritasRegion('?wilayah=badung_denpasar', 'Asia/Jakarta').name).toBe('badung_denpasar');
+    expect(pickPrioritasRegion('', null).name).toBe('badung_denpasar');
+  });
+  it('the sensor-site page uses the same clock rule when the address has no region', () => {
+    const page = readFileSync('src/pages/SensorTitikPage.tsx', 'utf8');
+    expect(page).toContain("get('wilayah') ?? petaStartRegion(null, deviceTimeZone()).name");
+    expect(readFileSync('src/pages/PrioritasPage.tsx', 'utf8')).toContain('pickPrioritasRegion(location.search, deviceTimeZone())');
+  });
+});

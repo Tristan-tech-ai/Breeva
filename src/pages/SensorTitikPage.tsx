@@ -6,7 +6,7 @@ import Rincian from '../components/viz/Rincian';
 import BarChart from '../components/viz/BarChart';
 import { useIsDark } from '../stores/settingsStore';
 import { formatAngka } from '../lib/angka';
-import { fieldBase } from '../lib/field/source';
+import { deviceTimeZone, fieldBase, petaStartRegion } from '../lib/field/source';
 import { csvTitik, DIR_TITIK_KAB, jenisKata, namaDariSlug, tautanPantau, kalimatPeran, kalimatTitik, WILAYAH_TITIK, wilayahTitik, type DataTitik, type IndeksKabTitik, type KabTitik, type KotaTitik } from '../lib/sensorTitik';
 import { kembali } from '../lib/kembali';
 import type { PetaData } from '../components/sensor/PetaTitik';
@@ -25,7 +25,8 @@ export default function SensorTitikPage() {
   const dark = useIsDark();
   const { search } = useLocation();
   // M-F121: ?wilayah= is a pilot page or any kab/kota (a map popup's "Titik sensor kab/kota ini"); the address keeps it
-  const pilihan = useMemo(() => wilayahTitik(new URLSearchParams(search).get('wilayah')), [search]);
+  // M-D59: without ?wilayah the pilot of the visitor's clock, as /peta (poster and link card print /sensor/titik)
+  const pilihan = useMemo(() => wilayahTitik(new URLSearchParams(search).get('wilayah') ?? petaStartRegion(null, deviceTimeZone()).name), [search]);
   const wil = 'pilot' in pilihan ? pilihan.pilot : '';
   const slugKab = 'slug' in pilihan ? pilihan.slug : null;
   const keWilayah = useCallback((w: string) => navigate({ search: `?wilayah=${w}` }, { replace: true }), [navigate]);

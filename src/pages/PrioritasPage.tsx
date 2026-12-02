@@ -1,3 +1,4 @@
+import { deviceTimeZone } from '../lib/field/source';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, School, Stethoscope, Search, Info, MapPin } from 'lucide-react';
@@ -13,7 +14,7 @@ import { sebaranJarak } from '../lib/prioritasViz';
 export default function PrioritasPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [region, setRegion] = useState(() => pickPrioritasRegion(location.search));
+  const [region, setRegion] = useState(() => pickPrioritasRegion(location.search, deviceTimeZone()));
   // the loaded list remembers its region, so switching shows "loading" without resetting state in the effect
   const [loaded, setLoaded] = useState<{ region: string; data: DaftarPrioritas | null; failed: boolean } | null>(null);
   const [saring, setSaring] = useState<Saring>({ kelas: 'semua', cari: '', urutan: 'lalin' });

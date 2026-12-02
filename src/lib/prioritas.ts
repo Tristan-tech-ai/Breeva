@@ -1,4 +1,5 @@
 /** Priority list of schools and health facilities (data written by scripts/field/priority.mts). */
+import { petaStartRegion } from './field/source';
 import { formatAngka } from './angka';
 
 export interface Fasilitas {
@@ -105,10 +106,14 @@ export const PRIORITAS_REGIONS = [
 ] as const;
 export type PrioritasRegion = (typeof PRIORITAS_REGIONS)[number];
 
-/** Region from ?wilayah=, else Badung-Denpasar. */
-export function pickPrioritasRegion(search: string): PrioritasRegion {
+/**
+ * Region from ?wilayah=, else the pilot of the visitor's clock as /peta picks it (M-D59: a phone in WIB opens Kota Bogor;
+ * the poster and link card print the address without ?wilayah), else Badung-Denpasar.
+ */
+export function pickPrioritasRegion(search: string, timeZone: string | null = null): PrioritasRegion {
   const w = new URLSearchParams(search).get('wilayah');
-  return PRIORITAS_REGIONS.find((r) => r.name === w) ?? PRIORITAS_REGIONS[0];
+  const zona = petaStartRegion(null, timeZone).name;
+  return PRIORITAS_REGIONS.find((r) => r.name === w) ?? PRIORITAS_REGIONS.find((r) => r.name === zona) ?? PRIORITAS_REGIONS[0];
 }
 
 /** Rows shown at once; the page offers more on request (the Bogor list has about 1,600 facilities). */
