@@ -7,6 +7,7 @@ import FieldAgeNote from './FieldAgeNote';
 import { announceRoutes, ARTI_HARGA_HIRUP } from '../../lib/route/summary';
 import { doseChip, doseRatios, schoolChip, soonChip, timeChip } from '../../lib/route/visual';
 import Rincian from '../viz/Rincian';
+import { CARA_MOTOR_NASIONAL } from '../../lib/nasional/ruteNasional';
 
 const TONE = {
   good: 'bg-emerald-700 text-white', // 600 is 3.8:1 with white; axe (N-53) wants 4.5:1 for this size
@@ -151,7 +152,9 @@ export default function WalkRouteCards({ state, mode = 'walk', onMode, depart = 
       {state.cards.length > 0 && (
         <Rincian summary="Cara menghitung" className="mt-2">
           <p>
-            {mode === 'motor'
+            {mode === 'motor' && state.catatan
+              ? CARA_MOTOR_NASIONAL
+              : mode === 'motor'
               ? 'Motor: biaya rute menghitung paparan diri dan paparan yang ditimbulkan bagi warga sekitar (harga hirup); gang dan jalan lingkungan hanya dipakai dekat titik berangkat dan tujuan (zona napas); pada jam masuk 06.30–07.30 dan pulang 12.00–13.30 jalan kecil di depan sekolah juga dihindari. Rute darurat paling cepat dan tidak memberi poin, tetapi tetap menjauhi gang.'
               : 'Asap kendaraan (gas buang dan jelaga knalpot) paling pekat di jalan ramai dan cepat menipis begitu menjauh, jadi rute dipilih menurut asap kendaraan yang dihirup. Rute paling sedikit asap dicari di antara rute yang paling lama 35% lebih lama dari rute tercepat, dan hanya tampil bila asapnya sedikitnya 5% lebih sedikit.'}
           </p>

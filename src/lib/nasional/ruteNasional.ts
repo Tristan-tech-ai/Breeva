@@ -20,8 +20,13 @@ const INDONESIA = { s: -11, w: 95, n: 6, e: 141.2 };
 
 /** What the route cards say outside the pilot regions: what the numbers lack. */
 export const CATATAN_NASIONAL = 'Rute perkiraan di luar Badung–Denpasar dan Kota Bogor: jumlah kendaraan ditaksir dari jenis jalan (bukan hitungan per ruas), angin dari prakiraan, gang dan jalan setapak yang tidak ada di peta jalan nasional tidak ikut, dan belum ada alat ukur pinggir jalan di sini.';
+/** M-D110 (Tristan 2 Des, a motor trip in north Bali: "katanya ada dua angka?"): the first words say why the Dua angka
+ * card is missing here; it used to be the last sentence of the note. */
+export const TANPA_DUA_ANGKA = 'Kartu Dua angka (asap motormu yang dihirup warga) baru ada di Kota Bogor dan Badung–Denpasar, karena butuh data permukiman per jalan. Di sini rute motor hanya menimbang asap yang kamu hirup.';
 /** The same for motor routes, which also lack the harga hirup there. */
-export const CATATAN_NASIONAL_MOTOR = `${CATATAN_NASIONAL} Rute motor di sini belum menghitung harga hirup (asapmu yang dihirup warga) karena data permukiman per jalan belum ada; gang hanya dilewati dekat titik berangkat dan tujuan, dan jalan tol tidak dipakai.`;
+export const CATATAN_NASIONAL_MOTOR = `${TANPA_DUA_ANGKA} ${CATATAN_NASIONAL} Gang hanya dilewati dekat titik berangkat dan tujuan, dan jalan tol tidak dipakai.`;
+/** "Cara menghitung" of motor routes outside the pilot regions (the pilot text names harga hirup and the Darurat card). */
+export const CARA_MOTOR_NASIONAL = 'Motor di luar Kota Bogor dan Badung–Denpasar: rute dipilih menurut asap kendaraan yang kamu hirup, seperti jalan kaki; jalan satu arah ditaati, jalan tol tidak dipakai, dan gang hanya dilewati dekat titik berangkat dan tujuan. Harga hirup (asapmu yang dihirup warga) dan rute Darurat belum ada di sini.';
 
 export const diIndonesia = (p: { lat: number; lng: number }) => p.lat >= INDONESIA.s && p.lat <= INDONESIA.n && p.lng >= INDONESIA.w && p.lng <= INDONESIA.e;
 
