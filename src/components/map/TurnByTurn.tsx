@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { RouteInstruction, Coordinate } from '../../types';
 import { teksLisan } from '../../lib/route/petunjuk';
+import { langkahNavigasi, meterKumulatif } from '../../lib/route/petunjukJalan';
 
 interface TurnByTurnProps {
   instructions: RouteInstruction[];
@@ -52,30 +53,11 @@ export default function TurnByTurn({
   routeWaypoints,
   className = '',
 }: TurnByTurnProps) {
-  // Find the current instruction based on user position
-  const currentStepIndex = useMemo(() => {
-    if (!currentPosition || !routeWaypoints.length || !instructions.length) return 0;
-
-    let closestIdx = 0;
-    let minDist = Infinity;
-
-    for (let i = 0; i < routeWaypoints.length; i++) {
-      const wp = routeWaypoints[i];
-      const d = Math.sqrt(
-        (wp.lat - currentPosition.lat) ** 2 + (wp.lng - currentPosition.lng) ** 2
-      );
-      if (d < minDist) {
-        minDist = d;
-        closestIdx = i;
-      }
-    }
-
-    // Find which instruction this waypoint index belongs to
-    for (let i = instructions.length - 1; i >= 0; i--) {
-      if (closestIdx >= instructions[i].waypoint_index) return i;
-    }
-    return 0;
-  }, [currentPosition, routeWaypoints, instructions]);
+  // M-D118: the step being travelled, the next turn ahead with the distance counted down to it, and the turn after it
+  const kum = useMemo(() => meterKumulatif(routeWaypoints), [routeWaypoints]);
+  const langkah = useMemo(() => langkahNavigasi(instructions, routeWaypoints, currentPosition, kum),
+    [instructions, routeWaypoints, currentPosition, kum]);
+  const currentStepIndex = langkah?.indeks ?? 0;
 
   // M-D16: spoken directions in Indonesian, only after the walker turns them on (off by default, kept on this phone)
   const bisaSuara = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -99,15 +81,17 @@ export default function TurnByTurn({
 
   if (!instructions.length) return null;
 
-  const current = instructions[currentStepIndex];
-  const next = instructions[currentStepIndex + 1];
+  // the large card: the next turn ahead (arrival on the last leg); "Lalu": the turn after it
+  const current = langkah?.berikut ?? instructions[currentStepIndex];
+  const jarakKini = langkah ? langkah.sisaM : current.distance;
+  const next = langkah?.lalu ?? null;
 
   return (
     <div className={className}>
       {/* Current instruction - large card */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentStepIndex}
+          key={currentStepIndex + 1}
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
@@ -121,7 +105,7 @@ export default function TurnByTurn({
               {current.text}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              {formatInstructionDistance(current.distance)}
+              {formatInstructionDistance(jarakKini)}
             </p>
           </div>
           {bisaSuara && (
@@ -148,7 +132,7 @@ export default function TurnByTurn({
             {next.text}
           </p>
           <span className="text-xs text-gray-400 dark:text-gray-500 font-mono">
-            {formatInstructionDistance(next.distance)}
+            {formatInstructionDistance(langkah?.laluM ?? next.distance)}
           </span>
         </motion.div>
       )}
