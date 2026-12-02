@@ -56,7 +56,10 @@ export default function PWAStatusToast() {
           // M-D47: leave by sliding off screen, not fading: axe read the fading text at partial opacity (2 contrast failures)
           exit={{ y: 240 }}
           transition={{ duration: 0.2 }}
-          className="fixed left-4 right-4 bottom-36 z-[120] mx-auto max-w-md"
+          // M-D139: the card lets taps through to what lies under it (a route's Mulai button on a first visit); only
+          // its own buttons (Tutup, the action) take taps
+          className="fixed left-4 right-4 bottom-36 z-[120] mx-auto max-w-md pointer-events-none"
+          data-pwa-toast
         >
           <div className="rounded-2xl bg-white dark:bg-gray-900 border border-primary-200/70 dark:border-primary-800/80 p-4 shadow-2xl">
             <div className="flex items-start gap-3">
@@ -69,7 +72,7 @@ export default function PWAStatusToast() {
               </div>
               <button
                 onClick={() => setNotice(null)}
-                className="text-xs font-medium text-gray-700 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                className="pointer-events-auto text-xs font-medium text-gray-700 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
               >
                 Tutup
               </button>
@@ -79,7 +82,7 @@ export default function PWAStatusToast() {
               <div className="mt-3 flex justify-end">
                 <button
                   onClick={handleAction}
-                  className="inline-flex items-center gap-2 rounded-xl gradient-primary px-4 py-2 text-xs font-semibold text-white shadow-lg"
+                  className="pointer-events-auto inline-flex items-center gap-2 rounded-xl gradient-primary px-4 py-2 text-xs font-semibold text-white shadow-lg"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {notice.actionLabel}
