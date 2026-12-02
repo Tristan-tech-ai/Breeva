@@ -11,11 +11,17 @@ describe('air card source line (M-D55)', () => {
     expect(sumberSingkat(undefined)).toBe('Model Breeva');
   });
   it('writes the data hour in the area clock with its zone', () => {
-    expect(jamData('2026-12-02T03:20:00Z', 7)).toBe('data 10.20 WIB');
-    expect(jamData('2026-12-02T03:20:00Z', 8)).toBe('data 11.20 WITA');
-    expect(jamData('bukan waktu', 7)).toBeNull();
-    expect(barisSumber(5, '2026-12-02T03:20:00Z', 7)).toBe('Model Breeva per ruas · data 10.20 WIB');
-    expect(barisSumber(6, null, 7)).toBe('Udara latar kab/kota');
+    const kini = Date.parse('2026-12-02T03:33:00Z'); // 10.33 WIB
+    expect(jamData('2026-12-02T03:20:00Z', 7, kini)).toBe('data 10.20 WIB');
+    expect(jamData('2026-12-02T03:20:00Z', 8, kini)).toBe('data 11.20 WITA');
+    expect(jamData('bukan waktu', 7, kini)).toBeNull();
+    expect(barisSumber(5, '2026-12-02T03:20:00Z', 7, kini)).toBe('Model Breeva per ruas · data 10.20 WIB');
+    expect(barisSumber(6, null, 7, kini)).toBe('Udara latar kab/kota');
+  });
+  it('calls an hour still ahead a forecast (Bandung read "data 11.00" at 10.33)', () => {
+    const kini = Date.parse('2026-12-02T03:33:00Z');
+    expect(barisSumber(6, '2026-12-02T04:00:00Z', 7, kini)).toBe('Udara latar kab/kota · prakiraan 11.00 WIB');
+    expect(jamData('2026-12-02T03:36:00Z', 7, kini)).toBe('data 10.36 WIB'); // within 5 minutes: clock skew, still data
   });
   it('the card shows the line at a glance unless the old-data warning is shown', () => {
     const c = readFileSync('src/components/features/AQICard.tsx', 'utf8');
