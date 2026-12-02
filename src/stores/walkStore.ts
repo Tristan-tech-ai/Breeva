@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import ngeohash from 'ngeohash';
 import toast from 'react-hot-toast';
+import { batasLaju, ringkasMotor } from '../lib/walkLaju';
 import type { Coordinate, RoutePoint, WalkSession, ExposureResult, RouteSegmentAQI } from '../types';
 import { getSupabase } from '../lib/supabaseLazy';
 import { useAuthStore } from './authStore';
@@ -345,6 +346,17 @@ export const useWalkStore = create<WalkTrackingState>()((set, get) => ({
       status: 'completed',
     };
 
+    // M-D113: a motorcycle trip is tracked for navigation only: no EcoPoints (the cards say so) and no walk record, so
+    // it is not judged by the walking speed rules ("Kecepatan rata-rata di atas batas jalan kaki" was shown for it).
+    if (get().activeTransportMode === 'motorcycle') {
+      set({
+        session: null, isTracking: false, isPaused: false, watchId: null, timerInterval: null, pointsEarned: 0,
+        routePm25: null, heading: null, navProgress: null, offRoute: false, arrived: false,
+      });
+      toast(ringkasMotor(distanceMeters, durationSeconds), { icon: '🛵' });
+      return null;
+    }
+
     // Compute VAYU exposure. Await with a 3s timeout so the WalkComplete modal
     // can render the "Air Exposure" card with real data. Without the await,
     // the modal opens with exposureResult=null and the user never sees this.
@@ -594,8 +606,9 @@ export const useWalkStore = create<WalkTrackingState>()((set, get) => ({
       if (timeDiff > 0) {
         const speed = dist / timeDiff;
 
-        // Anti-cheat: skip if moving too fast (> 7 km/h)
-        if (speed > maxSpeed * 2) {
+        // Anti-cheat: skip if moving too fast (> 7 km/h). M-D113: a motorcycle trip only drops real GPS jumps; the
+        // walking cap dropped every fix on a motorcycle, so its distance stayed 0,00 km (Tristan 2 Des, photo).
+        if (speed > batasLaju(get().activeTransportMode, maxSpeed)) {
           set({ speedWarnings: get().speedWarnings + 1 });
           return; // Likely GPS teleportation
         }
