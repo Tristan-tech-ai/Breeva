@@ -17,4 +17,12 @@ describe('unknown addresses (M-F41)', () => {
     expect(page).toMatch(/to="\/peta"/);
     expect(page).toMatch(/<NoIndex \/>/);
   });
+  it('M-D52: old account addresses lead to the real pages, each target is a real route', () => {
+    const pasangan: [string, string][] = [['/achievements', '/profile/achievements'], ['/transactions', '/profile/transactions'],
+      ['/settings', '/profile/settings'], ['/contributions', '/contribute'], ['/exposure', '/paparan'], ['/tentang', '/about']];
+    for (const [lama, baru] of pasangan) {
+      expect(app).toContain(`<Route path="${lama}" element={<Navigate to="${baru}" replace />} />`);
+      expect(app).toContain(`path="${baru}" element={`.replace('element={', '')); // the target exists as its own route
+    }
+  });
 });

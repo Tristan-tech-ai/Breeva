@@ -383,6 +383,13 @@ function App() {
             <Route path="/landing" element={<Navigate to="/" replace />} />
             {/* M-F41: the walk history lives at /profile/history; any other unknown address gets a page with a way back */}
             <Route path="/history" element={<Navigate to="/profile/history" replace />} />
+            {/* M-D52: old or guessed addresses of account pages (the README and old notes used them) */}
+            <Route path="/achievements" element={<Navigate to="/profile/achievements" replace />} />
+            <Route path="/transactions" element={<Navigate to="/profile/transactions" replace />} />
+            <Route path="/settings" element={<Navigate to="/profile/settings" replace />} />
+            <Route path="/contributions" element={<Navigate to="/contribute" replace />} />
+            <Route path="/exposure" element={<Navigate to="/paparan" replace />} />
+            <Route path="/tentang" element={<Navigate to="/about" replace />} />
             <Route path="*" element={<TidakDitemukanPage />} />
           </Routes>
           </main>
