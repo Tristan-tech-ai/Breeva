@@ -246,6 +246,10 @@ export default function SearchBar({ onPlaceSelect, filterChips, activeFilter, on
             className="anim-turun absolute top-full left-0 right-0 mt-2 z-50 max-h-[60vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-100 dark:border-gray-800"
             id="search-results-list"
             role="listbox"
+            // T12-107 (Tristan 3 Dec, laptop): a press on a result that lasted over 200 ms blurred the input, the list closed
+            // before the button was released, and "Stasiun Bogor" did nothing. Pressing inside the list keeps the focus in
+            // the input, so the click always lands; the list's own scrollbar (target = the list itself) is left alone.
+            onMouseDown={(e) => { if (e.target !== e.currentTarget) e.preventDefault(); }}
           >
             {kabCocok.length > 0 && (
               <div className="border-b border-gray-100 dark:border-gray-800" data-cari-kabkota>
