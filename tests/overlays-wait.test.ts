@@ -24,6 +24,7 @@ describe('overlays on map pages', () => {
     }
     const css = readFileSync('src/index.css', 'utf8');
     for (const c of ['anim-turun', 'anim-naik', 'anim-buka']) expect(css).toContain(`.${c} {`);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.anim-turun, \.anim-naik, \.anim-buka \{ animation: none; \}/);
+    // M-D252 (Tristan 3 Dec): the entrance animations run even when the device asks for reduced motion
+    expect(css).not.toMatch(/prefers-reduced-motion: reduce\) \{\s*\.anim-turun, \.anim-naik, \.anim-buka \{ animation: none; \}/);
   });
 });
