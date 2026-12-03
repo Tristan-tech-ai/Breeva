@@ -65,6 +65,9 @@ import type { RoadLayerMeta } from '../components/map/RoadPollutionLayer';
 import { FIELD_REGIONS, fetchManifest, fieldBase, pickRegion, rememberRegion } from '../lib/field/source';
 import { parseViewLink } from '../lib/route/share';
 import { deviceRouteAsRoute, fieldRegionOf, routeModeFor, routeStartFromGps, transportFor } from '../lib/route/appRoute';
+import { asalRute, cariAsal, labelAsal, tukarAsalTujuan, type AsalMode, type Titik } from '../lib/route/asal';
+import { denganTambahan, loadPoiPack } from '../lib/poiPack';
+import PilihAsal from '../components/map/PilihAsal';
 import { meterAntara, teksJarak, teksKm } from '../lib/route/perjalanan';
 import { BATAS_NASIONAL_KM, diIndonesia } from '../lib/nasional/ruteNasional';
 import { bisaPolutan, tersediaDiPeta } from '../lib/field/tersedia';
@@ -210,10 +213,15 @@ export default function HomePage() {
   const routeDest: RouteDest | null = destination && bisaRute
     ? { lat: destination.lat, lng: destination.lng, name: destinationName || 'Tujuan' }
     : null;
+  // M-D195: the start the user chose in the "Dari" field: Lokasiku (GPS), a place by name, or a tap on the map
+  const [asalMode, setAsalMode] = useState<AsalMode>('gps');
+  const [asalPilih, setAsalPilih] = useState<Titik | null>(null);
   // GPS start when it lies in the destination's region, or within the phone's national reach of it (M-F10); otherwise a tap
-  const routeStart = routeStartFromGps(userLocation, destination, BATAS_NASIONAL_KM[routeMode]);
+  const routeStart = asalMode === 'gps'
+    ? routeStartFromGps(userLocation, destination, BATAS_NASIONAL_KM[routeMode])
+    : asalRute(asalMode, asalPilih, null);
   /** km from the user's position to the destination when that is too far for a GPS start (said in the panel) */
-  const gpsJauhKm = !routeStart && userLocation && destination ? meterAntara(userLocation, destination) / 1000 : null;
+  const gpsJauhKm = asalMode === 'gps' && !routeStart && userLocation && destination ? meterAntara(userLocation, destination) / 1000 : null;
   /** a route without a background PM2.5 (outside the regions) earns points as an average day */
   const aqiPoin = (pm25: number) => (Number.isFinite(pm25) ? pm25ToAQISimple(pm25) : 50);
   const [schoolOpen, setSchoolOpen] = useState(false);
@@ -247,6 +255,39 @@ export default function HomePage() {
     setWalkState(null);
     setRoutedKey(destKey);
   };
+
+  // M-D195: a new start recomputes the routes at once (routing off, then on with the new start)
+  const ulangRute = (kunci: string) => {
+    setWalkState(null);
+    setRoutedKey(null);
+    setTimeout(() => setRoutedKey(kunci), 0);
+  };
+  const gantiAsal = (mode: AsalMode, pilih: Titik | null) => {
+    setAsalMode(mode);
+    setAsalPilih(pilih);
+    if (mode === 'gps' && !userLocation) startLocating(true);
+    if (destination && bisaRute) ulangRute(destKey);
+  };
+  const asalSekarang: Titik | null = asalMode === 'tempat' ? asalPilih
+    : asalMode === 'gps' && userLocation ? { lat: userLocation.lat, lng: userLocation.lng, name: 'Lokasiku' } : null;
+  const tukar = tukarAsalTujuan(asalSekarang, destination ? { lat: destination.lat, lng: destination.lng, name: destinationName || 'Tujuan' } : null);
+  const onTukar = tukar ? () => {
+    setAsalMode('tempat');
+    setAsalPilih(tukar.asal);
+    void setDestination({ lat: tukar.tujuan.lat, lng: tukar.tujuan.lng }, tukar.tujuan.name);
+    ulangRute(`${tukar.tujuan.lat},${tukar.tujuan.lng}`);
+  } : undefined;
+  // places for the start: the destination's region first (a start is usually near where one goes), then the others
+  const cariTitikAsal = useCallback((q: string) => {
+    const dekat = destination ?? center;
+    const depan = fieldRegionOf(dekat)?.name;
+    const urut = [...FIELD_REGIONS.map((r) => r.name)].sort((a, b) => (a === depan ? -1 : 0) - (b === depan ? -1 : 0));
+    return cariAsal(q, dekat, urut, async (w) => denganTambahan(await loadPoiPack(fieldBase(), w), w));
+  }, [destination, center]);
+  const pilihAsal = (
+    <PilihAsal label={labelAsal(asalMode, asalPilih, !!userLocation)} cari={cariTitikAsal} onTukar={onTukar}
+      onLokasiku={() => gantiAsal('gps', null)} onPilihPeta={() => gantiAsal('peta', null)} onTempat={(t) => gantiAsal('tempat', t)} />
+  );
 
   // Walk along one on-device route: it becomes the selected route, so the tracking UI (progress, remaining distance,
   // arrival) follows its polyline. No turn-by-turn: the device graph has no instructions.
@@ -804,6 +845,7 @@ export default function HomePage() {
                   deviceRouting ? (
                     /* Routes computed on the device (same engine and cards as /peta) */
                     <div className="space-y-2">
+                      {pilihAsal}
                       <WalkRouteCards state={walkState} mode={routeMode} onMode={setRouteMode} depart={depart} onDepart={setDepart} />
                       {!!walkState?.routes?.length && (
                         /* grid-cols-1 + min-w-0: at 320 px the label text widened the implicit column past the sheet (M-F72) */
@@ -830,6 +872,7 @@ export default function HomePage() {
                     </div>
                   ) : (
                     <div>
+                      {pilihAsal}
                       {/* Modes with an on-device graph: walking and motorbike (no cycle, e-bike or car here) */}
                       <div className="mb-3 flex gap-2" role="group" aria-label="Moda">
                         {(['walk', 'motor'] as const).map((m) => (
@@ -849,8 +892,10 @@ export default function HomePage() {
                       <p className="mt-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
                         {destRegion ? `Dihitung di perangkat dari peta udara per jalan ${destRegion.label}, tanpa server.` : `Perkiraan: dihitung di perangkat dari jenis jalan dan angin (jalan kaki paling jauh ${BATAS_NASIONAL_KM.walk} km, motor ${BATAS_NASIONAL_KM.motor} km).`}{' '}
                         {routeStart
-                          ? 'Berangkat dari lokasimu sekarang.'
-                          : gpsJauhKm != null
+                          ? (asalMode === 'tempat' && asalPilih ? `Berangkat dari ${asalPilih.name}.` : 'Berangkat dari lokasimu sekarang.')
+                          : asalMode === 'peta'
+                            ? 'Tekan Cari rute bersih, lalu ketuk titik berangkat di peta.'
+                            : gpsJauhKm != null
                             ? `Lokasimu ${teksKm(gpsJauhKm * 1000)} km dari tujuan, terlalu jauh untuk ${routeMode === 'walk' ? 'jalan kaki' : 'motor'} di sini; setelah itu ketuk titik berangkat di peta.`
                             : 'Setelah itu ketuk titik berangkat di peta.'}
                       </p>
