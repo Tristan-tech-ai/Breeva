@@ -169,7 +169,8 @@ export default function HomePage() {
   // return to Beranda (Back from another page, a new visit) shows the map as it was set
   const [setelanAwal] = useState(() => bacaSetelan());
   const [showAQIOverlay, setShowAQIOverlay] = useState(setelanAwal.overlay);
-  const [showAQIStations, setShowAQIStations] = useState(setelanAwal.stasiun);
+  // T12-108 (Tristan 3 Dec): the WAQI station layer is not shown in the app (a saved 'on' no longer applies)
+  const showAQIStations = false;
   const [showPOIs, setShowPOIs] = useState(setelanAwal.tempat);
   // M-F138: the green-space highlight left the layer panel for wind arrows; a saved 'on' no longer applies
   const highlightGreen = false;
@@ -190,9 +191,9 @@ export default function HomePage() {
   const lapisDua = useSesudahGambar();
   const [mapStyle, setMapStyle] = useState<'voyager' | 'osm' | 'satellite'>(setelanAwal.gaya);
   useEffect(() => {
-    simpanSetelan({ overlay: showAQIOverlay, stasiun: showAQIStations, tempat: showPOIs, hijau: false, api: showTitikApi,
+    simpanSetelan({ overlay: showAQIOverlay, stasiun: false, tempat: showPOIs, hijau: false, api: showTitikApi,
       sensor: showTitikSensor, angin: showAngin, polutan: pollutantPilih, mode: modePilih, gaya: mapStyle });
-  }, [showAQIOverlay, showAQIStations, showPOIs, showTitikApi, showTitikSensor, showAngin, pollutantPilih, modePilih, mapStyle]);
+  }, [showAQIOverlay, showPOIs, showTitikApi, showTitikSensor, showAngin, pollutantPilih, modePilih, mapStyle]);
   const [selectedPOI, setSelectedPOI] = useState<POI | null>(null);
   const [showLayersSheet, setShowLayersSheet] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -1054,8 +1055,6 @@ export default function HomePage() {
         onMapStyleChange={setMapStyle}
         showAQIOverlay={showAQIOverlay}
         onAQIOverlayToggle={() => setShowAQIOverlay(!showAQIOverlay)}
-        showAQIStations={showAQIStations}
-        onAQIStationsToggle={() => setShowAQIStations(!showAQIStations)}
         showTitikApi={showTitikApi}
         onTitikApiToggle={() => setShowTitikApi((v) => !v)}
         showTitikSensor={showTitikSensor}

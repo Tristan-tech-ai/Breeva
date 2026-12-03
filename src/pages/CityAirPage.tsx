@@ -91,7 +91,7 @@ export default function CityAirPage() {
         {/* Live map centered on the city */}
         <div className="relative rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-700/40 shadow-lg" style={{ height: 'min(54vh, 440px)' }}>
           <Suspense fallback={<div className="absolute inset-0 bg-gray-100 dark:bg-gray-900 animate-pulse" />}>
-            <LeafletMap className="absolute inset-0" isDarkMode={isDark} showAQIOverlay showAQIStations showPOIs={false} mapStyle="voyager" onViewChange={onViewChange} />
+            <LeafletMap className="absolute inset-0" isDarkMode={isDark} showAQIOverlay showPOIs={false} mapStyle="voyager" onViewChange={onViewChange} />
           </Suspense>
         </div>
         {/* Below the map so the map's data attribution stays visible */}
