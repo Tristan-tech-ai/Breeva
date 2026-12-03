@@ -199,7 +199,7 @@ export default function StatusPage() {
             <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-3" data-sensor-jam>
               <LineChart title="Sensor warga yang dipakai tiap jam (Badung–Denpasar)" series={[{ name: 'sensor', values: vals, color: '#0f766e' }]} min={0}
                 xLabels={['24 jam lalu', 'jam ini']} />
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">Kota Bogor belum punya sensor warga; nilainya indikatif.</p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">Kota Bogor belum punya sensor warga yang aktif; nilainya indikatif.</p>
             </div>
           ) : null;
         })()}
