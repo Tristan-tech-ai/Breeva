@@ -175,6 +175,10 @@ interface LeafletMapProps {
   routeDepart?: string | null;
   /** Start of the on-device routes given by the app (e.g. the user's position) instead of a tap; needs routeDest. */
   routeStart?: Coordinate | null;
+  /** T12-120: a tap on the map may set the route start (Beranda: only when Dari asks for the map). Default true. */
+  routeKetukAsal?: boolean;
+  /** T12-120: once a route to the destination is on screen, taps neither move its start nor its destination. */
+  routeKunci?: boolean;
   /** Map inside a scrolling page: the wheel scrolls the page, Ctrl/Cmd + wheel zooms, +/- buttons shown. */
   wheelNeedsModifier?: boolean;
   /**
@@ -213,8 +217,10 @@ function MapController({
   routeDest,
   routeDepart,
   routeStart,
+  routeKetukAsal,
+  routeKunci,
   initialCenter,
-}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showAngin' | 'mapStyle' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart'>) {
+}: Pick<LeafletMapProps, 'initialCenter' | 'isDarkMode' | 'showAQIOverlay' | 'showAQIStations' | 'showTitikApi' | 'showTitikSensor' | 'showAngin' | 'mapStyle' | 'showPOIs' | 'showMerchants' | 'highlightGreen' | 'activeFilter' | 'pollutant' | 'forecastHour' | 'roadDisplayMode' | 'onRoadLayerMeta' | 'onPlaceSelect' | 'selectedPoiId' | 'walkRouting' | 'onWalkRouting' | 'routeMode' | 'routeLink' | 'routeDest' | 'routeDepart' | 'routeStart' | 'routeKetukAsal' | 'routeKunci'>) {
   const map = useMap();
   const {
     center,
@@ -289,7 +295,7 @@ function MapController({
   useMapEvents({
     click(e) {
       // Walking-route mode takes every tap (start, then destination).
-      const walkTap = (map as unknown as { __walkTap?: { tapAt(ll: L.LatLng): boolean } }).__walkTap;
+      const walkTap = (map as unknown as { __walkTap?: { tapAt(ll: L.LatLng): boolean; terkunci?(): boolean } }).__walkTap;
       if (walkTap && walkTap.tapAt(e.latlng)) return;
       if (isCalculatingRoutes) return;
       // Defer to a POI/cluster tap on the canvas layer before treating this as a
@@ -301,6 +307,8 @@ function MapController({
       if (fieldTap && fieldTap.tapAt(e.latlng)) return;
       // M-U01: with a road card open, a tap elsewhere on the map only closes the card
       if (kartuTerbuka()) { tutupKartu(); return; }
+      // T12-120: with a route to the destination on screen a tap on the map never moves the destination either
+      if (walkTap?.terkunci?.()) return;
       setDestination({ lat: e.latlng.lat, lng: e.latlng.lng });
     },
     dragstart() {
@@ -587,7 +595,7 @@ function MapController({
   // M-F103: outside the pilot exhaust and Udara total are computed on the phone (indicative); the page already turned
   // NO2 + total into ISPU, and harga hirup draws nothing there
   useNationalExhaust(map, !!showAQIOverlay && useMvt && FIELD_STATIC, undefined, { pollutant: pollutant || 'aqi', mode: roadDisplayMode || 'total' });
-  useWalkRouting(map, !!walkRouting, onWalkRouting, routeMode ?? 'walk', routeLink, routeDest, routeDepart, routeStart);
+  useWalkRouting(map, !!walkRouting, onWalkRouting, routeMode ?? 'walk', routeLink, routeDest, routeDepart, routeStart, routeKetukAsal ?? true, routeKunci ?? false);
 
   // Forward road layer meta to parent
   useEffect(() => {
@@ -685,6 +693,8 @@ export default function LeafletMap({
   routeDest = null,
   routeDepart = null,
   routeStart = null,
+  routeKetukAsal = true,
+  routeKunci = false,
   wheelNeedsModifier = false,
   initialCenter,
   initialZoom = 15,
@@ -763,6 +773,8 @@ export default function LeafletMap({
           routeDest={routeDest}
           routeDepart={routeDepart}
           routeStart={routeStart}
+          routeKetukAsal={routeKetukAsal}
+          routeKunci={routeKunci}
           initialCenter={initialCenter}
         />
       </MapContainer>

@@ -6,7 +6,7 @@ import { COMPUTING, routeLoadingText } from '../../lib/route/loadProgress';
 import { RouteClient, withSoon, type SoonHours, type WalkRoute } from '../../lib/route/client';
 import { routeCards, type RouteCard } from '../../lib/route/summary';
 import type { RouteLink } from '../../lib/route/share';
-import { chooseDest, onTap, startFrom, type TapState } from '../../lib/route/tapFlow';
+import { chooseDest, ketukDiterima, onTap, startFrom, type TapState } from '../../lib/route/tapFlow';
 import { bolehRuteNasional, CATATAN_NASIONAL, CATATAN_NASIONAL_MOTOR, ruteNasional } from '../../lib/nasional/ruteNasional';
 
 /** A fixed destination chosen from a list ("Ke sekolah"): the next tap is the start. */
@@ -37,7 +37,14 @@ export interface WalkRoutingState {
 export function useWalkRouting(
   map: L.Map | null, enabled: boolean, onState?: (s: WalkRoutingState) => void, mode: 'walk' | 'motor' = 'walk',
   link?: RouteLink | null, dest?: RouteDest | null, depart?: string | null, start?: { lat: number; lng: number } | null,
+  ketukAsal = true, kunciRute = false,
 ) {
+  // T12-120 (Tristan 3 Dec): on Beranda the start comes from the Dari field; a tap sets it only when Dari asks for the map
+  // (Pilih di peta, or no start at all), and once a route to the destination is on screen no tap moves it
+  const ketukAsalRef = useRef(ketukAsal);
+  ketukAsalRef.current = ketukAsal;
+  const kunciRef = useRef(kunciRute);
+  kunciRef.current = kunciRute;
   const departRef = useRef(depart ?? null);
   departRef.current = depart ?? null;
   const linkRef = useRef(link);
@@ -82,7 +89,19 @@ export function useWalkRouting(
     say({ status: 'Ketuk titik berangkat di peta.', cards: [] });
 
     const regionOf = (ll: L.LatLng) => FIELD_REGIONS.find((r) => L.latLngBounds(r.bounds).contains(ll));
+    // a route to the fixed destination is on screen (or being computed): with kunciRute, taps leave it alone
+    let sudahRute = false;
+    const terkunci = () => kunciRef.current && !!fixed && sudahRute;
+    // what the cards say after a route: with kunciRute a new start comes from the Dari field, not from a tap
+    const lagi = () => (!fixed ? 'Ketuk lagi untuk rute baru.'
+      : kunciRef.current ? 'Ganti titik berangkat lewat kolom Dari.' : `Ketuk titik berangkat lain untuk rute baru ke ${fixed.name}.`);
+    // a tap by the user: with a fixed destination it may be refused (the map then treats it as an ordinary tap)
     const tapAt = (ll: L.LatLng): boolean => {
+      if (!busy && !ketukDiterima(tap, { ketukAsal: ketukAsalRef.current, kunci: kunciRef.current, adaRute: sudahRute })) return false;
+      return pasang(ll);
+    };
+    // a start or end set by the app (Dari field, Lokasiku, a route link) or by an accepted tap
+    const pasang = (ll: L.LatLng): boolean => {
       if (busy) return true;
       const r = onTap(tap, ll);
       const firstOfPair = !tap.fixed && !tap.start;
@@ -103,6 +122,7 @@ export function useWalkRouting(
       const moda = modeRef.current === 'motor' ? 'motor' : 'walk';
       const ok = bolehRuteNasional({ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }, moda);
       if (!ok.boleh) {
+        sudahRute = false; // no route on screen: a tap may give another start
         say({ status: ok.alasan, cards: [], ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, ditolak: true });
         // M-F04: a route link waits for this before the base map loads; a refusal is the route's end too
         window.dispatchEvent(new Event(ROUTE_SETTLED_EVENT));
@@ -127,12 +147,12 @@ export function useWalkRouting(
             L.polyline(ll, { color: '#ffffff', weight: w + 4, opacity: 0.95, interactive: false }).addTo(group);
             L.polyline(ll, { color: cards[k].color, weight: w, opacity: 1, interactive: false }).addTo(group);
           }
-          const again = fixed ? `Ketuk titik berangkat lain untuk rute baru ke ${fixed.name}.` : 'Ketuk lagi untuk rute baru.';
+          const again = lagi();
           lastShownCards = true;
           say({ status: routes.length ? `${routes.length} rute perkiraan dihitung di perangkat dalam ${(ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} detik. ${again}` : 'Tidak ada rute.',
             cards, ms, ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, routes, catatan: moda === 'motor' ? CATATAN_NASIONAL_MOTOR : CATATAN_NASIONAL });
         })
-        .catch((e: Error) => { if (req === reqSeq) say({ status: `Rute gagal: ${e.message}`, cards: [], ditolak: true }); })
+        .catch((e: Error) => { if (req === reqSeq) { sudahRute = false; say({ status: `Rute gagal: ${e.message}`, cards: [], ditolak: true }); } })
         .finally(() => {
           busy = false;
           window.dispatchEvent(new Event(ROUTE_SETTLED_EVENT));
@@ -140,6 +160,7 @@ export function useWalkRouting(
         });
     };
     const compute = (from: L.LatLng, to: L.LatLng) => {
+      if (fixed) sudahRute = true;
       const region = regionOf(from);
       if (!region || regionOf(to) !== region) { computeNasional(from, to); return; }
       busy = true;
@@ -191,7 +212,7 @@ export function useWalkRouting(
               L.polyline(ll, { color: cards[k].color, weight: w, opacity: 1, interactive: false }).addTo(group),
             ];
           }
-          const again = fixed ? `Ketuk titik berangkat lain untuk rute baru ke ${fixed.name}.` : 'Ketuk lagi untuk rute baru.';
+          const again = lagi();
           shown = { status: routes.length ? `${routes.length} rute dihitung di perangkat dalam ${Math.round(ms)} ms. ${again}` : 'Tidak ada rute.', cards, ms,
             ends: { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }, routes };
           lastShownCards = true;
@@ -200,6 +221,7 @@ export function useWalkRouting(
         })
         .catch((e: Error) => {
           ready.delete(region.name);
+          if (req === reqSeq) sudahRute = false;
           say({ status: `Rute gagal: ${e.message}`, cards: [], ditolak: true });
         })
         .finally(() => {
@@ -221,13 +243,14 @@ export function useWalkRouting(
       map.fitBounds(L.latLngBounds(ll, L.latLng(fixed.lat, fixed.lng)), {
         paddingTopLeft: [40, 80], paddingBottomRight: [40, Math.round(h / 2) + 24], maxZoom: 16,
       });
-      tapAt(ll);
+      pasang(ll);
     };
     const setDest = (d: RouteDest | null) => {
       const c = chooseDest(d);
       tap = c.state;
       fixed = d;
       lastEnds = null;
+      sudahRute = false;
       group.clearLayers();
       say({ status: c.prompt, cards: [] });
       if (!d) return;
@@ -245,7 +268,7 @@ export function useWalkRouting(
       compute(from, to);
     };
     apiRef.current = { setDest, rerun, startAt };
-    (map as unknown as { __walkTap?: { tapAt: (ll: L.LatLng) => boolean } }).__walkTap = { tapAt };
+    (map as unknown as { __walkTap?: { tapAt: (ll: L.LatLng) => boolean; terkunci: () => boolean } }).__walkTap = { tapAt, terkunci };
     if (destRef.current) setDest(destRef.current);
     if (destRef.current && startRef.current) startAt(startRef.current);
     const l = linkRef.current;
@@ -253,7 +276,7 @@ export function useWalkRouting(
       linkRef.current = null; // once
       const a = L.latLng(l.from.lat, l.from.lng), b = L.latLng(l.to.lat, l.to.lng);
       map.fitBounds(L.latLngBounds(a, b), { padding: [48, 48], maxZoom: 16 });
-      tapAt(a); tapAt(b);
+      pasang(a); pasang(b);
     }
     return () => {
       apiRef.current = null;

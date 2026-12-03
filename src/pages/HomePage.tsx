@@ -416,6 +416,10 @@ export default function HomePage() {
           routeDest={routeDest}
           routeDepart={depart}
           routeStart={routeStart}
+          // T12-120 (Tristan 3 Dec): a tap sets the start only while Dari has none (Pilih di peta, or no GPS); a route on
+          // screen stays put when the map is tapped (a road still opens its card)
+          routeKetukAsal={!routeStart}
+          routeKunci
           initialCenter={pandangAwal ? { lat: pandangAwal.lat, lng: pandangAwal.lng } : undefined}
           initialZoom={startZoom ?? pandangAwal?.zoom}
         />

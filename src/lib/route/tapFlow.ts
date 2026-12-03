@@ -29,3 +29,14 @@ export function chooseDest(d: (P & { name: string }) | null): { state: TapState;
     prompt: d ? `Tujuan: ${d.name}. Ketuk titik berangkat di peta (rumah, kos, atau halte).` : 'Ketuk titik berangkat di peta.',
   };
 }
+
+/**
+ * T12-120 (Tristan 3 Dec): whether a tap by the user is taken by the route layer. Without a fixed destination every tap is
+ * (start, then destination). With one, a tap is a start only when the page lets taps give it (Beranda: while the Dari
+ * field has no start) and, with `kunci`, only until a route to it is on screen; a refused tap is an ordinary map tap.
+ */
+export function ketukDiterima(s: TapState, o: { ketukAsal: boolean; kunci: boolean; adaRute: boolean }): boolean {
+  if (!s.fixed) return true;
+  if (!o.ketukAsal) return false;
+  return !(o.kunci && o.adaRute);
+}
