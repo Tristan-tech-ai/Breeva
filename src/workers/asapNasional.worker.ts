@@ -17,15 +17,14 @@ import type { WindFile } from '../lib/nasional/angin';
 import { bangunGraf, simpulTerdekat } from '../lib/nasional/grafNasional';
 import { jarakM, MAKS_UBIN_RUTE, tahapUbinRute } from '../lib/nasional/koridor';
 import { ruasSepanjang } from '../lib/route/namaJalan';
-import { siapkanUbin, type KotakMerc, type UbinSiap } from '../lib/nasional/gambarAsap';
+import { siapkanUbin, type UbinSiap } from '../lib/nasional/gambarAsap';
+import { diCakupanPilot } from '../lib/nasional/cakupanPilot';
 import { cariRuteNasional, type ModaNasional } from '../lib/nasional/cariNasional';
 import { blokSembilan, jalanNasionalUrl } from '../lib/nasional/ambilJalan';
 import { walkExhaust } from '../lib/route/walkExhaust';
 import type { WalkRoute } from '../lib/route/client';
 
-export interface AsapReq { id: number; base: string; tiles: Array<[number, number, number]>; hourLocal: number; hourKey: string;
-  /** M-D231: the pilot boxes (normalised Mercator); roads whose centre lies in one are left to the pilot field */
-  lewati?: KotakMerc[] }
+export interface AsapReq { id: number; base: string; tiles: Array<[number, number, number]>; hourLocal: number; hourKey: string }
 /** M-D231: a tile as the map draws it, projected in this worker (siapkanUbin), so the page does no per-point work. */
 export type AsapPeta = Pick<UbinSiap, 'nx' | 'ny' | 'kotak' | 'offs' | 'nox' | 'k'> & { key: string; ms: number; cache: boolean };
 export interface AsapTile { key: string; coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array; o: Int8Array; ms: number; cache: boolean;
@@ -161,15 +160,16 @@ self.onmessage = async (ev: MessageEvent<AsapReq | RuteReq | { type: 'jalan'; po
     catch (e) { (self as unknown as Worker).postMessage({ id: q.id, type: 'rute', galat: (e as Error).message }); }
     return;
   }
-  const { id, base, hourLocal, hourKey, lewati = [] } = ev.data as AsapReq;
+  const { id, base, hourLocal, hourKey } = ev.data as AsapReq;
   siapkan(base);
   // M-D19: every road tile of the batch is asked for at once (each tile, then its neighbours), so on a slow link the
   // requests overlap instead of starting tile by tile after the previous one was computed
   for (const [z, x, y] of (ev.data as AsapReq).tiles) for (const [zz, xx, yy] of blokSembilan(z, x, y)) void tile(zz, xx, yy);
   for (const [z, x, y] of (ev.data as AsapReq).tiles) {
     const out = await hitungUbin(z, x, y, hourLocal, hourKey);
-    // M-D231: projected here and without the roads inside a pilot box; the map does not need the names or one-way flags
-    const u = siapkanUbin(out, lewati);
+    // M-D231: projected here and without the roads a pilot draws (its coverage grid, not its bounding box); the map does not
+    // need the names or one-way flags
+    const u = siapkanUbin(out, diCakupanPilot);
     const peta: AsapPeta = { key: out.key, ms: out.ms, cache: out.cache, nx: u.nx, ny: u.ny, kotak: u.kotak, offs: u.offs, nox: u.nox, k: u.k };
     (self as unknown as Worker).postMessage({ id, tile: peta }, [u.nx.buffer, u.ny.buffer, u.kotak.buffer, u.offs.buffer, u.nox.buffer, u.k.buffer]);
   }

@@ -28,22 +28,6 @@ export function pusatUbin(x: number, y: number, z = UBIN_ASAP_Z): [number, numbe
   return [lat, lon];
 }
 
-/**
- * M-D231 (Tristan 3 Dec: roads cut off at a grid next to Kota Bogor): a pilot box in normalised Mercator [x0, y0, x1, y1]
- * (y grows southward). The national layer used to skip every z14 tile whose centre lies in a pilot box, but the pilot
- * road pack reaches only about 1 km past its box, so the outer part of those 2.4 km tiles was coloured by neither layer.
- */
-export type KotakMerc = readonly [number, number, number, number];
-/** bounds = [[south, west], [north, east]] as in FIELD_REGIONS. */
-export function kotakMerc(bounds: readonly [readonly [number, number], readonly [number, number]]): KotakMerc {
-  return [mercX(bounds[0][1]), mercY(bounds[1][0]), mercX(bounds[1][1]), mercY(bounds[0][0])];
-}
-/** True when the whole tile (x, y, z) lies inside one of the boxes: only then the pilot draws every road of it. */
-export function ubinDalamKotak(x: number, y: number, kotak: readonly KotakMerc[], z = UBIN_ASAP_Z): boolean {
-  const n = 2 ** z, x0 = x / n, y0 = y / n, x1 = (x + 1) / n, y1 = (y + 1) / n;
-  return kotak.some((k) => x0 >= k[0] && y0 >= k[1] && x1 <= k[2] && y1 <= k[3]);
-}
-
 export interface RuasUbin { coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array }
 /** A computed tile ready to draw: its points in normalised Mercator and each road's box, worked out once. */
 export interface UbinSiap {
@@ -55,11 +39,11 @@ export interface UbinSiap {
 }
 
 /**
- * Projects a computed tile once. M-D231: a road whose box centre lies in one of `lewati` (the pilot boxes) is dropped, as
- * the pilot field draws it. Runs in the worker (asapNasional.worker.ts), so the page only draws: the projection on the
- * page made Beranda stutter when the tiles next to Kota Bogor were drawn too (272676c, home p95 53 ms).
+ * Projects a computed tile once. M-D231: a road whose centre (lon, lat) is `dilewati` (a pilot draws it: cakupanPilot.ts)
+ * is dropped. Runs in the worker (asapNasional.worker.ts), so the page only draws: the projection on the page made
+ * Beranda stutter when the tiles next to Kota Bogor were drawn too (272676c, home p95 53 ms).
  */
-export function siapkanUbin(t: RuasUbin, lewati: readonly KotakMerc[] = []): UbinSiap {
+export function siapkanUbin(t: RuasUbin, dilewati?: (lon: number, lat: number) => boolean): UbinSiap {
   const n = t.coords.length / 2, m = t.offs.length - 1;
   const nx = new Float64Array(n), ny = new Float64Array(n), kotak = new Float64Array(4 * Math.max(0, m));
   for (let i = 0; i < n; i++) { nx[i] = mercX(t.coords[2 * i]); ny[i] = mercY(t.coords[2 * i + 1]); }
@@ -69,9 +53,15 @@ export function siapkanUbin(t: RuasUbin, lewati: readonly KotakMerc[] = []): Ubi
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let o = t.offs[r]; o < t.offs[r + 1]; o++) { if (nx[o] < x0) x0 = nx[o]; if (nx[o] > x1) x1 = nx[o]; if (ny[o] < y0) y0 = ny[o]; if (ny[o] > y1) y1 = ny[o]; }
     kotak[4 * r] = x0; kotak[4 * r + 1] = y0; kotak[4 * r + 2] = x1; kotak[4 * r + 3] = y1;
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     let dalam = false;
-    for (const k of lewati) if (cx >= k[0] && cx <= k[2] && cy >= k[1] && cy <= k[3]) { dalam = true; break; }
+    if (dilewati && t.offs[r + 1] > t.offs[r]) {
+      let lo0 = Infinity, lo1 = -Infinity, la0 = Infinity, la1 = -Infinity;
+      for (let o = t.offs[r]; o < t.offs[r + 1]; o++) {
+        const lo = t.coords[2 * o], la = t.coords[2 * o + 1];
+        if (lo < lo0) lo0 = lo; if (lo > lo1) lo1 = lo; if (la < la0) la0 = la; if (la > la1) la1 = la;
+      }
+      dalam = dilewati((lo0 + lo1) / 2, (la0 + la1) / 2);
+    }
     if (dalam) buang++; else simpan[r] = 1;
   }
   if (!buang) return { nx, ny, kotak, offs: t.offs, nox: t.nox, k: t.k };

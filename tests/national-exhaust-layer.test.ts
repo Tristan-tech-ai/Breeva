@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { inPilot } from '../src/lib/nasional/ubinView';
 import { tileOf } from '../src/lib/nasional/mvt';
-import { gambarAsap, kotakMerc, mercX, mercY, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinDalamKotak, ubinInduk, type KanvasGaris } from '../src/lib/nasional/gambarAsap';
-import { FIELD_REGIONS } from '../src/lib/field/source';
+import { gambarAsap, mercX, mercY, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type KanvasGaris } from '../src/lib/nasional/gambarAsap';
+import { diCakupanPilot, ubinTertutupPilot } from '../src/lib/nasional/cakupanPilot';
 
 /** A canvas that records what is stroked. */
 function kanvas() {
@@ -67,34 +67,37 @@ describe('N-21 national exhaust layer', () => {
     expect(gambarAsap(kosong.ctx, [siap], { z: UBIN_ASAP_Z, x, y }, 256, 1, () => null)).toBe(0);
   });
 
-  it('M-D231: next to a pilot box, the tile is drawn with its roads outside the box; the roads inside are left to the pilot', () => {
-    const bogor = FIELD_REGIONS.find((r) => r.name === 'kota_bogor')!;
-    const box = kotakMerc(bogor.bounds);
-    // a tile in the middle of Kota Bogor is wholly inside the box: skipped, as before
-    const [xm, ym] = tileOf(106.79, -6.6, UBIN_ASAP_Z);
-    expect(ubinDalamKotak(xm, ym, [box])).toBe(true);
-    // the z14 tile at the east edge (lon 106.831-106.853): its centre is inside the box, so the old rule skipped it whole,
-    // though its eastern part (Kab. Bogor, beyond the pilot road pack) belongs to no pilot (Tristan's photo, 3 Dec)
-    const [xe, ye] = tileOf(106.845, -6.52, UBIN_ASAP_Z);
-    const [clat, clon] = pusatUbin(xe, ye);
-    expect(inPilot(clat, clon)).toBe(true);
-    expect(ubinDalamKotak(xe, ye, [box])).toBe(false);
-    // three roads in that tile: inside the box, east of its edge (106.8486), and one more east, of another class
-    const coords = Float32Array.from([106.840, -6.520, 106.841, -6.521, 106.851, -6.520, 106.852, -6.521, 106.851, -6.523, 106.852, -6.524, 106.8525, -6.525]);
+  it('M-D231: only the roads a pilot draws are left to it; Kabupaten Bogor inside the Kota Bogor box is drawn', () => {
+    // the pilot pack of Kota Bogor holds only Kota Bogor: its centre is covered, Nanggewer and Cimandala (Kab. Bogor, inside
+    // the bounding box) are not, nor the strip east of the box
+    expect(diCakupanPilot(106.79, -6.595)).toBe(true); // Tanah Sareal / pusat Kota Bogor
+    expect(diCakupanPilot(115.2126, -8.6705)).toBe(true); // Denpasar
+    expect(inPilot(-6.52, 106.835)).toBe(true); // inside the old box ...
+    expect(diCakupanPilot(106.835, -6.52)).toBe(false); // ... but Nanggewer has no pilot road
+    expect(diCakupanPilot(106.835, -6.537)).toBe(false); // Cimandala
+    expect(diCakupanPilot(106.851, -6.52)).toBe(false); // east of the box
+    // a z14 tile in the middle of Kota Bogor is skipped whole; the tile of Nanggewer is drawn
+    const [xm, ym] = tileOf(106.79, -6.595, UBIN_ASAP_Z);
+    expect(ubinTertutupPilot(xm, ym)).toBe(true);
+    const [xn, yn] = tileOf(106.835, -6.52, UBIN_ASAP_Z);
+    const [clat, clon] = pusatUbin(xn, yn);
+    expect(inPilot(clat, clon)).toBe(true); // the old rule skipped this tile whole
+    expect(ubinTertutupPilot(xn, yn)).toBe(false);
+    // three roads: one in the middle of Kota Bogor (the pilot's), one in Nanggewer, one east of the box
+    const coords = Float32Array.from([106.790, -6.595, 106.791, -6.596, 106.835, -6.520, 106.836, -6.521, 106.851, -6.520, 106.852, -6.521, 106.8525, -6.522]);
     const ruas = { coords, offs: Uint32Array.from([0, 2, 4, 7]), nox: Float32Array.from([5, 6, 7]), k: Uint8Array.from([3, 4, 5]) };
     const semua = siapkanUbin(ruas);
-    const luar = siapkanUbin(ruas, [box]);
-    // the road inside the box is dropped with its points; the two outside keep their points, boxes and attributes in order
+    const luar = siapkanUbin(ruas, diCakupanPilot);
+    // the pilot's road is dropped with its points; the two others keep their points, boxes and attributes in order
     expect(Array.from(luar.offs)).toEqual([0, 2, 5]);
     expect(Array.from(luar.nox)).toEqual([6, 7]);
     expect(Array.from(luar.k)).toEqual([4, 5]);
     expect(Array.from(luar.nx)).toEqual(Array.from(semua.nx.slice(2)));
     expect(Array.from(luar.kotak)).toEqual(Array.from(semua.kotak.slice(4)));
-    // outside every box, nothing is dropped and the arrays are the input's
-    expect(siapkanUbin(ruas, [kotakMerc([[-8.82, 115.08], [-8.56, 115.3]])]).offs).toBe(ruas.offs);
+    // nothing a pilot draws: nothing is dropped and the arrays are the input's
+    expect(siapkanUbin(ruas, () => false).offs).toBe(ruas.offs);
     const gaya = () => ({ color: '#f80', weight: 2, opacity: 0.9 });
-    const tile = { z: UBIN_ASAP_Z, x: xe, y: ye };
-    expect(gambarAsap(kanvas().ctx, [semua], tile, 256, 1, gaya)).toBe(3);
-    expect(gambarAsap(kanvas().ctx, [luar], tile, 256, 1, gaya)).toBe(2);
+    const tile = { z: UBIN_ASAP_Z, x: xn, y: yn };
+    expect(gambarAsap(kanvas().ctx, [luar], tile, 256, 1, gaya)).toBe(2); // Nanggewer's road and the one east of the box, both in this tile
   });
 });
