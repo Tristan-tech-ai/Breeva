@@ -226,8 +226,8 @@ export default function LandingPage() {
             <Overline icon={Wind} color="text-slate-600">Masalah</Overline>
             <h2 className={H2}>Udara Buruk Hampir <span className="text-red-500">Setiap Hari</span></h2>
             <p className={LEAD}>
-              Paling buruk saat jam berangkat sekolah. Tapi satu kota hanya punya satu atau dua stasiun, jadi tidak ada yang tahu
-              jalan dan sekolah mana yang paling berasap.
+              Paling buruk saat jam berangkat sekolah. Tapi satu kota hanya punya satu atau dua stasiun, dan Kota Bogor tidak punya
+              satu pun: tidak ada yang tahu jalan dan sekolah mana yang paling berasap.
             </p>
             <div className="grid grid-cols-3 gap-3 sm:gap-4">
               {[
@@ -235,7 +235,9 @@ export default function LandingPage() {
                 // M-D256 (Tristan 3 Dec): the air near Kota Bogor as cigarettes (Berkeley Earth: 22 µg/m³ a day = 1 cigarette);
                 // Sentul City 30,9 and Cibinong 52,2 µg/m³ daily mean, May-Oct 2026
                 ['1,4–2,4', 'batang rokok sehari: udara stasiun terdekat Kota Bogor'],
-                ['3', 'stasiun untuk 60.961 ruas jalan'],
+                // T12-109 (Tristan 3 Dec): '3 stasiun untuk 60.961 ruas jalan' (Badung-Denpasar) read as unclear; the blind spot
+                // where the final is held: no active air monitor inside Kota Bogor for its 19.362 roads (Q45, Q52)
+                ['0', 'alat ukur udara aktif di dalam Kota Bogor, untuk 19.362 ruas jalan'],
               ].map(([val, label]) => (
                 <div key={label} className="text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <div className="text-2xl sm:text-3xl font-extrabold text-slate-800">{val}</div>
@@ -243,7 +245,7 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-slate-600 mt-4">Sumber: 32 stasiun per jam (analisis proposal Breeva), pedoman harian WHO 15 µg/m³, OpenStreetMap. Rokok: Berkeley Earth, PM2,5 22 µg/m³ sehari setara 1 batang; rata-rata harian Sentul City 30,9 dan Cibinong 52,2 µg/m³ (Mei–Okt 2026; Kota Bogor sendiri belum punya stasiun).</p>
+            <p className="text-[11px] text-slate-600 mt-4">Sumber: 32 stasiun dan sensor yang mencatat PM2,5 setiap jam, 3.359 hari pengukuran (analisis proposal Breeva), dibanding pedoman harian WHO 15 µg/m³; ruas jalan dari OpenStreetMap. Rokok: Berkeley Earth, PM2,5 22 µg/m³ sehari setara 1 batang; rata-rata harian Sentul City 30,9 dan Cibinong 52,2 µg/m³ (Mei–Okt 2026; Kota Bogor sendiri belum punya stasiun).</p>
           </Panel>
         </section>
 
@@ -251,16 +253,17 @@ export default function LandingPage() {
         <section id="solusi" className="min-h-screen flex items-center justify-center px-6 scroll-mt-20">
           <Panel className="max-w-2xl">
             <Overline icon={Shield} color="text-emerald-700">Solusi</Overline>
-            <h2 className={H2}>Asap Kendaraan, <span className="text-emerald-700">Per Ruas Jalan</span></h2>
+            {/* T12-111 (Tristan 3 Dec): the solution in words a listener who knows nothing understands, one card per problem */}
+            <h2 className={H2}>Peta Asap Kendaraan, <span className="text-emerald-700">Per Ruas Jalan</span></h2>
             <p className={LEAD}>
-              Asap kendaraan tiap ruas jalan dihitung dari lalu lintas, angin, dan rumus sebaran panduan EPA, di atas udara latar
-              dari sensor warga dan CAMS.
+              Breeva menghitung asap kendaraan di setiap ruas jalan tiap jam, lalu memakainya untuk empat hal:
             </p>
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3" data-solusi>
               {([
-                [MapPinned, 'Per ruas jalan', 'Dihitung ulang tiap jam; akurasinya diuji terbuka di halaman Validasi.', 'bg-emerald-100 text-emerald-700'],
-                [Route, 'Rute di ponsel', 'Rute tercepat dan rute paling sedikit asap, dengan menit tambahan dan persen asap yang berkurang.', 'bg-sky-100 text-sky-600'],
-                [CloudSun, 'Jam berangkat', 'Prakiraan beberapa jam ke depan untuk memilih jam berangkat dengan asap lebih sedikit.', 'bg-amber-100 text-amber-600'],
+                [MapPinned, 'Jalan mana yang berasap', 'Setiap ruas jalan diberi warna menurut asap kendaraannya, jadi warga langsung tahu jalan mana yang kotor dan mana yang bersih.', 'bg-emerald-100 text-emerald-700'],
+                [Route, 'Rute paling sedikit asap', 'Rute jalan kaki dan motor yang menghindari jalan berasap. Dihitung langsung di perangkat pengguna, jadi cepat, dan bisa tanpa internet setelah wilayahnya disimpan.', 'bg-sky-100 text-sky-600'],
+                [CloudSun, 'Jam berangkat sekolah', 'Prakiraan beberapa jam ke depan, supaya anak sekolah bisa memilih jam dan rute berangkat dengan asap paling sedikit.', 'bg-amber-100 text-amber-600'],
+                [Crosshair, 'Titik buta untuk pemerintah', 'Bagian kota yang belum punya alat ukur, dan lokasi stasiun berikutnya yang paling banyak mengurangi titik buta itu.', 'bg-violet-100 text-violet-600'],
               ] as [LucideIcon, string, string, string][]).map(([Icon, title, desc, tint], i) => (
                 <FeatureCard key={title} icon={Icon} title={title} desc={desc} tint={tint} i={i} />
               ))}
