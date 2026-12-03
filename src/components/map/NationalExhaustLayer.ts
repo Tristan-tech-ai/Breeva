@@ -10,17 +10,13 @@ import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../.
 import { no2Sini, type LatarFile, type LatarNo2File } from '../../lib/nasional/latar';
 import type { PollutantType, RoadDisplayMode } from '../../types';
 import { inPilot, jumlahWorkerAsap, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
-import { gambarAsap, kotakMerc, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinDalamKotak, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
-import { FIELD_REGIONS } from '../../lib/field/source';
+import { gambarAsap, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
 import { UBIN_HEMAT } from '../../lib/mapPerf';
 import { catatanSekali } from '../../lib/map/catatanSekali';
 import type { AsapReq, AsapTile } from '../../workers/asapNasional.worker';
 
 /** Computed tiles kept in memory for the hour (a screen needs about a dozen; panning back must not recompute). */
 const SIMPAN = 96;
-
-/** M-D231: the pilot boxes; tiles wholly inside them and roads whose centre lies inside them are left to the cloud field. */
-const PILOT = FIELD_REGIONS.map((r) => kotakMerc(r.bounds));
 
 /** The grid layer: one canvas per map tile, drawn from the computed z14 tiles it needs (gambarAsap.ts). */
 function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: Parameters<typeof gambarAsap>[5], hidup: () => boolean): L.GridLayer {
@@ -32,12 +28,11 @@ function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: P
       c.width = size.x * dpr; c.height = size.y * dpr;
       c.style.width = `${size.x}px`; c.style.height = `${size.y}px`;
       // a pilot region draws its own roads there (the field layer): no second set of lines on top
-      // M-D231: a tile only partly inside a pilot box is still drawn (its roads outside the box), not left blank
-      const induk = ubinInduk(coords.z, coords.x, coords.y).filter(([x, y]) => !ubinDalamKotak(x, y, PILOT));
+      const induk = ubinInduk(coords.z, coords.x, coords.y).filter(([x, y]) => { const [lat, lon] = pusatUbin(x, y); return !inPilot(lat, lon); });
       if (!induk.length) { setTimeout(() => done(undefined, c), 0); return c; }
       Promise.all(induk.map(([x, y]) => minta(x, y))).then((ubin) => {
         const ctx = c.getContext('2d');
-        if (ctx && hidup()) gambarAsap(ctx, ubin, coords, size.x, dpr, gaya, PILOT);
+        if (ctx && hidup()) gambarAsap(ctx, ubin, coords, size.x, dpr, gaya);
         done(undefined, c);
       }, (e: Error) => done(e, c));
       return c;
