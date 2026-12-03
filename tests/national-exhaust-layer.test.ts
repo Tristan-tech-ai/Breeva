@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { inPilot } from '../src/lib/nasional/ubinView';
 import { tileOf } from '../src/lib/nasional/mvt';
-import { gambarAsap, mercX, mercY, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type KanvasGaris } from '../src/lib/nasional/gambarAsap';
+import { gambarAsap, kotakMerc, mercX, mercY, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinDalamKotak, ubinInduk, type KanvasGaris } from '../src/lib/nasional/gambarAsap';
+import { FIELD_REGIONS } from '../src/lib/field/source';
 
 /** A canvas that records what is stroked. */
 function kanvas() {
@@ -64,5 +65,27 @@ describe('N-21 national exhaust layer', () => {
     // a style that hides a class draws nothing of it
     const kosong = kanvas();
     expect(gambarAsap(kosong.ctx, [siap], { z: UBIN_ASAP_Z, x, y }, 256, 1, () => null)).toBe(0);
+  });
+  it('M-D231: next to a pilot box, roads outside the box are drawn and only roads inside it are left to the pilot', () => {
+    const bogor = FIELD_REGIONS.find((r) => r.name === 'kota_bogor')!;
+    const box = kotakMerc(bogor.bounds);
+    // a tile in the middle of Kota Bogor is wholly inside the box
+    const [xm, ym] = tileOf(106.79, -6.6, UBIN_ASAP_Z);
+    expect(ubinDalamKotak(xm, ym, [box])).toBe(true);
+    // the z14 tile at the east edge (lon 106.831-106.853): its centre is inside the box, so the old rule skipped it whole,
+    // though its eastern 0.4 km (Kab. Bogor, beyond the pilot road pack) belongs to no pilot
+    const [xe, ye] = tileOf(106.845, -6.52, UBIN_ASAP_Z);
+    const [clat, clon] = pusatUbin(xe, ye);
+    expect(inPilot(clat, clon)).toBe(true);
+    expect(ubinDalamKotak(xe, ye, [box])).toBe(false);
+    // two roads in that tile: one inside the box, one east of its edge (106.8486)
+    const coords = Float32Array.from([106.840, -6.520, 106.841, -6.521, 106.851, -6.520, 106.852, -6.521]);
+    const siap = siapkanUbin({ coords, offs: Uint32Array.from([0, 2, 4]), nox: Float32Array.from([5, 5]), k: Uint8Array.from([3, 3]) });
+    const gaya = () => ({ color: '#f80', weight: 2, opacity: 0.9 });
+    const tile = { z: UBIN_ASAP_Z, x: xe, y: ye };
+    const semua = kanvas();
+    expect(gambarAsap(semua.ctx, [siap], tile, 256, 1, gaya)).toBe(2); // without boxes both are drawn
+    const sebagian = kanvas();
+    expect(gambarAsap(sebagian.ctx, [siap], tile, 256, 1, gaya, [box])).toBe(1); // the road inside the box is the pilot's
   });
 });

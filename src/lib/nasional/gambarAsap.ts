@@ -28,6 +28,22 @@ export function pusatUbin(x: number, y: number, z = UBIN_ASAP_Z): [number, numbe
   return [lat, lon];
 }
 
+/**
+ * M-D231 (Tristan 3 Dec: roads cut off at a grid next to Kota Bogor): a pilot box in normalised Mercator [x0, y0, x1, y1]
+ * (y grows southward). The national layer used to skip every z14 tile whose centre lies in a pilot box, but the pilot
+ * road pack reaches only about 1 km past its box, so the outer part of those 2.4 km tiles was coloured by neither layer.
+ */
+export type KotakMerc = readonly [number, number, number, number];
+/** bounds = [[south, west], [north, east]] as in FIELD_REGIONS. */
+export function kotakMerc(bounds: readonly [readonly [number, number], readonly [number, number]]): KotakMerc {
+  return [mercX(bounds[0][1]), mercY(bounds[1][0]), mercX(bounds[1][1]), mercY(bounds[0][0])];
+}
+/** True when the whole tile (x, y, z) lies inside one of the boxes: only then the pilot draws every road of it. */
+export function ubinDalamKotak(x: number, y: number, kotak: readonly KotakMerc[], z = UBIN_ASAP_Z): boolean {
+  const n = 2 ** z, x0 = x / n, y0 = y / n, x1 = (x + 1) / n, y1 = (y + 1) / n;
+  return kotak.some((k) => x0 >= k[0] && y0 >= k[1] && x1 <= k[2] && y1 <= k[3]);
+}
+
 export interface RuasUbin { coords: Float32Array; offs: Uint32Array; nox: Float32Array; k: Uint8Array }
 /** A computed tile ready to draw: its points in normalised Mercator and each road's box, worked out once. */
 export interface UbinSiap {
@@ -59,10 +75,12 @@ export interface KanvasGaris {
 /**
  * Draws the roads of computed tiles into one display tile (z, x, y) of `ukuran` CSS pixels, on a canvas scaled by dpr.
  * Roads outside the tile (plus a margin for the line width) are skipped; roads of one style are stroked together, thin
- * styles first so the main roads end on top (as gambarRuas). Returns how many roads were drawn.
+ * styles first so the main roads end on top (as gambarRuas). Returns how many roads were drawn. M-D231: a road whose
+ * box centre lies in one of `lewati` (the pilot boxes) is left to the pilot field.
  */
 export function gambarAsap(ctx: KanvasGaris, ubin: readonly UbinSiap[], tile: { z: number; x: number; y: number }, ukuran: number, dpr: number,
-  gaya: (kelas: number, nox: number, z: number, latar?: number | null, latarNo2?: number | null) => GayaGaris | null): number {
+  gaya: (kelas: number, nox: number, z: number, latar?: number | null, latarNo2?: number | null) => GayaGaris | null,
+  lewati: readonly KotakMerc[] = []): number {
   const dunia = 2 ** tile.z, s = ukuran * dpr;
   const pad = 8 / ukuran / dunia; // 8 CSS px in normalised units
   const kiri = tile.x / dunia - pad, atas = tile.y / dunia - pad, kanan = (tile.x + 1) / dunia + pad, bawah = (tile.y + 1) / dunia + pad;
@@ -70,6 +88,10 @@ export function gambarAsap(ctx: KanvasGaris, ubin: readonly UbinSiap[], tile: { 
   for (const u of ubin) {
     for (let r = 0; r + 1 < u.offs.length; r++) {
       if (u.kotak[4 * r] > kanan || u.kotak[4 * r + 2] < kiri || u.kotak[4 * r + 1] > bawah || u.kotak[4 * r + 3] < atas) continue;
+      if (lewati.length) {
+        const cx = (u.kotak[4 * r] + u.kotak[4 * r + 2]) / 2, cy = (u.kotak[4 * r + 1] + u.kotak[4 * r + 3]) / 2;
+        if (lewati.some((k) => cx >= k[0] && cx <= k[2] && cy >= k[1] && cy <= k[3])) continue;
+      }
       const g = gaya(u.k[r], u.nox[r], tile.z, u.latar, u.latarNo2);
       if (!g || g.weight <= 0 || g.opacity <= 0) continue;
       const key = `${g.color}|${g.weight}|${g.opacity}`;
