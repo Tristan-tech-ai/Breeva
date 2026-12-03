@@ -18,10 +18,10 @@ describe('stasiun WAQI yang diketuk (M-F112)', () => {
     expect(galatToken('Over quota')).toBe(true);
     expect(galatToken(undefined)).toBe(false);
   });
-  it('popup tidak lagi "Data stasiun tidak bisa dimuat": jatuh ke data daftar stasiun', () => {
+  it('popup tidak lagi "Data stasiun tidak bisa dimuat"; sejak T12-108 hanya nama stasiun dari daftar', () => {
     const src = readFileSync('src/components/map/AQIStationLayer.tsx', 'utf8');
     expect(src).not.toMatch(/Data stasiun tidak bisa dimuat/);
-    expect(src.match(/stasiunHtml\(s\)/g)?.length).toBe(2);
+    expect(src.match(/titikStasiunHtml\(s\)/g)?.length).toBe(1);
     const api = readFileSync('api/vayu/waqi-feed.ts', 'utf8');
     expect(api).toMatch(/uidStasiun\(req\.query\.uid\)/);
     expect(api).not.toMatch(/uid <= 0/);

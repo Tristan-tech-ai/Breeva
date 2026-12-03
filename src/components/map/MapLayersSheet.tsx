@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Map, Satellite, Mountain, Wind, Store,
-  TreePine, Activity, Clock, Radio, ShieldCheck, Flame, MapPin,
+  TreePine, Activity, Clock, Radio, ShieldCheck, Radar, Flame, MapPin,
 } from 'lucide-react';
 import { ispuRingkas } from '../../lib/ispu';
 import type { AirQualityData, PollutantType, RoadDisplayMode } from '../../types';
@@ -19,6 +19,8 @@ interface MapLayersSheetProps {
   onMapStyleChange: (style: 'voyager' | 'osm' | 'satellite') => void;
   showAQIOverlay: boolean;
   onAQIOverlayToggle: () => void;
+  showAQIStations: boolean;
+  onAQIStationsToggle: () => void;
   /** M-U07 */
   showTitikApi?: boolean;
   onTitikApiToggle?: () => void;
@@ -76,6 +78,8 @@ export default function MapLayersSheet({
   onMapStyleChange,
   showAQIOverlay,
   onAQIOverlayToggle,
+  showAQIStations,
+  onAQIStationsToggle,
   showTitikApi = false,
   onTitikApiToggle,
   showTitikSensor = false,
@@ -257,7 +261,31 @@ export default function MapLayersSheet({
                   </div>
                 </button>
 
-                {/* T12-108 (Tristan 3 Dec): no WAQI station card; the station dots are in Area buta sensor */}
+                {/* T12-108 (Tristan 3 Dec): station dots only, no AQI number (AQIStationLayer) */}
+                <button
+                  onClick={onAQIStationsToggle}
+                  className={`
+                    flex flex-col items-start gap-2 p-3.5 rounded-2xl border-2 transition-all text-left
+                    ${showAQIStations
+                      ? 'border-violet-500 bg-violet-50/50 dark:bg-violet-900/20'
+                      : 'border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700'
+                    }
+                  `}
+                >
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: showAQIStations ? '#8b5cf618' : undefined }}>
+                    <Radar className="w-4.5 h-4.5" style={{ color: showAQIStations ? '#8b5cf6' : '#9ca3af' }} />
+                  </div>
+                  <div>
+                    <p className={`text-sm font-semibold ${showAQIStations ? 'text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}>
+                      Stasiun pemantau
+                    </p>
+                    <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5 leading-tight">
+                      Titik stasiun resmi di seluruh peta, tanpa angka
+                    </p>
+                  </div>
+                </button>
+
                 {/* M-F138 (Tristan 1 Des): wind direction replaces the green-space highlight */}
                 <button
                   onClick={onAnginToggle}
@@ -303,7 +331,7 @@ export default function MapLayersSheet({
                 <button
                   onClick={onTitikSensorToggle}
                   aria-pressed={showTitikSensor}
-                  className={`col-span-2 flex flex-col items-start gap-2 p-3.5 rounded-2xl border-2 transition-all text-left ${showTitikSensor ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-900/20' : 'border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700'}`}
+                  className={`flex flex-col items-start gap-2 p-3.5 rounded-2xl border-2 transition-all text-left ${showTitikSensor ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-900/20' : 'border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700'}`}
                 >
                   <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: showTitikSensor ? '#15803d18' : undefined }}>
                     <MapPin className="w-4.5 h-4.5" style={{ color: showTitikSensor ? '#15803d' : '#9ca3af' }} />

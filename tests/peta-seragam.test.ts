@@ -89,10 +89,10 @@ describe('a late GPS fix does not pull the map back (M-U16)', () => {
 });
 
 describe('WAQI stations everywhere (M-U17)', () => {
-  it('no pilot filter is left, and far out a station is a dot instead of a badge', () => {
+  it('no pilot filter is left; a station is a dot at every zoom since T12-108 (the badge helper stays for reference)', () => {
     const src = readFileSync('src/components/map/AQIStationLayer.tsx', 'utf8');
     expect(src).not.toMatch(/inPilot/);
-    expect(src).toMatch(/AQI AS/);
+    expect(src).not.toMatch(/AQI AS/);
     expect(stationAsBadge(STATION_BADGE_ZOOM)).toBe(true);
     expect(stationAsBadge(STATION_BADGE_ZOOM - 1)).toBe(false);
   });
