@@ -10,13 +10,17 @@ import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../.
 import { no2Sini, type LatarFile, type LatarNo2File } from '../../lib/nasional/latar';
 import type { PollutantType, RoadDisplayMode } from '../../types';
 import { inPilot, jumlahWorkerAsap, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
-import { gambarAsap, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
+import { gambarAsap, kotakMerc, pusatUbin, UBIN_ASAP_Z, ubinDalamKotak, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
+import { FIELD_REGIONS } from '../../lib/field/source';
 import { UBIN_HEMAT } from '../../lib/mapPerf';
 import { catatanSekali } from '../../lib/map/catatanSekali';
-import type { AsapReq, AsapTile } from '../../workers/asapNasional.worker';
+import type { AsapPeta, AsapReq } from '../../workers/asapNasional.worker';
 
 /** Computed tiles kept in memory for the hour (a screen needs about a dozen; panning back must not recompute). */
 const SIMPAN = 96;
+
+/** M-D231: the pilot boxes; tiles wholly inside them are left to the cloud field, and the workers drop the roads inside them. */
+const PILOT = FIELD_REGIONS.map((r) => kotakMerc(r.bounds));
 
 /** The grid layer: one canvas per map tile, drawn from the computed z14 tiles it needs (gambarAsap.ts). */
 function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: Parameters<typeof gambarAsap>[5], hidup: () => boolean): L.GridLayer {
@@ -27,8 +31,10 @@ function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: P
       const c = L.DomUtil.create('canvas') as HTMLCanvasElement;
       c.width = size.x * dpr; c.height = size.y * dpr;
       c.style.width = `${size.x}px`; c.style.height = `${size.y}px`;
-      // a pilot region draws its own roads there (the field layer): no second set of lines on top
-      const induk = ubinInduk(coords.z, coords.x, coords.y).filter(([x, y]) => { const [lat, lon] = pusatUbin(x, y); return !inPilot(lat, lon); });
+      // a pilot region draws its own roads there (the field layer): no second set of lines on top. M-D231: only a tile
+      // wholly inside a pilot box is skipped; one partly outside is drawn with its roads outside the box (the worker drops
+      // the others), so no strip next to a pilot is left uncoloured
+      const induk = ubinInduk(coords.z, coords.x, coords.y).filter(([x, y]) => !ubinDalamKotak(x, y, PILOT));
       if (!induk.length) { setTimeout(() => done(undefined, c), 0); return c; }
       Promise.all(induk.map(([x, y]) => minta(x, y))).then((ubin) => {
         const ctx = c.getContext('2d');
@@ -123,10 +129,11 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
         layer?.redraw();
       });
     };
-    const terima = (ev: MessageEvent<{ id: number; tile?: AsapTile; done?: boolean }>) => {
+    const terima = (ev: MessageEvent<{ id: number; tile?: AsapPeta; done?: boolean }>) => {
       const t = ev.data.tile;
       if (!t || !hidup) return;
-      const u = siapkanUbin(t);
+      // M-D231: projected in the worker (siapkanUbin there), so the page does no per-point work
+      const u: UbinSiap = { nx: t.nx, ny: t.ny, kotak: t.kotak, offs: t.offs, nox: t.nox, k: t.k };
       u.latar = latarUntuk(t.key);
       u.latarNo2 = no2Untuk(t.key);
       siap.set(t.key, u);
@@ -168,7 +175,7 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       const semua = antre; antre = [];
       workers.forEach((w, j) => {
         const bagian = semua.filter((_, i) => i % workers.length === j);
-        if (bagian.length) w.postMessage({ id: ++idReq, base: fieldBase(), tiles: bagian, hourLocal, hourKey } satisfies AsapReq);
+        if (bagian.length) w.postMessage({ id: ++idReq, base: fieldBase(), tiles: bagian, hourLocal, hourKey, lewati: PILOT } satisfies AsapReq);
       });
     };
     /** The computed z14 tile x/y of this hour: from memory, on its way, or asked from a worker with the others of this tick. */
