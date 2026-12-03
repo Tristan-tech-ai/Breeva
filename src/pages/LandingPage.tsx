@@ -232,7 +232,9 @@ export default function LandingPage() {
             <div className="grid grid-cols-3 gap-3 sm:gap-4">
               {[
                 ['90,7%', 'hari di atas pedoman WHO'],
-                ['59,2', 'µg/m³ PM2,5 di Bali pukul 08.00'],
+                // M-D256 (Tristan 3 Dec): the air near Kota Bogor as cigarettes (Berkeley Earth: 22 µg/m³ a day = 1 cigarette);
+                // Sentul City 30,9 and Cibinong 52,2 µg/m³ daily mean, May-Oct 2026
+                ['1,4–2,4', 'batang rokok sehari: udara stasiun terdekat Kota Bogor'],
                 ['3', 'stasiun untuk 60.961 ruas jalan'],
               ].map(([val, label]) => (
                 <div key={label} className="text-center p-4 rounded-2xl bg-slate-50 border border-slate-100">
@@ -241,7 +243,7 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-slate-600 mt-4">Sumber: 32 stasiun per jam (analisis proposal Breeva), pedoman harian WHO 15 µg/m³, OpenStreetMap.</p>
+            <p className="text-[11px] text-slate-600 mt-4">Sumber: 32 stasiun per jam (analisis proposal Breeva), pedoman harian WHO 15 µg/m³, OpenStreetMap. Rokok: Berkeley Earth, PM2,5 22 µg/m³ sehari setara 1 batang; rata-rata harian Sentul City 30,9 dan Cibinong 52,2 µg/m³ (Mei–Okt 2026; Kota Bogor sendiri belum punya stasiun).</p>
           </Panel>
         </section>
 
