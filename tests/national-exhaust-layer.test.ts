@@ -76,6 +76,7 @@ describe('N-21 national exhaust layer', () => {
     expect(diCakupanPilot(106.835, -6.52)).toBe(false); // ... but Nanggewer has no pilot road
     expect(diCakupanPilot(106.835, -6.537)).toBe(false); // Cimandala
     expect(diCakupanPilot(106.851, -6.52)).toBe(false); // east of the box
+    expect(diCakupanPilot(106.796, -6.528)).toBe(false); // Cilebut: enclosed by pilot roads but none of its own (no hole filling)
     // a z14 tile in the middle of Kota Bogor is skipped whole; the tile of Nanggewer is drawn
     const [xm, ym] = tileOf(106.79, -6.595, UBIN_ASAP_Z);
     expect(ubinTertutupPilot(xm, ym)).toBe(true);

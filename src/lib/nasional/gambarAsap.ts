@@ -39,8 +39,8 @@ export interface UbinSiap {
 }
 
 /**
- * Projects a computed tile once. M-D231: a road whose centre (lon, lat) is `dilewati` (a pilot draws it: cakupanPilot.ts)
- * is dropped. Runs in the worker (asapNasional.worker.ts), so the page only draws: the projection on the page made
+ * Projects a computed tile once. M-D231: a road whose middle point (a vertex on the road itself, not the centre of its box,
+ * which can lie off a bent road) is `dilewati` (a pilot draws it: cakupanPilot.ts) is dropped. Runs in the worker (asapNasional.worker.ts), so the page only draws: the projection on the page made
  * Beranda stutter when the tiles next to Kota Bogor were drawn too (272676c, home p95 53 ms).
  */
 export function siapkanUbin(t: RuasUbin, dilewati?: (lon: number, lat: number) => boolean): UbinSiap {
@@ -55,12 +55,8 @@ export function siapkanUbin(t: RuasUbin, dilewati?: (lon: number, lat: number) =
     kotak[4 * r] = x0; kotak[4 * r + 1] = y0; kotak[4 * r + 2] = x1; kotak[4 * r + 3] = y1;
     let dalam = false;
     if (dilewati && t.offs[r + 1] > t.offs[r]) {
-      let lo0 = Infinity, lo1 = -Infinity, la0 = Infinity, la1 = -Infinity;
-      for (let o = t.offs[r]; o < t.offs[r + 1]; o++) {
-        const lo = t.coords[2 * o], la = t.coords[2 * o + 1];
-        if (lo < lo0) lo0 = lo; if (lo > lo1) lo1 = lo; if (la < la0) la0 = la; if (la > la1) la1 = la;
-      }
-      dalam = dilewati((lo0 + lo1) / 2, (la0 + la1) / 2);
+      const o = (t.offs[r] + t.offs[r + 1] - 1) >> 1;
+      dalam = dilewati(t.coords[2 * o], t.coords[2 * o + 1]);
     }
     if (dalam) buang++; else simpan[r] = 1;
   }

@@ -3,8 +3,8 @@
 The national exhaust layer used to leave every road inside a pilot's bounding box to the pilot, but the Kota Bogor road pack
 holds only the roads of Kota Bogor itself: about half of its box (Nanggewer, Cimandala, Karadenan, Sentul in Kabupaten
 Bogor) had no pilot road, so neither layer coloured it (Tristan's photo, 3 Dec). A cell is covered when a pilot road passes
-through it (every vertex and the points between vertices every half cell), holes inside the covered area are filled, and
-the result is closed by one cell, so the pilot's own streets are never drawn twice.
+through it (every vertex and the points between vertices every half cell); gaps up to about 4 cells are closed. Larger holes
+are kept: filling every hole enclosed by pilot roads also covered Cilebut (Kab. Bogor), which has no pilot road (3 Dec 15.00).
 
 Writes src/lib/nasional/cakupanPilotData.ts (a TypeScript module, so no JSON import is needed): per region its origin, cell size, size and the covered runs of every row.
 
@@ -44,8 +44,7 @@ def cakupan(coords_list: list[np.ndarray], bbox: tuple[float, float, float, floa
         gy = np.floor((p[:, 1] - lat0) / SEL).astype(int)
         ok = (gx >= 0) & (gx < nx) & (gy >= 0) & (gy < ny)
         g[gy[ok], gx[ok]] = True
-    g = ndimage.binary_fill_holes(g)
-    g = ndimage.binary_closing(g, structure=np.ones((3, 3), bool), border_value=0) | g
+    g = ndimage.binary_closing(g, structure=np.ones((5, 5), bool), border_value=0) | g
     return g, lon0, lat0
 
 
