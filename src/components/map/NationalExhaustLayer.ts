@@ -14,6 +14,7 @@ import { gambarAsap, kotakMerc, pusatUbin, UBIN_ASAP_Z, ubinDalamKotak, ubinIndu
 import { FIELD_REGIONS } from '../../lib/field/source';
 import { UBIN_HEMAT } from '../../lib/mapPerf';
 import { catatanSekali } from '../../lib/map/catatanSekali';
+import { buatTungguDiam } from '../../lib/map/tungguDiam';
 import type { AsapPeta, AsapReq } from '../../workers/asapNasional.worker';
 
 /** Computed tiles kept in memory for the hour (a screen needs about a dozen; panning back must not recompute). */
@@ -23,7 +24,8 @@ const SIMPAN = 96;
 const PILOT = FIELD_REGIONS.map((r) => kotakMerc(r.bounds));
 
 /** The grid layer: one canvas per map tile, drawn from the computed z14 tiles it needs (gambarAsap.ts). */
-function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: Parameters<typeof gambarAsap>[5], hidup: () => boolean): L.GridLayer {
+function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: Parameters<typeof gambarAsap>[5], hidup: () => boolean,
+  diam: () => Promise<void>): L.GridLayer {
   const Lapisan = L.GridLayer.extend({
     createTile(this: L.GridLayer, coords: L.Coords, done: L.DoneCallback) {
       const size = this.getTileSize();
@@ -36,7 +38,9 @@ function lapisanAsap(minta: (x: number, y: number) => Promise<UbinSiap>, gaya: P
       // the others), so no strip next to a pilot is left uncoloured
       const induk = ubinInduk(coords.z, coords.x, coords.y).filter(([x, y]) => !ubinDalamKotak(x, y, PILOT));
       if (!induk.length) { setTimeout(() => done(undefined, c), 0); return c; }
-      Promise.all(induk.map(([x, y]) => minta(x, y))).then((ubin) => {
+      // M-D231: a tile whose centre is in a pilot box (skipped before, new work) waits until the map is still, so it does
+      // not compete with a pinch on the pilot map; the other tiles are asked for at once, as before
+      Promise.all(induk.map(([x, y]) => { const [lat, lon] = pusatUbin(x, y); return inPilot(lat, lon) ? diam().then(() => minta(x, y)) : minta(x, y); })).then((ubin) => {
         const ctx = c.getContext('2d');
         if (ctx && hidup()) gambarAsap(ctx, ubin, coords, size.x, dpr, gaya);
         done(undefined, c);
@@ -202,7 +206,12 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
       return color ? { color, weight: weightFor(hw, z), opacity: opacityFor(hw, z, 0.9) } : null;
     };
 
-    layer = lapisanAsap(minta, gaya, () => hidup);
+    // M-D231: still = no pinch, zoom or pan for 400 ms
+    const tenang = buatTungguDiam(400);
+    const gerakMulai = () => tenang.mulai(), gerakSelesai = () => tenang.selesai();
+    map.on('movestart zoomstart', gerakMulai);
+    map.on('moveend zoomend', gerakSelesai);
+    layer = lapisanAsap(minta, gaya, () => hidup, () => tenang.diam());
     layer.addTo(map);
     layerRef.current = layer;
 
@@ -217,6 +226,9 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
     return () => {
       hidup = false;
       map.off('moveend', perbarui);
+      map.off('movestart zoomstart', gerakMulai);
+      map.off('moveend zoomend', gerakSelesai);
+      tenang.hapus();
       layer?.remove();
       layerRef.current = null;
       if (labelOn) label.remove();
