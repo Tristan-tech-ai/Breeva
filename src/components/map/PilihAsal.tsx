@@ -31,18 +31,22 @@ export default function PilihAsal({ label, onLokasiku, onPilihPeta, onTempat, on
     inputRef.current?.focus();
   }, [buka]);
 
-  useEffect(() => {
+  // the search runs from the typing handler (debounced), not from an effect: no state set during an effect
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const ketik = (v: string) => {
+    setQ(v);
+    if (timer.current) clearTimeout(timer.current);
     const n = ++seq.current;
-    if (q.trim().length < 2) { setHasil([]); setMemuat(false); return; }
+    if (v.trim().length < 2) { setHasil([]); setMemuat(false); return; }
     setMemuat(true);
-    const t = setTimeout(() => {
-      cari(q).then((r) => { if (n === seq.current) { setHasil(r); setMemuat(false); } })
+    timer.current = setTimeout(() => {
+      cari(v).then((r) => { if (n === seq.current) { setHasil(r); setMemuat(false); } })
         .catch(() => { if (n === seq.current) { setHasil([]); setMemuat(false); } });
     }, 250);
-    return () => clearTimeout(t);
-  }, [q, cari]);
+  };
 
-  const tutup = () => { setBuka(false); setQ(''); setHasil([]); };
+  const tutup = () => { ++seq.current; setBuka(false); setQ(''); setHasil([]); setMemuat(false); };
   const pilihan = 'w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600';
 
   return (
@@ -65,7 +69,7 @@ export default function PilihAsal({ label, onLokasiku, onPilihPeta, onTempat, on
       {buka && (
         <div id="pilih-asal-panel" className="mt-2 space-y-1">
           <div className="relative">
-            <input ref={inputRef} id="asal-input" type="search" value={q} onChange={(e) => setQ(e.target.value)}
+            <input ref={inputRef} id="asal-input" type="search" value={q} onChange={(e) => ketik(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape') tutup(); if (e.key === 'Enter' && hasil[0]) { onTempat(hasil[0]); tutup(); } }}
               aria-label="Cari titik berangkat" placeholder="Cari titik berangkat, mis. Stasiun Bogor" autoComplete="off"
               className="w-full rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-300 dark:border-gray-600 px-3 py-2.5 text-base text-gray-900 dark:text-gray-100 placeholder:text-gray-500" />
