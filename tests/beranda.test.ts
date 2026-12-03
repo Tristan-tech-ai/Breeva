@@ -27,7 +27,9 @@ describe('landing at / (N-02)', () => {
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(LandingPage)));
     for (const t of ['sensor warga aktif', 'titik api, 24 jam', 'jam peta terbit', '90,7%', '−76% asap', 'Satu Peta']) expect(html).toContain(t);
     for (const href of ['href="/peta"', 'href="/prioritas"', 'href="/pantau"', 'href="/pemerintah"']) expect(html).toContain(href);
-    for (const gone of ['AQI 142', 'rokok', 'Tanya Vayu', '8 kota', 'twitter.com']) expect(html).not.toContain(gone);
+    for (const gone of ['AQI 142', 'Tanya Vayu', '8 kota', 'twitter.com']) expect(html).not.toContain(gone);
+    // M-D256 (Tristan 3 Dec): cigarettes only with their source (the old unsourced 'AQI 142 setara rokok' stays out)
+    if (html.includes('rokok')) expect(html).toContain('Berkeley Earth');
   });
   it('M-D45: the update times come from the newest manifest and the fire file', () => {
     const a = berandaAngka([{ sensors_used: 23, computed_at: '2026-11-25T09:25:00Z' }, { sensors_used: 0, computed_at: '2026-11-25T10:21:00Z' }, { computed_at: 'x' }], [runs(24)], { n: 9, updated_at: '2026-11-25T08:30:00Z' }, now);
