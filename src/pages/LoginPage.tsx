@@ -177,12 +177,15 @@ export default function LoginPage() {
         </div>
 
         {/* Right Panel / Main (Login Card) */}
-        <div className="flex-1 flex items-center justify-center p-6 lg:p-12 lg:overflow-y-auto lg:h-screen scrollbar-hide">
+        {/* M-D250 (Tristan 3 Dec, laptop photo: "Masuk sebagai tamu" cut off): the card was centred with items-center, so on a
+            laptop shorter than the card (1366x768 with the browser bar, or zoom 125%) its top hung above the screen where it
+            cannot be scrolled to (-117 to -182 px). my-auto centres it when it fits and starts it at the top when it does not. */}
+        <div className="flex-1 min-h-0 flex justify-center p-6 lg:p-12 overflow-y-auto lg:h-screen scrollbar-hide" data-panel-masuk>
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="w-full max-w-md"
+            className="w-full max-w-md my-auto"
           >
             {/* Mobile Logo (tap → landing) */}
             <button
