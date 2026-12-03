@@ -22,8 +22,8 @@ export function parseRegions(sourceText) {
 /**
  * The inline script, or '' when the build has no CDN field base (a local build serves /field from the dev server).
  * mode 'peta' (peta.html): the region the page opens in exactly as ExploreMapPage does (petaStartRegion: ?wilayah, else Kota
- * Bogor for a WIB phone, else the first region). mode 'app' (index.html, every SPA route): only on / (as /peta) and /home, where the region follows
- * chooseStartRegion (?wilayah, the region last used on this device, Kota Bogor for a WIB phone, else the first);
+ * Badung-Denpasar for a WITA device, else Kota Bogor; M-D193). mode 'app' (index.html, every SPA route): only on / (as /peta) and /home, where the region follows
+ * chooseStartRegion (?wilayah, the region last used on this device, Badung-Denpasar for a WITA device, else Kota Bogor);
  * any other path asks for nothing. School links ask for nothing. A route link on /peta (mode 'peta') asks only for the
  * core walking graph of the region holding both ends, chosen as WalkRouteLayer does (the first region whose bounds hold
  * the start, and only when they also hold the end); the map field waits for the route there anyway (F1-53). A motor link
@@ -34,12 +34,13 @@ export function earlyFieldScript(base, regions, mode = 'peta') {
   if (!/^https:\/\/[^\s"'<>]+$/.test(base || '') || !regions.length) return '';
   const R = JSON.stringify(regions);
   const B = JSON.stringify(base.replace(/\/$/, ''));
-  // M-F73: /peta also starts in Kota Bogor on a WIB phone (petaStartRegion: ?wilayah, then the time zone, never the stored region)
-  const zona = `var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}var wib=z==='Asia/Jakarta'||z==='Asia/Pontianak'||z==='Asia/Bangkok';`;
+  // M-F73 + M-D193: /peta starts in Badung-Denpasar on a WITA device and in Kota Bogor otherwise (petaStartRegion: ?wilayah, then the
+  // time zone, never the stored region)
+  const zona = `var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}var wita=z==='Asia/Makassar';`;
   const pick = mode === 'app'
-    ? `var p=location.pathname,s=null;${zona}if(p==='/peta'){r=f(w)||(wib?f('kota_bogor'):null)||R[0]}else if(p==='/home'){try{s=localStorage.getItem('breeva_field_region')}catch(_){}`
-      + `r=f(w)||f(s)||(wib?f('kota_bogor'):null)||R[0]}else return;`
-    : `${zona}r=f(w)||(wib?f('kota_bogor'):null)||R[0];`;
+    ? `var p=location.pathname,s=null;${zona}if(p==='/peta'){r=f(w)||(wita?f('badung_denpasar'):f('kota_bogor'))||R[0]}else if(p==='/home'){try{s=localStorage.getItem('breeva_field_region')}catch(_){}`
+      + `r=f(w)||f(s)||(wita?f('badung_denpasar'):f('kota_bogor'))||R[0]}else return;`
+    : `${zona}r=f(w)||(wita?f('badung_denpasar'):f('kota_bogor'))||R[0];`;
   const route = mode === 'peta'
     ? `if(q.has('rute')){var u=(q.get('rute')||'').split('~'),P=[];for(var i=0;i<u.length;i++){var c=u[i].split(','),la=+c[0],ln=+c[1];`
       + `if(c.length===2&&c[0]!==''&&c[1]!==''&&isFinite(la)&&isFinite(ln))P.push([la,ln])}if(u.length!==2||P.length!==2)return;`

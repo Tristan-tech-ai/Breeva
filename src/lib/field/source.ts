@@ -37,18 +37,20 @@ export function pickRegion(name: string | null): FieldRegion {
 
 const LAST_REGION_KEY = 'breeva_field_region';
 /**
- * Time zones of WIB: a phone set to one starts in Kota Bogor, the WIB field region. Asia/Bangkok too (M-F81): Windows maps
- * '(UTC+07:00) Bangkok, Hanoi, Jakarta' to Asia/Jakarta only when the Windows region is Indonesia, else to Asia/Bangkok.
+ * Time zone of WITA, Bali's zone: a device set to it starts in Badung-Denpasar. M-D193: every other zone, WIB or not, and an
+ * unknown zone start in Kota Bogor (the final on 4 Dec runs on a committee laptop in Bogor whose clock may be set to any
+ * zone; before, Windows outside an Indonesian region reported Asia/Bangkok or a foreign zone and landed in Bali).
  */
-const WIB_ZONES = new Set(['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Bangkok']);
+const WITA_ZONES = new Set(['Asia/Makassar']);
 
 /**
- * Region the app map starts in (F1-52): ?wilayah= in the URL, else the region last opened on this device, else Kota Bogor
- * for a phone in WIB, else Badung-Denpasar. Never Jakarta: it has no published field, so its roads have no colour.
+ * Region the app map starts in (F1-52): ?wilayah= in the URL, else the region last opened on this device, else
+ * Badung-Denpasar for a device in WITA, else Kota Bogor. Never Jakarta: it has no published field, so its roads have no colour.
  */
 export function chooseStartRegion(o: { param?: string | null; stored?: string | null; timeZone?: string | null }): FieldRegion {
   const byName = (n?: string | null) => (n ? FIELD_REGIONS.find((r) => r.name === n) : undefined);
-  return byName(o.param) ?? byName(o.stored) ?? (o.timeZone && WIB_ZONES.has(o.timeZone) ? byName('kota_bogor') : undefined) ?? FIELD_REGIONS[0];
+  return byName(o.param) ?? byName(o.stored)
+    ?? (o.timeZone && WITA_ZONES.has(o.timeZone) ? byName('badung_denpasar') : byName('kota_bogor')) ?? FIELD_REGIONS[0];
 }
 
 /**

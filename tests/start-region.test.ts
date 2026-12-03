@@ -3,10 +3,14 @@ import { chooseStartRegion, FIELD_REGIONS, rememberRegion, startRegionHere } fro
 
 // F1-52: the app map (/home) must start where roads have colour, never in Jakarta (no published field there).
 describe('chooseStartRegion', () => {
-  it('defaults to Badung-Denpasar', () => {
-    expect(chooseStartRegion({}).name).toBe('badung_denpasar');
+  // M-D193 (final 4 Dec on a committee laptop in Bogor whose clock may be set to any zone): Badung-Denpasar only for a
+  // device in WITA (Bali's zone); every other or unknown zone starts in Kota Bogor
+  it('starts a WITA device in Badung-Denpasar and every other or unknown zone in Kota Bogor', () => {
     expect(chooseStartRegion({ timeZone: 'Asia/Makassar' }).name).toBe('badung_denpasar');
-    expect(chooseStartRegion({ timeZone: 'Europe/Amsterdam' }).name).toBe('badung_denpasar');
+    expect(chooseStartRegion({}).name).toBe('kota_bogor');
+    expect(chooseStartRegion({ timeZone: 'Europe/Amsterdam' }).name).toBe('kota_bogor');
+    expect(chooseStartRegion({ timeZone: 'UTC' }).name).toBe('kota_bogor');
+    expect(chooseStartRegion({ timeZone: 'America/New_York' }).name).toBe('kota_bogor');
   });
   it('starts a WIB phone in Kota Bogor', () => {
     expect(chooseStartRegion({ timeZone: 'Asia/Jakarta' }).name).toBe('kota_bogor');

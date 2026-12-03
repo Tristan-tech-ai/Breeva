@@ -10,6 +10,7 @@ import {
 
 import { Seo } from '../components/Seo';
 import { FIELD_REGIONS, deviceTimeZone, fieldBase, petaStartRegion } from '../lib/field/source';
+import { webglAda } from '../lib/webgl';
 import { berandaAngka, type BerandaAngka } from '../lib/beranda';
 import { CONTOH_JALAN, CONTOH_MOTOR, tambahMenit, teksUmur } from '../lib/landingContoh';
 
@@ -114,6 +115,8 @@ export default function LandingPage() {
   const patokan = CONTOH_JALAN.kartu[0].menit;
   // M-D45: the school list and sensor sites open in the pilot region of the visitor's clock (Kota Bogor in WIB), as /peta does
   const [wil] = useState(() => petaStartRegion(null, deviceTimeZone()).name);
+  // M-D193: no 3D particles where WebGL cannot start (the page stays whole, only the animation is left out)
+  const [webgl] = useState(() => webglAda());
 
   useEffect(() => {
     const onScroll = () => {
@@ -136,7 +139,7 @@ export default function LandingPage() {
         description="Asap kendaraan per ruas jalan dihitung ulang tiap jam (Badung–Denpasar dan Kota Bogor), rute jalan kaki dengan asap paling sedikit, dan kalkulator paparan PM2.5. Tanpa akun."
         path="/"
       />
-      {!reducedMotion && (
+      {!reducedMotion && webgl && (
         <Suspense fallback={null}>
           <ParticleHero scrollRef={scrollRef} />
         </Suspense>

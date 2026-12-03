@@ -28,10 +28,11 @@ describe('facility table for a new region', () => {
 });
 
 describe('priority list regions', () => {
-  it('opens Badung-Denpasar by default and Kota Bogor (indicative) from ?wilayah=', () => {
-    expect(pickPrioritasRegion('').name).toBe('badung_denpasar');
+  it('opens Kota Bogor (indicative) by default and from ?wilayah=, Badung-Denpasar from ?wilayah= (M-D193)', () => {
+    expect(pickPrioritasRegion('').name).toBe('kota_bogor');
+    expect(pickPrioritasRegion('?wilayah=badung_denpasar').name).toBe('badung_denpasar');
     expect(pickPrioritasRegion('?wilayah=kota_bogor')).toMatchObject({ name: 'kota_bogor', indicative: true });
-    expect(pickPrioritasRegion('?wilayah=jakarta').name).toBe('badung_denpasar');
+    expect(pickPrioritasRegion('?wilayah=jakarta').name).toBe('kota_bogor');
     expect(PRIORITAS_REGIONS.map((r) => r.name)).toEqual(['badung_denpasar', 'kota_bogor']);
   });
 
@@ -51,7 +52,7 @@ describe('default region by the visitor clock (M-D59)', () => {
     expect(pickPrioritasRegion('', 'Asia/Jakarta').name).toBe('kota_bogor');
     expect(pickPrioritasRegion('', 'Asia/Makassar').name).toBe('badung_denpasar');
     expect(pickPrioritasRegion('?wilayah=badung_denpasar', 'Asia/Jakarta').name).toBe('badung_denpasar');
-    expect(pickPrioritasRegion('', null).name).toBe('badung_denpasar');
+    expect(pickPrioritasRegion('', null).name).toBe('kota_bogor'); // M-D193: unknown zone -> Kota Bogor
   });
   it('the sensor-site page uses the same clock rule when the address has no region', () => {
     const page = readFileSync('src/pages/SensorTitikPage.tsx', 'utf8');
