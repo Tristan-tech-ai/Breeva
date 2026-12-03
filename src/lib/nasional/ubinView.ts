@@ -7,6 +7,14 @@ export const KODE_KELAS: Record<number, string> = {
   1: 'motorway', 2: 'trunk', 3: 'primary', 4: 'secondary', 5: 'tertiary', 6: 'unclassified', 7: 'residential', 8: 'living_street', 9: 'service',
 };
 
+/**
+ * M-D215 (Tristan 3 Dec: roads outside the pilot take long to colour): workers that compute the exhaust tiles of a screen
+ * side by side. Phones mostly have 8 cores; the old cap of 2 left most of them idle. One core stays for the page.
+ */
+export function jumlahWorkerAsap(cores: number | undefined): number {
+  return Math.max(1, Math.min(4, (cores || 2) - 1));
+}
+
 /** Zoom from which the phone computes exhaust per road outside the pilot regions (N-21). */
 export const NATIONAL_MIN_ZOOM = 13;
 

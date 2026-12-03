@@ -9,7 +9,7 @@ import { warnaNasional } from '../../lib/nasional/warnaNasional';
 import { kabKotaDiTitik, latarSini, muatIndeksKabKota, type KabKota } from '../../lib/nasional/kabkota';
 import { no2Sini, type LatarFile, type LatarNo2File } from '../../lib/nasional/latar';
 import type { PollutantType, RoadDisplayMode } from '../../types';
-import { inPilot, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
+import { inPilot, jumlahWorkerAsap, KODE_KELAS, LABEL_ASAP_NASIONAL, NATIONAL_MIN_ZOOM } from '../../lib/nasional/ubinView';
 import { gambarAsap, pusatUbin, siapkanUbin, UBIN_ASAP_Z, ubinInduk, type UbinSiap } from '../../lib/nasional/gambarAsap';
 import { UBIN_HEMAT } from '../../lib/mapPerf';
 import { catatanSekali } from '../../lib/map/catatanSekali';
@@ -145,8 +145,8 @@ export function useNationalExhaust(map: L.Map | null, enabled: boolean, onState?
     const kirim = () => {
       terjadwal = false;
       if (!hidup || !antre.length) return;
-      // two workers on phones with the cores for it: the tiles of a screen are computed side by side
-      const n = Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 2) - 1));
+      // up to four workers on phones with the cores for it (M-D215): the tiles of a screen are computed side by side
+      const n = jumlahWorkerAsap(navigator.hardwareConcurrency);
       while (workers.length < n) {
         const w = new Worker(new URL('../../workers/asapNasional.worker.ts', import.meta.url), { type: 'module' });
         w.onmessage = terima;
