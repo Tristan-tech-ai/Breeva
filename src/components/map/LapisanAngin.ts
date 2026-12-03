@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
 import { fieldBase } from '../../lib/field/source';
-import { arahMataAngin, gayaGaris, gerakPartikel, jamTerdekat, jumlahPartikel, medanLayar, pitaLangkah, PITA_KMJ, warnaPita, windAt, type MedanLayar, type Partikel, type WindFile } from '../../lib/nasional/angin';
+import { arahMataAngin, gayaGaris, gerakPartikel, goresanDiam, jamTerdekat, jumlahPartikel, medanLayar, pitaLangkah, PITA_KMJ, warnaPita, windAt, type MedanLayar, type Partikel, type WindFile } from '../../lib/nasional/angin';
 
 /** Screen spacing of the wind grid the particles read, px. */
 export const SEL_MEDAN = 24;
@@ -20,6 +20,7 @@ class LapisanAnginPartikel extends L.Layer {
   private canvas: HTMLCanvasElement | null = null;
   private label: HTMLDivElement | null = null;
   private teks: HTMLDivElement | null = null;
+  private diamKet: HTMLDivElement | null = null;
   private wind: WindFile | null = null;
   private jam = 0;
   private medan: MedanLayar | null = null;
@@ -48,6 +49,10 @@ class LapisanAnginPartikel extends L.Layer {
       background: this.gelap ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)', color: this.gelap ? '#bae6fd' : '#075985', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' });
     map.getContainer().appendChild(this.label);
     this.teks = L.DomUtil.create('div', '', this.label);
+    this.diamKet = L.DomUtil.create('div', '', this.label);
+    this.diamKet.setAttribute('data-angin-diam', '');
+    this.diamKet.textContent = 'Gambar diam: efek animasi di perangkat ini dimatikan';
+    Object.assign(this.diamKet.style, { fontSize: '10px', fontWeight: '500', textAlign: 'center', display: 'none' });
     // M-D74: a one-line key of the particle colours (calm to strong, km/h)
     const kunci = L.DomUtil.create('div', '', this.label);
     kunci.setAttribute('data-angin-kunci', '');
@@ -100,6 +105,8 @@ class LapisanAnginPartikel extends L.Layer {
     if (this.label) {
       this.label.style.display = a ? '' : 'none';
       if (a && this.teks) this.teks.textContent = `Angin dari ${arahMataAngin(a.from)} · ${(a.speed * 3.6).toLocaleString('id-ID', { maximumFractionDigits: 0 })} km/jam (prakiraan)`;
+      // M-D251: with reduced motion (Windows animation effects off) the streaks stand still on purpose: say so
+      if (this.diamKet) this.diamKet.style.display = a && this.diam ? '' : 'none';
     }
     if (!this.wind || document.hidden) return;
     this.medan = medanLayar(this.wind, this.jam, size.x, size.y, SEL_MEDAN, (x, y) => { const ll = map.containerPointToLatLng([x, y]); return [ll.lng, ll.lat]; });
@@ -146,11 +153,9 @@ class LapisanAnginPartikel extends L.Layer {
     if (!m) return;
     const jalur = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (const p of this.partikel.slice(0, Math.round(this.partikel.length / 3))) {
-      p.umur = 0;
-      const x0 = p.x, y0 = p.y;
-      let ok = false, pita = 0;
-      for (let k = 0; k < 8; k++) { const s = gerakPartikel(p, m, w, h, Math.random); if (!s) break; ok = true; pita = pitaLangkah(s[2] - s[0], s[3] - s[1]); }
-      if (ok) { jalur[pita].moveTo(x0, y0); jalur[pita].lineTo(p.x, p.y); }
+      // M-D251: the streak ends at the particle's last real step, never at a reseeded spot across the map
+      const g8 = goresanDiam(p, m, w, h, Math.random);
+      if (g8) { jalur[g8[4]].moveTo(g8[0], g8[1]); jalur[g8[4]].lineTo(g8[2], g8[3]); }
     }
     this.gores(g, jalur);
   }

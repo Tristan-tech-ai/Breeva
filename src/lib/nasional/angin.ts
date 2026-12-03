@@ -184,6 +184,24 @@ export function gerakPartikel(p: Partikel, m: MedanLayar, lebar: number, tinggi:
 }
 
 /**
+ * M-D251 (Tristan 3 Dec, a friend's laptop: still wind with two long straight lines across the map): with
+ * prefers-reduced-motion each particle is drawn once as a still streak of up to `langkah` steps. When a particle left the
+ * screen during those steps, gerakPartikel reseeded it at a random spot and the streak was drawn from its start to that
+ * spot, a line across the whole map. The streak now ends at the last real step. Returns [x0, y0, x1, y1, band] or null.
+ */
+export function goresanDiam(p: Partikel, m: MedanLayar, lebar: number, tinggi: number, acak: () => number, langkah = 8): [number, number, number, number, number] | null {
+  p.umur = 0;
+  const x0 = p.x, y0 = p.y;
+  let x1 = x0, y1 = y0, pita = -1;
+  for (let k = 0; k < langkah; k++) {
+    const s = gerakPartikel(p, m, lebar, tinggi, acak);
+    if (!s) break;
+    x1 = s[2]; y1 = s[3]; pita = pitaLangkah(s[2] - s[0], s[3] - s[1]);
+  }
+  return pita < 0 ? null : [x0, y0, x1, y1, pita];
+}
+
+/**
  * M-D74 (Tristan 2 Dec: on the satellite map the particles were "saru dan ga keliatan"): each particle is coloured by the
  * wind speed where it is. Its step per frame is pxPerBingkai(speed), so the band comes from the step length with no extra
  * lookup, and a frame draws one stroke per band (5) instead of one. Bands in km/h, as the label speaks.
